@@ -159,6 +159,37 @@ async def test_async_update_options(mock_hass, mock_entry_estacio):
 
 
 @pytest.mark.asyncio
+async def test_options_reload_reuses_data_without_api_refresh(
+    mock_hass, mock_entry_municipi
+):
+    """Non-API option edits retain data and skip the reload API request."""
+    previous_coordinator = MagicMock()
+    previous_coordinator.requires_api_refresh_for_entry.return_value = False
+    previous_coordinator.data = {"forecast": {"dies": []}, "quotes": {"plans": []}}
+    previous_coordinator.last_successful_update_time = "last-success"
+    previous_coordinator.last_forecast_update = "last-forecast"
+    previous_coordinator.last_measurements_update = None
+    mock_hass.data[DOMAIN] = {
+        mock_entry_municipi.entry_id: previous_coordinator
+    }
+
+    await async_update_options(mock_hass, mock_entry_municipi)
+
+    new_coordinator = MagicMock()
+    new_coordinator.async_config_entry_first_refresh = AsyncMock()
+    with patch(
+        "custom_components.meteocat_community_edition.MeteocatCoordinator",
+        return_value=new_coordinator,
+    ):
+        await async_setup_entry(mock_hass, mock_entry_municipi)
+
+    assert new_coordinator.data == previous_coordinator.data
+    assert new_coordinator.last_successful_update_time == "last-success"
+    assert new_coordinator._skip_initial_api_update is True
+    new_coordinator.async_config_entry_first_refresh.assert_called_once()
+
+
+@pytest.mark.asyncio
 async def test_async_unload_entry_external_mode(mock_hass, mock_entry_estacio):
     """Test unload entry for MODE_EXTERNAL unloads all platforms."""
     # Setup: add coordinator to hass.data

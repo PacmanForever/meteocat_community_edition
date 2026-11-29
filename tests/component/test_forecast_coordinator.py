@@ -12,6 +12,7 @@ from custom_components.meteocat_community_edition.const import (
     CONF_MUNICIPALITY_CODE,
     CONF_ENABLE_FORECAST_DAILY,
     CONF_ENABLE_FORECAST_HOURLY,
+    MODE_EXTERNAL,
     MODE_LOCAL,
     DOMAIN,
 )
@@ -99,17 +100,76 @@ async def test_forecast_coordinator_update_hourly_only(hass, mock_api, mock_entr
         mock_api.get_hourly_forecast.assert_called_once_with("080193")
 
 @pytest.mark.asyncio
-async def test_forecast_coordinator_missing_critical_data(hass, mock_api, mock_entry):
-    """Test forecast coordinator raises UpdateFailed when critical data is missing."""
+async def test_forecast_coordinator_missing_data_is_noncritical_in_local_mode(hass, mock_api, mock_entry):
+    """Test missing forecast data does not fail local sensor-backed weather."""
     mock_api.get_municipal_forecast.return_value = None
     
     with patch("custom_components.meteocat_community_edition.coordinator.MeteocatAPI", return_value=mock_api):
         coordinator = MeteocatForecastCoordinator(hass, mock_entry)
-        coordinator._is_first_refresh = False  # Ensure it raises
+        coordinator._is_first_refresh = False
         
         with patch("custom_components.meteocat_community_edition.coordinator.async_get_clientsession"):
-            with pytest.raises(UpdateFailed, match="Missing critical data"):
-                await coordinator._async_update_data()
+            data = await coordinator._async_update_data()
+
+        assert data["forecast"] is None
+
+
+@pytest.mark.asyncio
+async def test_local_sensor_option_changes_do_not_require_api_refresh(hass, mock_entry):
+    """Local sensor and display changes do not need an immediate API request."""
+    coordinator = MeteocatForecastCoordinator(hass, mock_entry)
+    mock_entry.data["sensor_temperature"] = "sensor.new_temperature"
+    mock_entry.options["update_time_1"] = "07:00"
+    mock_entry.options[CONF_ENABLE_FORECAST_DAILY] = False
+
+    assert coordinator.requires_api_refresh_for_entry(mock_entry) is False
+
+
+@pytest.mark.asyncio
+async def test_local_municipality_change_requires_api_refresh(hass, mock_entry):
+    """A local municipality change must fetch a forecast for the new location."""
+    coordinator = MeteocatForecastCoordinator(hass, mock_entry)
+    mock_entry.data[CONF_MUNICIPALITY_CODE] = "080001"
+
+    assert coordinator.requires_api_refresh_for_entry(mock_entry) is True
+
+
+@pytest.mark.asyncio
+async def test_external_schedule_change_does_not_require_api_refresh(hass, mock_entry):
+    """Changing external update times only changes scheduling."""
+    mock_entry.data[CONF_MODE] = MODE_EXTERNAL
+    coordinator = MeteocatForecastCoordinator(hass, mock_entry)
+    mock_entry.options["update_time_1"] = "07:00"
+
+    assert coordinator.requires_api_refresh_for_entry(mock_entry) is False
+
+
+@pytest.mark.asyncio
+async def test_external_station_change_requires_api_refresh(hass, mock_entry):
+    """Changing the external station requires fetching its measurements."""
+    mock_entry.data[CONF_MODE] = MODE_EXTERNAL
+    mock_entry.data["station_code"] = "NEW"
+    coordinator = MeteocatForecastCoordinator(hass, mock_entry)
+    mock_entry.data["station_code"] = "OTHER"
+
+    assert coordinator.requires_api_refresh_for_entry(mock_entry) is True
+
+
+@pytest.mark.asyncio
+async def test_cached_data_skips_initial_api_update(hass, mock_api, mock_entry):
+    """A config reload reuses cached data without consuming API quota."""
+    coordinator = MeteocatForecastCoordinator(hass, mock_entry)
+    coordinator.api = mock_api
+    coordinator.data = {"forecast": {"dies": []}, "quotes": {"plans": []}}
+    coordinator._skip_initial_api_update = True
+
+    data = await coordinator._async_update_data()
+
+    assert data == coordinator.data
+    mock_api.get_municipal_forecast.assert_not_called()
+    mock_api.get_hourly_forecast.assert_not_called()
+    mock_api.get_quotes.assert_not_called()
+
 
 @pytest.mark.asyncio
 async def test_forecast_coordinator_retryable_error(hass, mock_api, mock_entry):

@@ -204,10 +204,10 @@ async def test_municipi_first_refresh_tolerates_missing_forecasts(
 
 
 @pytest.mark.asyncio
-async def test_municipi_subsequent_update_fails_without_forecasts(
+async def test_municipi_subsequent_update_succeeds_without_forecasts(
     mock_hass, mock_entry_municipi, mock_api_quota_exhausted, mock_device_registry
 ):
-    """Test that MUNICIPI mode subsequent updates fail if forecasts still missing."""
+    """Test that missing forecasts do not fail subsequent local updates."""
     with patch('custom_components.meteocat_community_edition.coordinator.async_get_clientsession'):
         coordinator = MeteocatCoordinator(mock_hass, mock_entry_municipi)
         coordinator.api = mock_api_quota_exhausted
@@ -216,10 +216,11 @@ async def test_municipi_subsequent_update_fails_without_forecasts(
         await coordinator._async_update_data()
         assert coordinator._is_first_refresh is False
         
-        # Second update - should fail now
-        from homeassistant.helpers.update_coordinator import UpdateFailed
-        with pytest.raises(UpdateFailed, match="Missing critical data: forecast, forecast_hourly"):
-            await coordinator._async_update_data()
+        # Forecasts are supplementary in local mode, so missing quota does not
+        # take the local sensor-backed weather entity offline.
+        data = await coordinator._async_update_data()
+        assert data.get("forecast") is None
+        assert data.get("forecast_hourly") is None
 
 
 # ============================================================================

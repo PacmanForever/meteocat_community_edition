@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from .api import MeteocatAPI
 
 _LOGGER = logging.getLogger(__name__)
+_RELOAD_STATE_KEY = f"{DOMAIN}_reload_state"
 
 PLATFORMS: list[Platform] = [Platform.WEATHER, Platform.SENSOR, Platform.BUTTON, Platform.BINARY_SENSOR]
 
@@ -64,9 +65,25 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await hass.config_entries.async_update_entry(entry, options=new_options)
         _LOGGER.info("Migrated API key from options to data for entry %s", entry.title)
     
-    # ⚠️ CRITICAL: First refresh - this is the ONLY manual update call
-    # All future updates will be scheduled automatically
-    await coordinator.async_config_entry_first_refresh()
+    reload_states = hass.data.get(_RELOAD_STATE_KEY, {})
+    reload_state = reload_states.pop(entry.entry_id, None)
+    if not reload_states:
+        hass.data.pop(_RELOAD_STATE_KEY, None)
+
+    if reload_state is None:
+        # Initial setup and Home Assistant restarts require a fresh API update.
+        await coordinator.async_config_entry_first_refresh()
+    else:
+        coordinator.data = reload_state["data"]
+        coordinator.last_successful_update_time = reload_state[
+            "last_successful_update_time"
+        ]
+        coordinator.last_forecast_update = reload_state["last_forecast_update"]
+        coordinator.last_measurements_update = reload_state[
+            "last_measurements_update"
+        ]
+        coordinator._skip_initial_api_update = True
+        await coordinator.async_config_entry_first_refresh()
     
     # ⚠️ CRITICAL: Schedule future updates at configured times
     # This MUST be called to enable scheduled updates
@@ -87,6 +104,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_update_options(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Update options."""
+    coordinator: MeteocatCoordinator | None = hass.data.get(DOMAIN, {}).get(
+        entry.entry_id
+    )
+    reload_states = hass.data.setdefault(_RELOAD_STATE_KEY, {})
+    reload_states.pop(entry.entry_id, None)
+
+    if coordinator and not coordinator.requires_api_refresh_for_entry(entry):
+        reload_states[entry.entry_id] = {
+            "data": coordinator.data,
+            "last_successful_update_time": coordinator.last_successful_update_time,
+            "last_forecast_update": coordinator.last_forecast_update,
+            "last_measurements_update": coordinator.last_measurements_update,
+        }
+
+    if not reload_states:
+        hass.data.pop(_RELOAD_STATE_KEY, None)
+
     await hass.config_entries.async_reload(entry.entry_id)
 
 

@@ -117,6 +117,8 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.enable_forecast_hourly = entry_options.get(CONF_ENABLE_FORECAST_HOURLY, entry.data.get(CONF_ENABLE_FORECAST_HOURLY, False))
         if self.enable_forecast_hourly is None:
             self.enable_forecast_hourly = False
+
+        self._api_configuration_snapshot = self._get_api_configuration_snapshot(entry)
         
         # Get API base URL from options or use default
         api_base_url = entry_options.get(CONF_API_BASE_URL, DEFAULT_API_BASE_URL)
@@ -145,6 +147,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._retry_remover = None
         self._is_retry_update = False
         self._is_first_refresh = True
+        self._skip_initial_api_update = False
         
         # Station specific attributes
         self.station_data: dict[str, Any] = entry.data.get("_station_data", {})
@@ -165,6 +168,41 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             update_interval=None,  # ⚠️ CRITICAL: Must be None to prevent quota exhaustion
         )
         self.station_rule_manager = StationRuleManager(hass, entry)
+
+    @staticmethod
+    def _get_api_configuration_snapshot(entry: ConfigEntry) -> dict[str, Any]:
+        """Return configuration values that affect API requests."""
+        options = entry.options or {}
+        data = entry.data
+        return {
+            CONF_MODE: data.get(CONF_MODE, MODE_EXTERNAL),
+            CONF_API_KEY: data.get(CONF_API_KEY) or options.get(CONF_API_KEY),
+            CONF_API_BASE_URL: options.get(CONF_API_BASE_URL, DEFAULT_API_BASE_URL),
+            CONF_STATION_CODE: data.get(CONF_STATION_CODE),
+            CONF_MUNICIPALITY_CODE: data.get(CONF_MUNICIPALITY_CODE),
+            CONF_ENABLE_FORECAST_DAILY: options.get(
+                CONF_ENABLE_FORECAST_DAILY,
+                data.get(CONF_ENABLE_FORECAST_DAILY, True),
+            ),
+            CONF_ENABLE_FORECAST_HOURLY: options.get(
+                CONF_ENABLE_FORECAST_HOURLY,
+                data.get(CONF_ENABLE_FORECAST_HOURLY, False),
+            ),
+        }
+
+    def requires_api_refresh_for_entry(self, entry: ConfigEntry) -> bool:
+        """Check whether entry changes require fetching API data immediately."""
+        current = self._get_api_configuration_snapshot(entry)
+        if self.mode == MODE_LOCAL and current[CONF_MODE] == MODE_LOCAL:
+            return any(
+                current[key] != self._api_configuration_snapshot[key]
+                for key in (
+                    CONF_API_KEY,
+                    CONF_API_BASE_URL,
+                    CONF_MUNICIPALITY_CODE,
+                )
+            )
+        return current != self._api_configuration_snapshot
 
     @callback
     def _schedule_next_update(self) -> None:
@@ -383,6 +421,16 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch all data (External + Local)."""
+
+        if self._skip_initial_api_update:
+            self._skip_initial_api_update = False
+            self._is_first_refresh = False
+            if self.data is not None:
+                return self.data.copy()
+            return {
+                "station": self.station_data if self.mode == MODE_EXTERNAL else None,
+                "municipality_code": self.municipality_code,
+            }
         
         # Check forced update flags
         force_measurements = getattr(self, "_force_measurements", False)
@@ -531,7 +579,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             critical_fields = []
             if self.mode == MODE_EXTERNAL and fetch_measurements:
                 critical_fields.append("measurements")
-            if self.municipality_code:
+            if self.municipality_code and self.mode != MODE_LOCAL:
                 # Only check forecast if we tried to fetch it or if it's missing
                 if fetch_forecast or not data.get("forecast"):
                     if self.enable_forecast_daily:
