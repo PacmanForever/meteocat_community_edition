@@ -19,9 +19,14 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.storage import Store
 
 from .const import CONF_MODE, DOMAIN, MODE_EXTERNAL
-from .coordinator import MeteocatCoordinator
+from .coordinator import (
+    FORECAST_CACHE_VERSION,
+    MeteocatCoordinator,
+    forecast_cache_store_key,
+)
 
 if TYPE_CHECKING:
     from .api import MeteocatAPI
@@ -71,7 +76,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.data.pop(_RELOAD_STATE_KEY, None)
 
     if reload_state is None:
-        # Initial setup and Home Assistant restarts require a fresh API update.
+        await coordinator.async_load_forecast_cache()
+        # Initial setup and Home Assistant restarts refresh forecasts only when
+        # no recent cached forecast is available.
         await coordinator.async_config_entry_first_refresh()
     else:
         coordinator.data = reload_state["data"]
@@ -152,3 +159,13 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.data[DOMAIN].pop(entry.entry_id)
     
     return unload_ok
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Remove persistent forecast data when a config entry is deleted."""
+    store = Store(
+        hass,
+        FORECAST_CACHE_VERSION,
+        forecast_cache_store_key(entry.entry_id),
+    )
+    await store.async_remove()

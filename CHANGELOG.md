@@ -5,6 +5,12 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.109] - 2026-11-29
+
+### Afegit
+- Memòria cau persistent de prediccions, reutilitzada després d'un reinici si té com a màxim 8 hores i correspon al municipi configurat.
+- Neteja de la memòria cau quan s'elimina una entrada de la integració.
+
 ## [1.2.108] - 2026-11-29
 
 ### Arreglat

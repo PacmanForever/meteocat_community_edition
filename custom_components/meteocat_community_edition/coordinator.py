@@ -17,6 +17,7 @@ Quota Usage (with default 06:00 and 14:00 updates):
 - MODE_EXTERNAL: Queries XEMA and Forecast plans per update
 - MODE_LOCAL: Queries Forecast plan per update
 - Station data cached in entry.data to save 1 API call per HA restart
+- Recent forecasts persisted for startup reuse; scheduled forecast updates are unchanged
 - Municipality/comarca/province names from config (no API calls needed)
 
 Test Coverage: 17 comprehensive tests in tests/test_scheduled_updates.py
@@ -35,6 +36,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_point_in_utc_time
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -74,6 +76,13 @@ from .const import (
 from .station_rules import StationRuleManager
 
 _LOGGER = logging.getLogger(__name__)
+FORECAST_CACHE_VERSION = 1
+FORECAST_CACHE_MAX_AGE = timedelta(hours=8)
+
+
+def forecast_cache_store_key(entry_id: str) -> str:
+    """Return the Home Assistant storage key for an entry's forecast cache."""
+    return f"{DOMAIN}_{entry_id}_forecast_cache"
 
 
 def _get_device_for_entry(
@@ -154,6 +163,8 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.last_forecast_update: datetime | None = None
         self.last_measurements_update: datetime | None = None
         self.next_forecast_update: datetime | None = None
+        self._last_successful_forecast_data_update: datetime | None = None
+        self._forecast_store: Store[dict[str, Any]] | None = None
         
         name = f"{DOMAIN}_{entry.entry_id}"
         if self.mode == MODE_EXTERNAL and self.station_code:
@@ -168,6 +179,16 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             update_interval=None,  # ⚠️ CRITICAL: Must be None to prevent quota exhaustion
         )
         self.station_rule_manager = StationRuleManager(hass, entry)
+
+    def _get_forecast_store(self) -> Store[dict[str, Any]]:
+        """Create the forecast store only when persistence is needed."""
+        if self._forecast_store is None:
+            self._forecast_store = Store(
+                self.hass,
+                FORECAST_CACHE_VERSION,
+                forecast_cache_store_key(self.entry.entry_id),
+            )
+        return self._forecast_store
 
     @staticmethod
     def _get_api_configuration_snapshot(entry: ConfigEntry) -> dict[str, Any]:
@@ -203,6 +224,97 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 )
             )
         return current != self._api_configuration_snapshot
+
+    async def async_load_forecast_cache(self) -> bool:
+        """Load a recent forecast cache for the configured municipality."""
+        cached = await self._get_forecast_store().async_load()
+        if not isinstance(cached, dict):
+            return False
+
+        if cached.get("municipality_code") != self.municipality_code:
+            return False
+
+        updated_at_value = cached.get("updated_at")
+        updated_at = (
+            dt_util.parse_datetime(updated_at_value)
+            if isinstance(updated_at_value, str)
+            else None
+        )
+        if updated_at is None:
+            _LOGGER.warning("Ignoring forecast cache with an invalid timestamp")
+            return False
+
+        updated_at = dt_util.as_utc(updated_at)
+        age = dt_util.utcnow() - updated_at
+        if age < timedelta(0) or age > FORECAST_CACHE_MAX_AGE:
+            return False
+
+        forecast = cached.get("forecast")
+        forecast_hourly = cached.get("forecast_hourly")
+        if self.enable_forecast_daily and (
+            not isinstance(forecast, dict) or not forecast
+        ):
+            return False
+        if self.enable_forecast_hourly and (
+            not isinstance(forecast_hourly, dict) or not forecast_hourly
+        ):
+            return False
+
+        self.data = {
+            "station": self.station_data if self.mode == MODE_EXTERNAL else None,
+            "municipality_code": self.municipality_code,
+        }
+        if isinstance(forecast, dict):
+            self.data["forecast"] = forecast
+        if isinstance(forecast_hourly, dict):
+            self.data["forecast_hourly"] = forecast_hourly
+
+        self.last_forecast_update = updated_at
+        self._last_successful_forecast_data_update = updated_at
+        return True
+
+    def _has_fresh_forecast_cache(self) -> bool:
+        """Check that all enabled forecasts have recent cached data."""
+        if self.data is None or self._last_successful_forecast_data_update is None:
+            return False
+
+        age = dt_util.utcnow() - self._last_successful_forecast_data_update
+        if age < timedelta(0) or age > FORECAST_CACHE_MAX_AGE:
+            return False
+
+        if self.enable_forecast_daily and (
+            not isinstance(self.data.get("forecast"), dict)
+            or not self.data.get("forecast")
+        ):
+            return False
+        if self.enable_forecast_hourly and (
+            not isinstance(self.data.get("forecast_hourly"), dict)
+            or not self.data.get("forecast_hourly")
+        ):
+            return False
+        return self.enable_forecast_daily or self.enable_forecast_hourly
+
+    async def _async_save_forecast_cache(self, data: dict[str, Any]) -> None:
+        """Persist the latest successful forecast response."""
+        if self.municipality_code is None:
+            return
+
+        updated_at = dt_util.utcnow()
+        self._last_successful_forecast_data_update = updated_at
+        await self._get_forecast_store().async_save(
+            {
+            "municipality_code": self.municipality_code,
+            "updated_at": updated_at.isoformat(),
+            "forecast": (
+                data.get("forecast") if self.enable_forecast_daily else None
+            ),
+            "forecast_hourly": (
+                data.get("forecast_hourly")
+                if self.enable_forecast_hourly
+                else None
+            ),
+            }
+        )
 
     @callback
     def _schedule_next_update(self) -> None:
@@ -393,6 +505,10 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     def _should_fetch_forecast(self) -> bool:
         """Check if forecast should be fetched based on current time."""
+        if self._is_first_refresh and self._has_fresh_forecast_cache():
+            _LOGGER.debug("Skipping startup forecast fetch because cached data is recent")
+            return False
+
         # Always fetch on first refresh or if missing data
         if self._is_first_refresh or not self.data or not self.data.get("forecast"):
             _LOGGER.debug("Fetching forecast because data is missing or first refresh")
@@ -457,8 +573,11 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     fetch_measurements = True
                     fetch_forecast = self._should_fetch_forecast()
             else:
-                # Local Mode: Always fetch forecast on update
-                fetch_forecast = True
+                # Local mode refreshes forecasts on schedule, but can reuse a recent
+                # persisted forecast during the initial refresh after a restart.
+                fetch_forecast = not (
+                    self._is_first_refresh and self._has_fresh_forecast_cache()
+                )
                 fetch_measurements = False
             
             if self.mode == MODE_EXTERNAL and self.station_code and fetch_measurements:
@@ -570,6 +689,17 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 # On retry, don't fetch quotes to save calls, keep old
                 if "quotes" not in data:
                     data["quotes"] = None
+
+            forecast_results = {
+                key: result
+                for key, result in zip(tasks.keys(), results)
+                if key in ("forecast", "forecast_hourly")
+            }
+            if forecast_results and all(
+                isinstance(result, dict) and result
+                for result in forecast_results.values()
+            ):
+                await self._async_save_forecast_cache(data)
             
             if has_retryable_error:
                 _LOGGER.warning("Retryable error detected, scheduling retry in 60 seconds")
