@@ -17,6 +17,7 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 ### Arreglat
 - Millorada la gestió de reintents, errors i planificació per evitar consums innecessaris de quota i actualitzacions marcades com a correctes quan fallen.
 - Corregides les conversions d'unitats de sensors locals i l'associació ambigua d'estacions a municipis.
+- Mantinguda la compatibilitat amb versions de Home Assistant on `ConfigEntry` no és genèric en temps d'execució.
 
 ## [1.2.109] - 2026-11-29
 

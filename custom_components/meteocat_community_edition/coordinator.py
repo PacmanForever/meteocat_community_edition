@@ -28,7 +28,7 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, time, timedelta
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -783,4 +783,7 @@ MeteocatBaseCoordinator = MeteocatCoordinator
 MeteocatForecastCoordinator = MeteocatCoordinator
 MeteocatLegacyCoordinator = MeteocatCoordinator
 
-MeteocatConfigEntry = ConfigEntry[MeteocatCoordinator]
+if TYPE_CHECKING:
+    MeteocatConfigEntry = ConfigEntry[MeteocatCoordinator]
+else:
+    MeteocatConfigEntry = ConfigEntry
