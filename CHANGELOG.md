@@ -5,6 +5,11 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.116] - 2026-12-01
+
+### Canviat
+- Aclarit en català, castellà i anglès que els avisos només es consulten a les 07:00.
+
 ## [1.2.115] - 2026-12-01
 
 ### Arreglat

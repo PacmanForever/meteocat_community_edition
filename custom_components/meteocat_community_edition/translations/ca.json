@@ -46,7 +46,7 @@
           "update_time_3": "Tercera hora d'actualització (Format 24h: HH:MM)",
           "enable_forecast_daily": "Vull la predicció diària",
           "enable_forecast_hourly": "Vull la predicció horària",
-          "enable_smp_alerts": "Vull els avisos de situació de perill (07:00)"
+          "enable_smp_alerts": "Vull els avisos de situació de perill (només a les 07:00)"
         }
       },
       "local_sensors": {
@@ -149,7 +149,7 @@
           "update_time_3": "Tercera hora d'actualització (Format 24h: HH:MM)",
           "enable_forecast_daily": "Vull la predicció diària",
           "enable_forecast_hourly": "Vull la predicció horària",
-          "enable_smp_alerts": "Vull els avisos de situació de perill (07:00)"
+          "enable_smp_alerts": "Vull els avisos de situació de perill (només a les 07:00)"
         }
       },
       "station_rules": {

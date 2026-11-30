@@ -76,6 +76,38 @@ def test_options_flow_sensors_labels():
         assert len(sensors_data[CONF_SENSOR_TEMPERATURE]) > 0
 
 
+def test_smp_alert_label_says_only_at_0700_in_all_languages():
+    """Test the SMP alert label explains its daily query time."""
+    expected_labels = {
+        "ca": "Vull els avisos de situació de perill (només a les 07:00)",
+        "en": "I want weather hazard alerts (only at 07:00)",
+        "es": "Quiero los avisos de situación de peligro (solo a las 07:00)",
+    }
+
+    for language, expected_label in expected_labels.items():
+        translation = load_translation(language)
+        assert (
+            translation["config"]["step"]["update_times"]["data"][
+                "enable_smp_alerts"
+            ]
+            == expected_label
+        )
+        assert (
+            translation["options"]["step"]["init"]["data"]["enable_smp_alerts"]
+            == expected_label
+        )
+
+    strings = load_strings()
+    assert (
+        strings["config"]["step"]["update_times"]["data"]["enable_smp_alerts"]
+        == expected_labels["en"]
+    )
+    assert (
+        strings["options"]["step"]["init"]["data"]["enable_smp_alerts"]
+        == expected_labels["en"]
+    )
+
+
 def test_station_rule_translations_cover_every_options_field():
     """Ensure every supported language translates the complete rules flow."""
     strings = load_strings()["options"]

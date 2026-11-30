@@ -46,7 +46,7 @@
           "update_time_3": "Third update time (24h format: HH:MM)",
           "enable_forecast_daily": "I want daily forecast",
           "enable_forecast_hourly": "I want hourly forecast",
-          "enable_smp_alerts": "I want weather hazard alerts (07:00)"
+          "enable_smp_alerts": "I want weather hazard alerts (only at 07:00)"
         }
       },
       "local_sensors": {
@@ -149,7 +149,7 @@
           "update_time_3": "Third update time (24h format: HH:MM)",
           "enable_forecast_daily": "I want daily forecast",
           "enable_forecast_hourly": "I want hourly forecast",
-          "enable_smp_alerts": "I want weather hazard alerts (07:00)"
+          "enable_smp_alerts": "I want weather hazard alerts (only at 07:00)"
         }
       },
       "station_rules": {
