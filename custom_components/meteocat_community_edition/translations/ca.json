@@ -378,6 +378,13 @@
       "smp_alert_night_heat": {
         "name": "Avís per calor nocturna"
       },
+      "smp_alerts_config": {
+        "name": "Avisos de perill",
+        "state": {
+          "on": "Activats",
+          "off": "Desactivats"
+        }
+      },
       "update_state": {
         "name": "Última actualització correcte"
       }

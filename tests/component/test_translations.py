@@ -108,6 +108,25 @@ def test_smp_alert_label_says_only_at_0700_in_all_languages():
     )
 
 
+def test_smp_alerts_configuration_sensor_translations():
+    """Test the diagnostic alert configuration labels and states."""
+    expected = {
+        "ca": ("Avisos de perill", "Activats", "Desactivats"),
+        "en": ("Hazard alerts", "Enabled", "Disabled"),
+        "es": ("Avisos de peligro", "Activados", "Desactivados"),
+    }
+
+    for language, (name, enabled, disabled) in expected.items():
+        translation = load_translation(language)["entity"]["binary_sensor"][
+            "smp_alerts_config"
+        ]
+        assert translation["name"] == name
+        assert translation["state"] == {
+            "on": enabled,
+            "off": disabled,
+        }
+
+
 def test_station_rule_translations_cover_every_options_field():
     """Ensure every supported language translates the complete rules flow."""
     strings = load_strings()["options"]

@@ -381,6 +381,13 @@
       "smp_alert_night_heat": {
         "name": "Warning for night heat"
       },
+      "smp_alerts_config": {
+        "name": "Hazard alerts",
+        "state": {
+          "on": "Enabled",
+          "off": "Disabled"
+        }
+      },
       "update_state": {
         "name": "Last update successful"
       }

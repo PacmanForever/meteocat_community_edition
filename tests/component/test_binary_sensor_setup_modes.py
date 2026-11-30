@@ -7,6 +7,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from custom_components.meteocat_community_edition.binary_sensor import (
     MeteocatCalculatedConditionBinarySensor,
     MeteocatSmpAlertBinarySensor,
+    MeteocatSmpAlertsEnabledBinarySensor,
     async_setup_entry,
 )
 from custom_components.meteocat_community_edition.const import (
@@ -48,7 +49,18 @@ async def test_binary_sensor_setup_external(hass: HomeAssistant, mock_coordinato
     
     assert mock_add_entities.call_count == 1
     args = mock_add_entities.call_args[0][0]
-    assert len(args) == 13
+    assert len(args) == 14
+    config_sensor = next(
+        entity
+        for entity in args
+        if isinstance(entity, MeteocatSmpAlertsEnabledBinarySensor)
+    )
+    assert config_sensor._attr_entity_category.value == "diagnostic"
+    assert config_sensor.entity_id == "binary_sensor.test_station_avisos_de_perill"
+    mock_coordinator.enable_smp_alerts = False
+    assert config_sensor.is_on is False
+    mock_coordinator.enable_smp_alerts = True
+    assert config_sensor.is_on is True
     alert_entities = [
         entity for entity in args if isinstance(entity, MeteocatSmpAlertBinarySensor)
     ]
@@ -117,7 +129,7 @@ async def test_binary_sensor_setup_local(hass: HomeAssistant, mock_coordinator):
     
     assert mock_add_entities.call_count == 1
     args = mock_add_entities.call_args[0][0]
-    assert len(args) == 10
+    assert len(args) == 11
     alert_entities = [
         entity for entity in args if isinstance(entity, MeteocatSmpAlertBinarySensor)
     ]

@@ -380,6 +380,13 @@
       "smp_alert_night_heat": {
         "name": "Aviso por calor nocturno"
       },
+      "smp_alerts_config": {
+        "name": "Avisos de peligro",
+        "state": {
+          "on": "Activados",
+          "off": "Desactivados"
+        }
+      },
       "update_state": {
         "name": "Última actualización correcta"
       }

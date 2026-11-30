@@ -5,6 +5,11 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.118] - 2026-12-01
+
+### Afegit
+- Sensor binari de diagnòstic que indica si els avisos de perill estan activats.
+
 ## [1.2.117] - 2026-12-01
 
 ### Canviat

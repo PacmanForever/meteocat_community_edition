@@ -121,6 +121,7 @@ async def async_setup_entry(
             mode,
             station_code if mode == MODE_EXTERNAL else None,
         ),
+        MeteocatSmpAlertsEnabledBinarySensor(coordinator, entry, entity_name),
         MeteocatSmpAlertBinarySensor(coordinator, entry, entity_name, None),
     ]
     entities.extend(
@@ -259,6 +260,48 @@ class MeteocatSmpAlertBinarySensor(
             "comarca": self.coordinator.comarca_code,
             "avisos_habilitats": self.coordinator.enable_smp_alerts,
         }
+
+
+class MeteocatSmpAlertsEnabledBinarySensor(BinarySensorEntity):
+    """Binary sensor showing whether SMP hazard alerts are enabled."""
+
+    _attr_attribution = ATTRIBUTION
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_has_entity_name = True
+    _attr_translation_key = "smp_alerts_config"
+
+    def __init__(
+        self,
+        coordinator: MeteocatCoordinator,
+        entry: ConfigEntry,
+        entity_name: str,
+    ) -> None:
+        """Initialize the SMP alerts configuration binary sensor."""
+        self._coordinator = coordinator
+        self._attr_unique_id = f"{entry.entry_id}_smp_alerts_enabled"
+        self.entity_id = (
+            f"binary_sensor.{slugify(entity_name)}_avisos_de_perill"
+        )
+        self._attr_device_info = {
+            "identifiers": {(DOMAIN, entry.entry_id)},
+            "name": entity_name,
+            "manufacturer": MANUFACTURER,
+            "model": (
+                "Estació XEMA"
+                if entry.data.get(CONF_MODE, MODE_EXTERNAL) == MODE_EXTERNAL
+                else "Predicció Municipi"
+            ),
+        }
+
+    @property
+    def is_on(self) -> bool:
+        """Return whether SMP hazard alerts are enabled."""
+        return bool(self._coordinator.enable_smp_alerts)
+
+    @property
+    def icon(self) -> str:
+        """Return an icon reflecting the alert configuration."""
+        return "mdi:alert-check" if self.is_on else "mdi:alert-off"
 
 
 def _get_configured_entity_id(entry: ConfigEntry, key: str) -> str | None:
