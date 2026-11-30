@@ -94,17 +94,12 @@ def test_coordinator_supports_legacy_data_update_coordinator(
     mock_hass, mock_entry_xema, monkeypatch
 ):
     """Test initialization when Home Assistant lacks the config_entry argument."""
-    original_init = DataUpdateCoordinator.__init__
-
     def legacy_init(self, hass, logger, *, name, update_interval=None):
-        original_init(
-            self,
-            hass,
-            logger,
-            config_entry=None,
-            name=name,
-            update_interval=update_interval,
-        )
+        self.hass = hass
+        self.logger = logger
+        self.name = name
+        self.update_interval = update_interval
+        self.config_entry = None
 
     monkeypatch.setattr(DataUpdateCoordinator, "__init__", legacy_init)
 
