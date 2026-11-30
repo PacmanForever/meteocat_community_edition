@@ -315,20 +315,6 @@
           "exhausted": "All quotas are exhausted"
         }
       },
-      "forecast_daily_config": {
-        "name": "Daily forecast",
-        "state": {
-          "enabled": "Enabled",
-          "disabled": "Disabled"
-        }
-      },
-      "forecast_hourly_config": {
-        "name": "Hourly forecast",
-        "state": {
-          "enabled": "Enabled",
-          "disabled": "Disabled"
-        }
-      },
       "update_time": {
         "name": "Update time {number}"
       },
@@ -340,6 +326,20 @@
       }
     },
     "binary_sensor": {
+      "forecast_daily_config": {
+        "name": "Daily forecast",
+        "state": {
+          "on": "Enabled",
+          "off": "Disabled"
+        }
+      },
+      "forecast_hourly_config": {
+        "name": "Hourly forecast",
+        "state": {
+          "on": "Enabled",
+          "off": "Disabled"
+        }
+      },
       "freezing": {
         "name": "It is freezing"
       },
@@ -353,7 +353,7 @@
         "name": "It is muggy"
       },
       "smp_alert": {
-        "name": "Active weather warnings"
+        "name": "Active alerts"
       },
       "smp_alert_rain_accumulation": {
         "name": "Warning for rain accumulation"
@@ -378,6 +378,9 @@
       },
       "smp_alert_night_heat": {
         "name": "Warning for night heat"
+      },
+      "smp_alert_violent_weather": {
+        "name": "Warning for violent weather"
       },
       "smp_alerts_config": {
         "name": "Hazard alerts",

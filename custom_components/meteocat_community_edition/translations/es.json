@@ -316,20 +316,6 @@
           "exhausted": "Todas las cuotas están agotadas"
         }
       },
-      "forecast_daily_config": {
-        "name": "Predicción diaria",
-        "state": {
-          "enabled": "Activada",
-          "disabled": "Desactivada"
-        }
-      },
-      "forecast_hourly_config": {
-        "name": "Predicción horaria",
-        "state": {
-          "enabled": "Activada",
-          "disabled": "Desactivada"
-        }
-      },
       "update_time": {
         "name": "Hora de actualización {number}"
       },
@@ -341,6 +327,20 @@
       }
     },
     "binary_sensor": {
+      "forecast_daily_config": {
+        "name": "Predicción diaria",
+        "state": {
+          "on": "Activada",
+          "off": "Desactivada"
+        }
+      },
+      "forecast_hourly_config": {
+        "name": "Predicción horaria",
+        "state": {
+          "on": "Activada",
+          "off": "Desactivada"
+        }
+      },
       "freezing": {
         "name": "Está helando"
       },
@@ -354,7 +354,7 @@
         "name": "Hace bochorno"
       },
       "smp_alert": {
-        "name": "Avisos meteorológicos activos"
+        "name": "Avisos activos"
       },
       "smp_alert_rain_accumulation": {
         "name": "Aviso por acumulación de lluvia"
@@ -379,6 +379,9 @@
       },
       "smp_alert_night_heat": {
         "name": "Aviso por calor nocturno"
+      },
+      "smp_alert_violent_weather": {
+        "name": "Aviso por tiempo violento"
       },
       "smp_alerts_config": {
         "name": "Avisos de peligro",

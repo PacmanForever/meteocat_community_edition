@@ -314,20 +314,6 @@
           "exhausted": "Totes les quotes estan esgotades"
         }
       },
-      "forecast_daily_config": {
-        "name": "Predicció diària",
-        "state": {
-          "enabled": "Activada",
-          "disabled": "Desactivada"
-        }
-      },
-      "forecast_hourly_config": {
-        "name": "Predicció horària",
-        "state": {
-          "enabled": "Activada",
-          "disabled": "Desactivada"
-        }
-      },
       "update_time": {
         "name": "Hora d'actualització {number}"
       },
@@ -339,6 +325,20 @@
       }
     },
     "binary_sensor": {
+      "forecast_daily_config": {
+        "name": "Predicció diària",
+        "state": {
+          "on": "Activada",
+          "off": "Desactivada"
+        }
+      },
+      "forecast_hourly_config": {
+        "name": "Predicció horària",
+        "state": {
+          "on": "Activada",
+          "off": "Desactivada"
+        }
+      },
       "freezing": {
         "name": "Està glaçant"
       },
@@ -352,7 +352,7 @@
         "name": "Fa xafogor"
       },
       "smp_alert": {
-        "name": "Avisos meteorològics actius"
+        "name": "Avisos actius"
       },
       "smp_alert_rain_accumulation": {
         "name": "Avís per acumulació de pluja"
@@ -377,6 +377,9 @@
       },
       "smp_alert_night_heat": {
         "name": "Avís per calor nocturna"
+      },
+      "smp_alert_violent_weather": {
+        "name": "Avís per temps violent"
       },
       "smp_alerts_config": {
         "name": "Avisos de perill",

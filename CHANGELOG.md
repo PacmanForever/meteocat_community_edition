@@ -5,6 +5,18 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.119] - 2026-12-01
+
+### Afegit
+- Sensors binaris de diagnòstic per indicar si les prediccions diària i horària estan activades.
+- Avís per temps violent com a tipus específic de sensor.
+
+### Canviat
+- El sensor resum d'avisos ara s'anomena «Avisos actius».
+
+### Arreglat
+- Afegides icones al sensor binari de configuració dels avisos.
+
 ## [1.2.118] - 2026-12-01
 
 ### Afegit

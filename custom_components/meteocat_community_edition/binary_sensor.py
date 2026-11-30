@@ -80,6 +80,7 @@ _SMP_METEORS = {
     "sea_state": "estat de la mar",
     "snow": "neu",
     "night_heat": "calor nocturna",
+    "violent_weather": "temps violent",
 }
 
 
@@ -122,6 +123,12 @@ async def async_setup_entry(
             station_code if mode == MODE_EXTERNAL else None,
         ),
         MeteocatSmpAlertsEnabledBinarySensor(coordinator, entry, entity_name),
+        MeteocatForecastConfigurationBinarySensor(
+            coordinator, entry, entity_name_with_code, "daily"
+        ),
+        MeteocatForecastConfigurationBinarySensor(
+            coordinator, entry, entity_name_with_code, "hourly"
+        ),
         MeteocatSmpAlertBinarySensor(coordinator, entry, entity_name, None),
     ]
     entities.extend(
@@ -301,7 +308,50 @@ class MeteocatSmpAlertsEnabledBinarySensor(BinarySensorEntity):
     @property
     def icon(self) -> str:
         """Return an icon reflecting the alert configuration."""
-        return "mdi:alert-check" if self.is_on else "mdi:alert-off"
+        return "mdi:alert-circle" if self.is_on else "mdi:check-circle"
+
+
+class MeteocatForecastConfigurationBinarySensor(BinarySensorEntity):
+    """Binary sensor showing whether a forecast type is enabled."""
+
+    _attr_attribution = ATTRIBUTION
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        coordinator: MeteocatCoordinator,
+        entry: ConfigEntry,
+        device_name: str,
+        forecast_type: str,
+    ) -> None:
+        """Initialize the forecast configuration binary sensor."""
+        self._coordinator = coordinator
+        self._forecast_type = forecast_type
+        self._attr_unique_id = f"{entry.entry_id}_forecast_{forecast_type}_enabled"
+        self._attr_translation_key = f"forecast_{forecast_type}_config"
+        self._attr_device_info = {
+            "identifiers": {(DOMAIN, entry.entry_id)},
+            "name": device_name,
+            "manufacturer": MANUFACTURER,
+            "model": (
+                "Estació XEMA"
+                if entry.data.get(CONF_MODE, MODE_EXTERNAL) == MODE_EXTERNAL
+                else "Predicció Municipi"
+            ),
+        }
+
+    @property
+    def is_on(self) -> bool:
+        """Return whether this forecast type is enabled."""
+        return bool(
+            getattr(self._coordinator, f"enable_forecast_{self._forecast_type}")
+        )
+
+    @property
+    def icon(self) -> str:
+        """Return an icon reflecting the forecast configuration."""
+        return "mdi:calendar-check" if self.is_on else "mdi:calendar-remove"
 
 
 def _get_configured_entity_id(entry: ConfigEntry, key: str) -> str | None:

@@ -127,6 +127,55 @@ def test_smp_alerts_configuration_sensor_translations():
         }
 
 
+def test_forecast_configuration_binary_sensor_translations():
+    """Test forecast configuration binary sensor labels and states."""
+    expected = {
+        "ca": {
+            "forecast_daily_config": ("Predicció diària", "Activada", "Desactivada"),
+            "forecast_hourly_config": ("Predicció horària", "Activada", "Desactivada"),
+        },
+        "en": {
+            "forecast_daily_config": ("Daily forecast", "Enabled", "Disabled"),
+            "forecast_hourly_config": ("Hourly forecast", "Enabled", "Disabled"),
+        },
+        "es": {
+            "forecast_daily_config": ("Predicción diaria", "Activada", "Desactivada"),
+            "forecast_hourly_config": ("Predicción horaria", "Activada", "Desactivada"),
+        },
+    }
+
+    for language, entities in expected.items():
+        binary_sensors = load_translation(language)["entity"]["binary_sensor"]
+        for key, (name, enabled, disabled) in entities.items():
+            assert binary_sensors[key]["name"] == name
+            assert binary_sensors[key]["state"] == {
+                "on": enabled,
+                "off": disabled,
+            }
+
+
+def test_smp_active_alert_sensor_names():
+    """Test active SMP alert summary names are concise in all languages."""
+    expected_names = {
+        "ca": "Avisos actius",
+        "en": "Active alerts",
+        "es": "Avisos activos",
+    }
+
+    for language, expected_name in expected_names.items():
+        assert (
+            load_translation(language)["entity"]["binary_sensor"]["smp_alert"][
+                "name"
+            ]
+            == expected_name
+        )
+
+    assert (
+        load_strings()["entity"]["binary_sensor"]["smp_alert"]["name"]
+        == expected_names["en"]
+    )
+
+
 def test_station_rule_translations_cover_every_options_field():
     """Ensure every supported language translates the complete rules flow."""
     strings = load_strings()["options"]

@@ -6,6 +6,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from custom_components.meteocat_community_edition.binary_sensor import (
     MeteocatCalculatedConditionBinarySensor,
+    MeteocatForecastConfigurationBinarySensor,
     MeteocatSmpAlertBinarySensor,
     MeteocatSmpAlertsEnabledBinarySensor,
     async_setup_entry,
@@ -42,6 +43,8 @@ async def test_binary_sensor_setup_external(hass: HomeAssistant, mock_coordinato
     
     entry.runtime_data = mock_coordinator
     mock_coordinator.data = {}
+    mock_coordinator.enable_forecast_daily = True
+    mock_coordinator.enable_forecast_hourly = False
     
     mock_add_entities = MagicMock()
     
@@ -49,7 +52,7 @@ async def test_binary_sensor_setup_external(hass: HomeAssistant, mock_coordinato
     
     assert mock_add_entities.call_count == 1
     args = mock_add_entities.call_args[0][0]
-    assert len(args) == 14
+    assert len(args) == 17
     config_sensor = next(
         entity
         for entity in args
@@ -59,12 +62,28 @@ async def test_binary_sensor_setup_external(hass: HomeAssistant, mock_coordinato
     assert config_sensor.entity_id == "binary_sensor.test_station_avisos_de_perill"
     mock_coordinator.enable_smp_alerts = False
     assert config_sensor.is_on is False
+    assert config_sensor.icon == "mdi:check-circle"
     mock_coordinator.enable_smp_alerts = True
     assert config_sensor.is_on is True
+    assert config_sensor.icon == "mdi:alert-circle"
+    forecast_sensors = {
+        entity._forecast_type: entity
+        for entity in args
+        if isinstance(entity, MeteocatForecastConfigurationBinarySensor)
+    }
+    assert set(forecast_sensors) == {"daily", "hourly"}
+    assert forecast_sensors["daily"].is_on is True
+    assert forecast_sensors["daily"].icon == "mdi:calendar-check"
+    assert forecast_sensors["hourly"].is_on is False
+    assert forecast_sensors["hourly"].icon == "mdi:calendar-remove"
+    assert all(
+        entity._attr_entity_category.value == "diagnostic"
+        for entity in forecast_sensors.values()
+    )
     alert_entities = [
         entity for entity in args if isinstance(entity, MeteocatSmpAlertBinarySensor)
     ]
-    assert len(alert_entities) == 9
+    assert len(alert_entities) == 10
     assert sum(entity._meteor_key is None for entity in alert_entities) == 1
     meteor_entities = [
         entity for entity in alert_entities if entity._meteor_key is not None
@@ -80,6 +99,7 @@ async def test_binary_sensor_setup_external(hass: HomeAssistant, mock_coordinato
         "smp_alert_sea_state",
         "smp_alert_snow",
         "smp_alert_night_heat",
+        "smp_alert_violent_weather",
     }
     assert all(entity.has_entity_name for entity in alert_entities)
     assert next(entity for entity in alert_entities if entity._meteor_key is None).entity_id == (
@@ -88,6 +108,12 @@ async def test_binary_sensor_setup_external(hass: HomeAssistant, mock_coordinato
     assert next(
         entity for entity in alert_entities if entity._meteor_key == "wind"
     ).entity_id == "binary_sensor.test_station_avis_vent"
+    violent_weather_sensor = next(
+        entity for entity in meteor_entities if entity._meteor_key == "violent_weather"
+    )
+    assert violent_weather_sensor.entity_id == "binary_sensor.test_station_avis_temps_violent"
+    mock_coordinator.data = {"smp_alerts": [{"meteor": "Temps violent"}]}
+    assert violent_weather_sensor.is_on
     conditions = {
         entity._condition: entity
         for entity in args
@@ -129,11 +155,11 @@ async def test_binary_sensor_setup_local(hass: HomeAssistant, mock_coordinator):
     
     assert mock_add_entities.call_count == 1
     args = mock_add_entities.call_args[0][0]
-    assert len(args) == 11
+    assert len(args) == 14
     alert_entities = [
         entity for entity in args if isinstance(entity, MeteocatSmpAlertBinarySensor)
     ]
-    assert len(alert_entities) == 9
+    assert len(alert_entities) == 10
     entity = next(
         entity
         for entity in args

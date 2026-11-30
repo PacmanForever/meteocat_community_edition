@@ -494,10 +494,9 @@ def test_update_time_sensor_unique_id(mock_coordinator, mock_entry):
     assert sensor_1._attr_unique_id != sensor_2._attr_unique_id
 
 
-def test_update_time_and_forecast_configuration_entities(mock_coordinator, mock_entry):
-    """Test configuration entities expose configured update times and forecast types."""
+def test_update_time_configuration_entity(mock_coordinator, mock_entry):
+    """Test update-time configuration entity exposes the configured time."""
     from homeassistant.helpers.entity import EntityCategory
-    from custom_components.meteocat_community_edition.sensor import MeteocatForecastConfigurationSensor
 
     update_time_sensor = MeteocatUpdateTimeSensor(
         mock_coordinator,
@@ -511,24 +510,9 @@ def test_update_time_and_forecast_configuration_entities(mock_coordinator, mock_
     mock_coordinator.enable_forecast_daily = True
     mock_coordinator.enable_forecast_hourly = False
 
-    daily_forecast_sensor = MeteocatForecastConfigurationSensor(
-        mock_coordinator, mock_entry, "Granollers YM", "daily"
-    )
-    hourly_forecast_sensor = MeteocatForecastConfigurationSensor(
-        mock_coordinator, mock_entry, "Granollers YM", "hourly"
-    )
-
     assert update_time_sensor.entity_category == EntityCategory.DIAGNOSTIC
     assert update_time_sensor.available is True
     assert update_time_sensor.native_value == "06:00"
-    assert daily_forecast_sensor.entity_category == EntityCategory.DIAGNOSTIC
-    assert daily_forecast_sensor.native_value == "enabled"
-    assert daily_forecast_sensor.available is True
-    assert daily_forecast_sensor.device_class == "enum"
-    assert daily_forecast_sensor.options == ["enabled", "disabled"]
-    assert hourly_forecast_sensor.entity_category == EntityCategory.DIAGNOSTIC
-    assert hourly_forecast_sensor.native_value == "disabled"
-    assert hourly_forecast_sensor.available is True
 
 
 def test_diagnostic_sensors_entity_category(mock_coordinator, mock_entry):
