@@ -2,6 +2,7 @@
 import pytest
 from unittest.mock import MagicMock, patch
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from custom_components.meteocat_community_edition.binary_sensor import (
@@ -48,12 +49,28 @@ async def test_binary_sensor_setup_external(hass: HomeAssistant, mock_coordinato
     
     assert mock_add_entities.call_count == 1
     args = mock_add_entities.call_args[0][0]
-    assert len(args) == 14
+    assert len(args) == 13
     alert_entities = [
         entity for entity in args if isinstance(entity, MeteocatSmpAlertBinarySensor)
     ]
-    assert len(alert_entities) == 10
+    assert len(alert_entities) == 9
     assert sum(entity._meteor_key is None for entity in alert_entities) == 1
+    meteor_entities = [
+        entity for entity in alert_entities if entity._meteor_key is not None
+    ]
+    assert {
+        entity._attr_translation_key for entity in meteor_entities
+    } == {
+        "smp_alert_rain_accumulation",
+        "smp_alert_rain_intensity",
+        "smp_alert_wind",
+        "smp_alert_heat",
+        "smp_alert_cold",
+        "smp_alert_sea_state",
+        "smp_alert_snow",
+        "smp_alert_night_heat",
+    }
+    assert all(entity.has_entity_name for entity in alert_entities)
     conditions = {
         entity._condition: entity
         for entity in args
@@ -95,11 +112,11 @@ async def test_binary_sensor_setup_local(hass: HomeAssistant, mock_coordinator):
     
     assert mock_add_entities.call_count == 1
     args = mock_add_entities.call_args[0][0]
-    assert len(args) == 11
+    assert len(args) == 10
     alert_entities = [
         entity for entity in args if isinstance(entity, MeteocatSmpAlertBinarySensor)
     ]
-    assert len(alert_entities) == 10
+    assert len(alert_entities) == 9
     entity = next(
         entity
         for entity in args
@@ -108,6 +125,28 @@ async def test_binary_sensor_setup_local(hass: HomeAssistant, mock_coordinator):
     assert entity._mode == MODE_LOCAL
     # Check that for local, name is just municipality name
     assert entity._attr_name == "Última actualització correcte"
+
+
+async def test_binary_sensor_setup_removes_retired_violent_weather_sensor(
+    hass: HomeAssistant, mock_coordinator
+):
+    """Test setup removes the retired dedicated violent-weather entity."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_MODE: MODE_LOCAL, CONF_MUNICIPALITY_NAME: "Barcelona"},
+    )
+    entry.add_to_hass(hass)
+    entry.runtime_data = mock_coordinator
+
+    registry = er.async_get(hass)
+    unique_id = f"{entry.entry_id}_smp_alert_violent_weather"
+    registry.async_get_or_create(
+        "binary_sensor", DOMAIN, unique_id, config_entry=entry
+    )
+
+    await async_setup_entry(hass, entry, MagicMock())
+
+    assert registry.async_get_entity_id("binary_sensor", DOMAIN, unique_id) is None
 
 
 async def test_binary_sensor_setup_adds_only_conditions_with_configured_sources(

@@ -5,6 +5,12 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.114] - 2026-12-01
+
+### Arreglat
+- Els sensors binaris d'avisos mostren els noms dels meteors en lloc del nom de l'estació.
+- Retirat el sensor específic de temps violent i eliminada la seva entitat antiga del registre.
+
 ## [1.2.113] - 2026-12-01
 
 ### Afegit

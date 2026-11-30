@@ -355,31 +355,28 @@
         "name": "Avisos meteorològics actius"
       },
       "smp_alert_rain_accumulation": {
-        "name": "Avís d'acumulació de pluja"
+        "name": "Acumulació de pluja"
       },
       "smp_alert_rain_intensity": {
-        "name": "Avís d'intensitat de pluja"
+        "name": "Intensitat de pluja"
       },
       "smp_alert_wind": {
-        "name": "Avís de vent"
+        "name": "Vent"
       },
       "smp_alert_heat": {
-        "name": "Avís de calor"
+        "name": "Calor"
       },
       "smp_alert_cold": {
-        "name": "Avís de fred"
+        "name": "Fred"
       },
       "smp_alert_sea_state": {
-        "name": "Avís d'estat de la mar"
+        "name": "Estat de la mar"
       },
       "smp_alert_snow": {
-        "name": "Avís de neu"
+        "name": "Neu"
       },
       "smp_alert_night_heat": {
-        "name": "Avís de calor nocturna"
-      },
-      "smp_alert_violent_weather": {
-        "name": "Avís de temps violent"
+        "name": "Calor nocturna"
       },
       "update_state": {
         "name": "Última actualització correcte"

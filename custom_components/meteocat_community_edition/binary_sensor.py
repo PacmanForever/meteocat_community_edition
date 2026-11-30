@@ -20,6 +20,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
@@ -79,7 +80,6 @@ _SMP_METEORS = {
     "sea_state": "estat de la mar",
     "snow": "neu",
     "night_heat": "calor nocturna",
-    "violent_weather": "temps violent",
 }
 
 
@@ -103,6 +103,14 @@ async def async_setup_entry(
         municipality_code = entry.data.get(CONF_MUNICIPALITY_CODE, "")
         entity_name = entry.data.get(CONF_MUNICIPALITY_NAME, f"Municipi {municipality_code}")
         entity_name_with_code = entity_name
+
+    registry = er.async_get(hass)
+    if entity_id := registry.async_get_entity_id(
+        "binary_sensor",
+        DOMAIN,
+        f"{entry.entry_id}_smp_alert_violent_weather",
+    ):
+        registry.async_remove(entity_id)
     
     entities: list[BinarySensorEntity] = [
         MeteocatUpdateStatusBinarySensor(
@@ -169,6 +177,7 @@ class MeteocatSmpAlertBinarySensor(
 
     _attr_attribution = ATTRIBUTION
     _attr_device_class = BinarySensorDeviceClass.SAFETY
+    _attr_has_entity_name = True
 
     def __init__(
         self,

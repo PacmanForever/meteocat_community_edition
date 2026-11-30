@@ -356,31 +356,28 @@
         "name": "Active weather warnings"
       },
       "smp_alert_rain_accumulation": {
-        "name": "Rain accumulation warning"
+        "name": "Rain accumulation"
       },
       "smp_alert_rain_intensity": {
-        "name": "Rain intensity warning"
+        "name": "Rain intensity"
       },
       "smp_alert_wind": {
-        "name": "Wind warning"
+        "name": "Wind"
       },
       "smp_alert_heat": {
-        "name": "Heat warning"
+        "name": "Heat"
       },
       "smp_alert_cold": {
-        "name": "Cold warning"
+        "name": "Cold"
       },
       "smp_alert_sea_state": {
-        "name": "Sea state warning"
+        "name": "Sea state"
       },
       "smp_alert_snow": {
-        "name": "Snow warning"
+        "name": "Snow"
       },
       "smp_alert_night_heat": {
-        "name": "Night heat warning"
-      },
-      "smp_alert_violent_weather": {
-        "name": "Violent weather warning"
+        "name": "Night heat"
       },
       "update_state": {
         "name": "Last update successful"
