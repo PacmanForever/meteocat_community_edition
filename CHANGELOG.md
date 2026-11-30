@@ -5,6 +5,11 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.112] - 2026-11-30
+
+### Canviat
+- Els sensors de predicció diària i horària apareixen entre els sensors normals, no dins de Diagnòstics.
+
 ## [1.2.111] - 2026-11-30
 
 ### Arreglat

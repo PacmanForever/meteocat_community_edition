@@ -664,7 +664,6 @@ class MeteocatForecastSensor(CoordinatorEntity[MeteocatCoordinator], SensorEntit
     """Representation of a Meteocat forecast sensor (hourly or daily)."""
 
     _attr_attribution = ATTRIBUTION
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(
         self,

@@ -131,7 +131,7 @@ El punt de rosada per a «Fa xafogor» s'obté de manera diferent segons el mode
 - **Estació Meteocat**: es calcula amb les mesures XEMA de temperatura (codi 32) i humitat relativa (codi 33), perquè el punt de rosada no forma part de les variables que aquesta integració obté per a l'estació. No cal disposar de la mesura del vent.
 
 El càlcul de Magnus és `γ = ln(HR / 100) + 17,625 × T / (243,04 + T)` i `punt de rosada = 243,04 × γ / (17,625 - γ)`, on `T` és la temperatura en °C i `HR` la humitat relativa en percentatge. El sensor «Fa xafogor» s'activa quan el punt de rosada és igual o superior a 18 °C.
-- **Grup Diagnòstics del dispositiu**: Inclou la comarca, el municipi, les coordenades, les hores configurades, l'estat de les prediccions i els sensors de predicció diària/horària. Les dades detallades del pronòstic són als seus atributs.
+- **Grup Diagnòstics del dispositiu**: Inclou la comarca, el municipi, les coordenades, les hores configurades i l'estat de les prediccions. Els sensors de predicció diària/horària apareixen entre els sensors normals; les dades del pronòstic s'exposen a l'atribut `forecast_ha` quan hi ha dades disponibles.
 
 ## Opcions avançades
 
@@ -143,7 +143,7 @@ El càlcul de Magnus és `γ = ln(HR / 100) + 17,625 × T / (243,04 + T)` i `pun
 
 ## Versionat
 
-- La versió actual del manifest és `1.2.111` i coincideix amb l'últim tag de git.
+- La versió actual del manifest és `1.2.112` i coincideix amb l'últim tag de git.
 
 ## Tests
 

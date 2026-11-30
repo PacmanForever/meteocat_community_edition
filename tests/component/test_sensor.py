@@ -265,8 +265,6 @@ def test_local_update_timestamps_are_labeled_as_forecasts(
 
 def test_forecast_sensor_daily(mock_coordinator, mock_entry):
     """Test daily forecast sensor."""
-    from homeassistant.helpers.entity import EntityCategory
-
     sensor = MeteocatForecastSensor(
         mock_coordinator,
         mock_entry,
@@ -277,15 +275,13 @@ def test_forecast_sensor_daily(mock_coordinator, mock_entry):
     _mock_platform(sensor)
     
     assert sensor.translation_key == "forecast_daily"
-    assert sensor.entity_category == EntityCategory.DIAGNOSTIC
+    assert sensor.entity_category is None
     assert sensor.has_entity_name is True
     assert sensor.native_value is not None  # El valor depèn de les dades del coordinator
 
 
 def test_forecast_sensor_hourly(mock_coordinator, mock_entry):
     """Test hourly forecast sensor."""
-    from homeassistant.helpers.entity import EntityCategory
-
     sensor = MeteocatForecastSensor(
         mock_coordinator,
         mock_entry,
@@ -296,7 +292,7 @@ def test_forecast_sensor_hourly(mock_coordinator, mock_entry):
     _mock_platform(sensor)
     
     assert sensor.translation_key == "forecast_hourly"
-    assert sensor.entity_category == EntityCategory.DIAGNOSTIC
+    assert sensor.entity_category is None
     assert sensor.has_entity_name is True
     # Should return current hour's value
     assert sensor.native_value is not None

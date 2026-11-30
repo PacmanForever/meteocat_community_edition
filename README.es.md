@@ -73,7 +73,7 @@ En Home Assistant 2026.10 o anterior, busca **Meteocat** en HACS.
 
 - **Botones de actualización**: Los botones "Actualizar Medidas" y "Actualizar Predicción" ahora siempre muestran un icono.
 - **Sensores binarios de condición calculados**: Helando (temperatura ≤ 0 °C), Lloviendo (intensidad de lluvia > 0), Ventando (velocidad del viento > 0) y Bochorno (UTCI > 25 °C). Solo se crean cuando están disponibles las entradas necesarias.
-- **Grupo Diagnósticos del dispositivo**: Muestra comarca, municipio, coordenadas, horas configuradas, estado de las predicciones y sensores de predicción diaria/horaria. Los datos detallados del pronóstico están en los atributos de esos sensores.
+- **Grupo Diagnósticos del dispositivo**: Muestra comarca, municipio, coordenadas, horas configuradas y estado de las predicciones. Los sensores de predicción diaria/horaria aparecen entre los sensores normales; los datos del pronóstico se exponen en el atributo `forecast_ha` cuando hay datos disponibles.
 
 ## Opciones avanzadas
 
@@ -85,7 +85,7 @@ En Home Assistant 2026.10 o anterior, busca **Meteocat** en HACS.
 
 ## Versionado
 
-- La versión actual del manifest es `1.2.111` y coincide con el último tag de git.
+- La versión actual del manifest es `1.2.112` y coincide con el último tag de git.
 
 ## Tests
 
@@ -403,7 +403,7 @@ Para cada municipio configurado se crean:
 
 > **Nota:** Todas las entidades se agrupan bajo un único dispositivo con nombre "{Municipio}" (ej: "Barcelona")
 >
-> El grupo **Diagnósticos** del dispositivo incluye las horas configuradas, el estado activado/desactivado de las predicciones diaria y horaria, los datos de ubicación disponibles y los sensores de predicción. Los datos detallados del pronóstico están en los atributos de esos sensores.
+> El grupo **Diagnósticos** del dispositivo incluye las horas configuradas, el estado activado/desactivado de las predicciones diaria y horaria y los datos de ubicación disponibles. Los sensores de predicción aparecen entre los sensores normales y exponen los datos en el atributo `forecast_ha` cuando están disponibles.
 
 ### Valores de Temperatura UTCI (Estrés Térmico)
 

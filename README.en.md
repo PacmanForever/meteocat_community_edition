@@ -73,7 +73,7 @@ On Home Assistant 2026.10 and older, search for **Meteocat** in HACS.
 
 - **Update buttons**: The "Refresh Measurements" and "Refresh Forecast" buttons now always show an icon.
 - **Calculated condition binary sensors**: Freezing (temperature ≤ 0 °C), Raining (rain intensity > 0), Windy (wind speed > 0), and Muggy (UTCI > 25 °C). Each is created only when its required inputs are available.
-- **Device Diagnostics group**: Shows comarca, municipality, coordinates, configured update times, and whether daily/hourly forecasts are enabled, along with daily/hourly forecast sensors. Detailed forecast data is available in those sensors' attributes.
+- **Device Diagnostics group**: Shows comarca, municipality, coordinates, configured update times, and whether daily/hourly forecasts are enabled. Daily/hourly forecast sensors appear with regular sensors; forecast data is exposed in the `forecast_ha` attribute when available.
 
 ## Advanced options
 
@@ -85,7 +85,7 @@ On Home Assistant 2026.10 and older, search for **Meteocat** in HACS.
 
 ## Versioning
 
-- The current manifest version is `1.2.111` and matches the latest git tag.
+- The current manifest version is `1.2.112` and matches the latest git tag.
 
 ## Tests
 
@@ -401,7 +401,7 @@ For each configured municipality, these entities are created:
 
 > **Note:** All entities are grouped under a single device named "{Municipality}" (e.g., "Barcelona")
 >
-> The device's **Diagnostics** group contains configured update times, daily/hourly forecast status, available location data, and the forecast sensors. Detailed forecast data is available in those sensors' attributes.
+> The device's **Diagnostics** group contains configured update times, daily/hourly forecast status, and available location data. Forecast sensors appear with regular sensors, and their data is exposed in the `forecast_ha` attribute when available.
 
 ### UTCI Temperature Values (Thermal Stress)
 
