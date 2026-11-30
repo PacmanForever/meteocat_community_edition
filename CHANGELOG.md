@@ -5,6 +5,20 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.113] - 2026-12-01
+
+### Afegit
+- Avisos SMP vigents com a sensors binaris, amb resum general i entitats per meteor, filtrats per comarca.
+- Opció per activar la consulta diària d'avisos a les 07:00; desactivada per defecte i sense consulta inicial ni preavisos.
+
+### Canviat
+- Aclarides les etiquetes dels sensors de quota i l'estat del resum de quotes.
+- El text del flux de configuració avisa que activar avisos consumeix una consulta addicional diària.
+
+### Arreglat
+- Les fallades de consulta dels avisos es mostren com a error i no com si no hi hagués cap avís.
+- La consulta SMP no fa reintents automàtics per evitar crides addicionals.
+
 ## [1.2.112] - 2026-11-30
 
 ### Canviat

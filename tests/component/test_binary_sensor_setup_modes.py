@@ -6,6 +6,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from custom_components.meteocat_community_edition.binary_sensor import (
     MeteocatCalculatedConditionBinarySensor,
+    MeteocatSmpAlertBinarySensor,
     async_setup_entry,
 )
 from custom_components.meteocat_community_edition.const import (
@@ -47,7 +48,12 @@ async def test_binary_sensor_setup_external(hass: HomeAssistant, mock_coordinato
     
     assert mock_add_entities.call_count == 1
     args = mock_add_entities.call_args[0][0]
-    assert len(args) == 4
+    assert len(args) == 14
+    alert_entities = [
+        entity for entity in args if isinstance(entity, MeteocatSmpAlertBinarySensor)
+    ]
+    assert len(alert_entities) == 10
+    assert sum(entity._meteor_key is None for entity in alert_entities) == 1
     conditions = {
         entity._condition: entity
         for entity in args
@@ -89,8 +95,16 @@ async def test_binary_sensor_setup_local(hass: HomeAssistant, mock_coordinator):
     
     assert mock_add_entities.call_count == 1
     args = mock_add_entities.call_args[0][0]
-    assert len(args) == 1
-    entity = args[0]
+    assert len(args) == 11
+    alert_entities = [
+        entity for entity in args if isinstance(entity, MeteocatSmpAlertBinarySensor)
+    ]
+    assert len(alert_entities) == 10
+    entity = next(
+        entity
+        for entity in args
+        if getattr(entity, "_attr_translation_key", None) == "update_state"
+    )
     assert entity._mode == MODE_LOCAL
     # Check that for local, name is just municipality name
     assert entity._attr_name == "Última actualització correcte"

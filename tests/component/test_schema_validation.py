@@ -20,6 +20,7 @@ from custom_components.meteocat_community_edition.const import (
     CONF_UPDATE_TIME_3,
     CONF_ENABLE_FORECAST_DAILY,
     CONF_ENABLE_FORECAST_HOURLY,
+    CONF_ENABLE_SMP_ALERTS,
 )
 
 def get_schema_keys(schema):
@@ -56,6 +57,7 @@ async def test_config_flow_update_times_schema_contains_all_fields():
     assert CONF_UPDATE_TIME_3 in schema_keys
     assert CONF_ENABLE_FORECAST_DAILY in schema_keys
     assert CONF_ENABLE_FORECAST_HOURLY in schema_keys
+    assert CONF_ENABLE_SMP_ALERTS in schema_keys
     
     # Check description placeholders
     # assert "measurements_info" in result["description_placeholders"]
@@ -91,6 +93,7 @@ async def test_options_flow_init_schema_contains_all_fields(hass: HomeAssistant)
     assert CONF_UPDATE_TIME_3 in schema_keys
     assert CONF_ENABLE_FORECAST_DAILY in schema_keys
     assert CONF_ENABLE_FORECAST_HOURLY in schema_keys
+    assert CONF_ENABLE_SMP_ALERTS in schema_keys
     
     # Check description placeholders
     assert "measurements_info" in result["description_placeholders"]

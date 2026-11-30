@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import math
+import unicodedata
 from typing import Any
 
 from homeassistant.components.binary_sensor import (
@@ -69,6 +70,17 @@ _CONDITION_ICONS = {
     "windy": "mdi:weather-windy",
     "muggy": "mdi:water-percent",
 }
+_SMP_METEORS = {
+    "rain_accumulation": "acumulacio de pluja",
+    "rain_intensity": "intensitat de pluja",
+    "wind": "vent",
+    "heat": "calor",
+    "cold": "fred",
+    "sea_state": "estat de la mar",
+    "snow": "neu",
+    "night_heat": "calor nocturna",
+    "violent_weather": "temps violent",
+}
 
 
 async def async_setup_entry(
@@ -100,8 +112,13 @@ async def async_setup_entry(
             entity_name_with_code,
             mode,
             station_code if mode == MODE_EXTERNAL else None,
-        )
+        ),
+        MeteocatSmpAlertBinarySensor(coordinator, entry, entity_name, None),
     ]
+    entities.extend(
+        MeteocatSmpAlertBinarySensor(coordinator, entry, entity_name, meteor_key)
+        for meteor_key in _SMP_METEORS
+    )
 
     if mode == MODE_EXTERNAL:
         for condition in _EXTERNAL_CONDITION_CODES:
@@ -143,6 +160,95 @@ async def async_setup_entry(
                 )
 
     async_add_entities(entities)
+
+
+class MeteocatSmpAlertBinarySensor(
+    CoordinatorEntity[MeteocatCoordinator], BinarySensorEntity
+):
+    """Binary sensor for active SMP warnings affecting the configured comarca."""
+
+    _attr_attribution = ATTRIBUTION
+    _attr_device_class = BinarySensorDeviceClass.SAFETY
+
+    def __init__(
+        self,
+        coordinator: MeteocatCoordinator,
+        entry: ConfigEntry,
+        entity_name: str,
+        meteor_key: str | None,
+    ) -> None:
+        """Initialize the SMP alert sensor."""
+        super().__init__(coordinator)
+        self._meteor_key = meteor_key
+        self._attr_unique_id = (
+            f"{entry.entry_id}_smp_alert_{meteor_key or 'any'}"
+        )
+        self._attr_translation_key = (
+            f"smp_alert_{meteor_key}" if meteor_key else "smp_alert"
+        )
+        self._attr_device_info = {
+            "identifiers": {(DOMAIN, entry.entry_id)},
+            "name": entity_name,
+            "manufacturer": MANUFACTURER,
+            "model": (
+                "Estació XEMA"
+                if entry.data.get(CONF_MODE, MODE_EXTERNAL) == MODE_EXTERNAL
+                else "Predicció Municipi"
+            ),
+        }
+
+    @property
+    def available(self) -> bool:
+        """Return whether an alert query has produced usable data."""
+        data = self.coordinator.data
+        return (
+            self.coordinator.enable_smp_alerts
+            and isinstance(data, dict)
+            and isinstance(data.get("smp_alerts"), list)
+        )
+
+    def _get_alerts(self) -> list[dict[str, Any]]:
+        """Return all warnings or those matching this sensor's meteor."""
+        data = self.coordinator.data
+        alerts = data.get("smp_alerts", []) if isinstance(data, dict) else []
+        if not isinstance(alerts, list):
+            return []
+        if self._meteor_key is None:
+            return alerts
+
+        expected_meteor = _SMP_METEORS[self._meteor_key]
+        matching_alerts = []
+        for alert in alerts:
+            meteor = alert.get("meteor", "")
+            normalized = "".join(
+                character
+                for character in unicodedata.normalize("NFD", str(meteor).casefold())
+                if unicodedata.category(character) != "Mn"
+            )
+            if normalized == expected_meteor:
+                matching_alerts.append(alert)
+        return matching_alerts
+
+    @property
+    def is_on(self) -> bool:
+        """Return whether there are active warnings for this sensor."""
+        return bool(self._get_alerts())
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Expose current warning details and the last query status."""
+        data = self.coordinator.data
+        if not isinstance(data, dict):
+            return {}
+        alerts = self._get_alerts()
+        return {
+            "avisos": alerts,
+            "total_avisos": len(alerts),
+            "ultima_actualitzacio": data.get("smp_alerts_updated_at"),
+            "error_actualitzacio": data.get("smp_alerts_error"),
+            "comarca": self.coordinator.comarca_code,
+            "avisos_habilitats": self.coordinator.enable_smp_alerts,
+        }
 
 
 def _get_configured_entity_id(entry: ConfigEntry, key: str) -> str | None:

@@ -26,6 +26,7 @@ from custom_components.meteocat_community_edition.config_flow import (
     CONF_UPDATE_TIME_3,
     CONF_ENABLE_FORECAST_DAILY,
     CONF_ENABLE_FORECAST_HOURLY,
+    CONF_ENABLE_SMP_ALERTS,
 )
 from custom_components.meteocat_community_edition.api import MeteocatAPIError
 from custom_components.meteocat_community_edition.const import CONF_SENSOR_TEMPERATURE, CONF_SENSOR_HUMIDITY, CONF_SENSOR_RAIN_INTENSITY
@@ -182,6 +183,7 @@ async def test_flow_update_times_step_estacio():
         CONF_UPDATE_TIME_2: "20:00",
         CONF_ENABLE_FORECAST_DAILY: True,
         CONF_ENABLE_FORECAST_HOURLY: False,
+        CONF_ENABLE_SMP_ALERTS: True,
     }
     
     result = await flow.async_step_update_times(user_input)
@@ -192,6 +194,7 @@ async def test_flow_update_times_step_estacio():
     assert call_args["title"] == "Granollers YM"
     assert call_args["data"][CONF_UPDATE_TIME_1] == "08:00"
     assert call_args["data"][CONF_UPDATE_TIME_2] == "20:00"
+    assert call_args["data"][CONF_ENABLE_SMP_ALERTS] is True
     # Regression test: ensure API key is included in external station entry data
     assert call_args["data"][CONF_API_KEY] == "valid_key"
     assert call_args["data"][CONF_MODE] == MODE_EXTERNAL

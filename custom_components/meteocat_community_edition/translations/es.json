@@ -39,13 +39,14 @@
       },
       "update_times": {
         "title": "Configuración de la predicción Meteocat",
-        "description": "Indica a qué horas quieres que se actualice.\n\nATENCIÓN: Cuantas más horas de actualización y más tipos de predicción actives, más cuota se consumirá. Si el consumo es demasiado alto, es posible que la cuota mensual no llegue a final de mes.",
+        "description": "Indica a qué horas quieres que se actualice.\n\nATENCIÓN: Cuantas más horas de actualización y más tipos de predicción actives, más cuota se consumirá. Si el consumo es demasiado alto, es posible que la cuota mensual no llegue a final de mes. Los avisos SMP realizan una consulta adicional diaria a las 07:00 si se activan.",
         "data": {
           "update_time_1": "Primera hora de actualización (Formato 24h: HH:MM)",
           "update_time_2": "Segunda hora de actualización (Formato 24h: HH:MM)",
           "update_time_3": "Tercera hora de actualización (Formato 24h: HH:MM)",
           "enable_forecast_daily": "Quiero la predicción diaria",
-          "enable_forecast_hourly": "Quiero la predicción horaria"
+          "enable_forecast_hourly": "Quiero la predicción horaria",
+          "enable_smp_alerts": "Quiero los avisos de situación de peligro (07:00)"
         }
       },
       "local_sensors": {
@@ -141,13 +142,14 @@
     "step": {
       "init": {
         "title": "Configuración de la estación externa",
-        "description": "Indica a qué horas quieres que se actualice.\n\nATENCIÓN: Cuantas más horas de actualización y más tipos de predicción actives, más cuota se consumirá. Si el consumo es demasiado alto, es posible que la cuota mensual no llegue a final de mes.",
+        "description": "Indica a qué horas quieres que se actualice.\n\nATENCIÓN: Cuantas más horas de actualización y más tipos de predicción actives, más cuota se consumirá. Si el consumo es demasiado alto, es posible que la cuota mensual no llegue a final de mes. Los avisos SMP realizan una consulta adicional diaria a las 07:00 si se activan.",
         "data": {
           "update_time_1": "Primera hora de actualización (Formato 24h: HH:MM)",
           "update_time_2": "Segunda hora de actualización (Formato 24h: HH:MM)",
           "update_time_3": "Tercera hora de actualización (Formato 24h: HH:MM)",
           "enable_forecast_daily": "Quiero la predicción diaria",
-          "enable_forecast_hourly": "Quiero la predicción horaria"
+          "enable_forecast_hourly": "Quiero la predicción horaria",
+          "enable_smp_alerts": "Quiero los avisos de situación de peligro (07:00)"
         }
       },
       "station_rules": {
@@ -350,6 +352,36 @@
       },
       "muggy": {
         "name": "Hace bochorno"
+      },
+      "smp_alert": {
+        "name": "Avisos meteorológicos activos"
+      },
+      "smp_alert_rain_accumulation": {
+        "name": "Aviso de acumulación de lluvia"
+      },
+      "smp_alert_rain_intensity": {
+        "name": "Aviso de intensidad de lluvia"
+      },
+      "smp_alert_wind": {
+        "name": "Aviso de viento"
+      },
+      "smp_alert_heat": {
+        "name": "Aviso de calor"
+      },
+      "smp_alert_cold": {
+        "name": "Aviso de frío"
+      },
+      "smp_alert_sea_state": {
+        "name": "Aviso del estado del mar"
+      },
+      "smp_alert_snow": {
+        "name": "Aviso de nieve"
+      },
+      "smp_alert_night_heat": {
+        "name": "Aviso de calor nocturno"
+      },
+      "smp_alert_violent_weather": {
+        "name": "Aviso de tiempo violento"
       },
       "update_state": {
         "name": "Última actualización correcta"

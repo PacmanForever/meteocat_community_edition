@@ -5,7 +5,7 @@ This integration provides weather data from the Meteocat API for Catalonia.
 Platforms:
 - Weather: Weather entity (MODE_EXTERNAL only)
 - Sensor: All data sensors (forecasts, measurements, timestamps, quotas, geographic)
-- Binary Sensor: Health monitoring and calculated weather conditions
+- Binary Sensor: Health monitoring, calculated conditions, and SMP alerts
 - Button: Manual data refresh
 
 Last updated: 2025-11-27
@@ -50,7 +50,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: MeteocatConfigEntry) -> 
     2. _schedule_next_update() - Schedules future updates at configured times
     
     DO NOT add any additional update calls here, as they would waste API quota.
-    Updates will automatically happen at the configured times (default 06:00 and 14:00).
+    Measurements and forecasts update at configured times (default 06:00 and 14:00).
+    SMP alerts update separately once daily at 07:00 local time, without an initial
+    alert request on setup.
     
     Test Coverage: test_no_duplicate_updates_on_ha_restart in test_scheduled_updates.py
     """
@@ -100,6 +102,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: MeteocatConfigEntry) -> 
     # Weather entity is now supported in both modes
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     coordinator._schedule_next_update()
+    coordinator._schedule_next_alert_update()
     coordinator.station_rule_manager.async_setup()
     
     # Register update listener for options flow

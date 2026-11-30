@@ -11,9 +11,11 @@ Key Implementation Points:
 3. async_shutdown() - MUST be called on unload to prevent orphaned schedulers
 4. Quotes API - MUST be called AFTER all other APIs for accurate consumption tracking
 5. Scheduler cancellation - MUST cancel previous scheduler when rescheduling to avoid duplicates
+6. SMP alerts use one separate daily request at 07:00 local time; pre-alerts are not queried
 
 Quota Usage (with default 06:00 and 14:00 updates):
 - 2 scheduled updates per day per configured instance
+- 1 SMP alert request per day per configured instance
 - MODE_EXTERNAL: Queries XEMA and Forecast plans per update
 - MODE_LOCAL: Queries Forecast plan per update
 - Station data cached in entry.data to save 1 API call per HA restart
@@ -51,6 +53,7 @@ from .api import MeteocatAPI, MeteocatAPIError, MeteocatAuthError
 from .const import (
     CONF_API_BASE_URL,
     CONF_API_KEY,
+    CONF_COMARCA_CODE,
     CONF_MODE,
     CONF_MUNICIPALITY_CODE,
     CONF_STATION_CODE,
@@ -59,6 +62,7 @@ from .const import (
     CONF_UPDATE_TIME_3,
     CONF_ENABLE_FORECAST_DAILY,
     CONF_ENABLE_FORECAST_HOURLY,
+    CONF_ENABLE_SMP_ALERTS,
     DEFAULT_API_BASE_URL,
     DEFAULT_UPDATE_TIME_1,
     DEFAULT_UPDATE_TIME_2,
@@ -79,6 +83,92 @@ from .station_rules import StationRuleManager
 _LOGGER = logging.getLogger(__name__)
 FORECAST_CACHE_VERSION = 1
 FORECAST_CACHE_MAX_AGE = timedelta(hours=8)
+SMP_ALERT_UPDATE_TIME = time(7, 0)
+
+
+def _contains_comarca(value: Any, comarca_code: str) -> bool:
+    """Return whether an SMP payload contains an affected comarca."""
+    if isinstance(value, dict):
+        if "idComarca" in value and str(value["idComarca"]) == comarca_code:
+            return True
+        return any(_contains_comarca(item, comarca_code) for item in value.values())
+    if isinstance(value, list):
+        return any(_contains_comarca(item, comarca_code) for item in value)
+    return False
+
+
+def _filter_to_comarca(value: Any, comarca_code: str) -> Any:
+    """Remove SMP affectations belonging to other comarques."""
+    if isinstance(value, dict):
+        if "idComarca" in value and str(value["idComarca"]) != comarca_code:
+            return None
+        filtered = {
+            key: _filter_to_comarca(item, comarca_code)
+            for key, item in value.items()
+        }
+        return {
+            key: item
+            for key, item in filtered.items()
+            if item is not None
+        }
+    if isinstance(value, list):
+        return [
+            item
+            for item in (
+                _filter_to_comarca(item, comarca_code) for item in value
+            )
+            if item is not None
+        ]
+    return value
+
+
+def _is_current_smp_warning(warning: dict[str, Any], now: datetime) -> bool:
+    """Check that an SMP warning is valid now, excluding pre-alerts."""
+    if str(warning.get("tipus", "")).casefold() == "preavís":
+        return False
+    if str(warning.get("estat", "")).casefold() != "vigent":
+        return False
+
+    start = dt_util.parse_datetime(warning.get("dataInici", ""))
+    end = dt_util.parse_datetime(warning.get("dataFi", ""))
+    if start and dt_util.as_utc(start) > dt_util.as_utc(now):
+        return False
+    if end and dt_util.as_utc(end) < dt_util.as_utc(now):
+        return False
+    return True
+
+
+def filter_smp_warnings(
+    episodes: list[dict[str, Any]], comarca_code: str, now: datetime
+) -> list[dict[str, Any]]:
+    """Return current SMP warnings affecting one comarca."""
+    filtered_warnings: list[dict[str, Any]] = []
+    for episode in episodes:
+        episode_status = episode.get("estat", {})
+        if not isinstance(episode_status, dict) or str(
+            episode_status.get("nom", "")
+        ).casefold() != "obert":
+            continue
+
+        meteor = episode.get("meteor", {})
+        meteor_name = meteor.get("nom", "") if isinstance(meteor, dict) else ""
+        warnings = episode.get("avisos", [])
+        if not isinstance(warnings, list):
+            continue
+
+        for warning in warnings:
+            if not isinstance(warning, dict) or not _is_current_smp_warning(
+                warning, now
+            ):
+                continue
+            if not _contains_comarca(warning, comarca_code):
+                continue
+            filtered_warning = _filter_to_comarca(warning, comarca_code)
+            if isinstance(filtered_warning, dict):
+                filtered_warnings.append(
+                    {"meteor": meteor_name, **filtered_warning}
+                )
+    return filtered_warnings
 
 
 def forecast_cache_store_key(entry_id: str) -> str:
@@ -127,6 +217,12 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.enable_forecast_hourly = entry_options.get(CONF_ENABLE_FORECAST_HOURLY, entry.data.get(CONF_ENABLE_FORECAST_HOURLY, False))
         if self.enable_forecast_hourly is None:
             self.enable_forecast_hourly = False
+        self.enable_smp_alerts = entry_options.get(
+            CONF_ENABLE_SMP_ALERTS,
+            entry.data.get(CONF_ENABLE_SMP_ALERTS, False),
+        )
+        if not isinstance(self.enable_smp_alerts, bool):
+            self.enable_smp_alerts = False
 
         self._api_configuration_snapshot = self._get_api_configuration_snapshot(entry)
         
@@ -162,9 +258,23 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         
         # Station specific attributes
         self.station_data: dict[str, Any] = entry.data.get("_station_data", {})
+        configured_comarca = entry.data.get(CONF_COMARCA_CODE)
+        station_comarca_data = self.station_data.get("comarca", {})
+        station_comarca = (
+            station_comarca_data.get("codi")
+            if isinstance(station_comarca_data, dict)
+            else None
+        )
+        self.comarca_code = (
+            str(configured_comarca or station_comarca)
+            if configured_comarca or station_comarca is not None
+            else None
+        )
         self.last_forecast_update: datetime | None = None
         self.last_measurements_update: datetime | None = None
         self.next_forecast_update: datetime | None = None
+        self.next_alert_update: datetime | None = None
+        self._scheduled_alert_update_remover = None
         self._last_successful_forecast_data_update: datetime | None = None
         self._forecast_store: Store[dict[str, Any]] | None = None
         
@@ -369,6 +479,77 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             next_update - now,
         )
 
+    @callback
+    def _schedule_next_alert_update(self) -> None:
+        """Schedule the daily SMP alert update at 07:00 local time."""
+        if self._scheduled_alert_update_remover:
+            self._scheduled_alert_update_remover()
+            self._scheduled_alert_update_remover = None
+
+        if not self.enable_smp_alerts:
+            self.next_alert_update = None
+            return
+
+        now = dt_util.now()
+        next_update = now.replace(
+            hour=SMP_ALERT_UPDATE_TIME.hour,
+            minute=SMP_ALERT_UPDATE_TIME.minute,
+            second=0,
+            microsecond=0,
+        )
+        if next_update <= now:
+            next_update += timedelta(days=1)
+
+        self.next_alert_update = next_update
+        self._scheduled_alert_update_remover = async_track_point_in_utc_time(
+            self.hass,
+            self._async_scheduled_alert_update,
+            dt_util.as_utc(next_update),
+        )
+        _LOGGER.info("Scheduled next SMP alert update at %s", next_update)
+
+    async def _async_scheduled_alert_update(self, now: datetime) -> None:
+        """Run the daily alert-only update and schedule the next one."""
+        _LOGGER.info("Running scheduled SMP alert update at %s", now)
+        self._schedule_next_alert_update()
+        await self.async_refresh_alerts()
+
+    async def async_refresh_alerts(self) -> None:
+        """Fetch current SMP warnings without refreshing forecasts or quotas."""
+        if not self.enable_smp_alerts:
+            return
+
+        data = self.data.copy() if isinstance(self.data, dict) else {}
+        data["smp_alerts_error"] = None
+
+        if not self.comarca_code:
+            data["smp_alerts_error"] = "No comarca is configured"
+            self.async_set_updated_data(data)
+            return
+
+        try:
+            episodes = await self.api.get_smp_open_episodes()
+        except MeteocatAuthError as err:
+            _LOGGER.error("Authentication failed while fetching SMP alerts: %s", err)
+            data["smp_alerts_error"] = str(err)
+            self.async_set_updated_data(data)
+            return
+        except (MeteocatAPIError, ClientError, ServerTimeoutError, asyncio.TimeoutError) as err:
+            _LOGGER.warning("Error fetching SMP alerts: %s", err)
+            data["smp_alerts_error"] = str(err)
+            self.async_set_updated_data(data)
+            return
+
+        updated_at = dt_util.utcnow()
+        data["smp_alerts"] = filter_smp_warnings(
+            episodes,
+            self.comarca_code,
+            updated_at,
+        )
+        data["smp_alerts_updated_at"] = updated_at.isoformat()
+        data["smp_alerts_error"] = None
+        self.async_set_updated_data(data)
+
     def _get_next_scheduled_time(self, now: datetime) -> datetime | None:
         """Calculate the next scheduled time based on config."""
         today = now.date()
@@ -413,6 +594,9 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self._scheduled_update_remover:
             self._scheduled_update_remover()
             self._scheduled_update_remover = None
+        if self._scheduled_alert_update_remover:
+            self._scheduled_alert_update_remover()
+            self._scheduled_alert_update_remover = None
         if self._retry_remover:
             self._retry_remover()
             self._retry_remover = None

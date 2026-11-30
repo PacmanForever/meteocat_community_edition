@@ -17,6 +17,7 @@ from .const import (
     ENDPOINT_FORECAST_MUNICIPAL,
     ENDPOINT_MUNICIPALITIES,
     ENDPOINT_QUOTES,
+    ENDPOINT_SMP_OPEN_EPISODES,
     ENDPOINT_XEMA_MEASUREMENTS,
     ENDPOINT_XEMA_STATIONS,
 )
@@ -68,6 +69,7 @@ class MeteocatAPI:
         endpoint: str,
         params: dict[str, Any] | None = None,
         retry_count: int = 0,
+        max_retries: int = MAX_RETRIES,
     ) -> dict[str, Any] | list[dict[str, Any]]:
         """Make a request to the Meteocat API with retry logic."""
         url = f"{self.base_url}{endpoint}"
@@ -78,7 +80,7 @@ class MeteocatAPI:
             method,
             endpoint,
             retry_count + 1,
-            MAX_RETRIES,
+            max_retries + 1,
         )
 
         try:
@@ -148,18 +150,24 @@ class MeteocatAPI:
                 ) from err
 
             # Retry on network errors with exponential backoff
-            if retry_count < MAX_RETRIES:
+            if retry_count < max_retries:
                 backoff_time = RETRY_BACKOFF_FACTOR ** retry_count
                 _LOGGER.warning(
                     "Request failed for %s: %s. Retrying in %d seconds (attempt %d/%d)",
-                    endpoint, err, backoff_time, retry_count + 1, MAX_RETRIES
+                    endpoint, err, backoff_time, retry_count + 1, max_retries + 1
                 )
                 await asyncio.sleep(backoff_time)
-                return await self._request(method, endpoint, params, retry_count + 1)
+                return await self._request(
+                    method,
+                    endpoint,
+                    params,
+                    retry_count + 1,
+                    max_retries,
+                )
             
             # Max retries exceeded
             error_msg = f"Timeout connecting to Meteocat API" if isinstance(err, asyncio.TimeoutError) else f"Error connecting to Meteocat API: {err}"
-            _LOGGER.error("%s after %d retries", error_msg, MAX_RETRIES)
+            _LOGGER.error("%s after %d retries", error_msg, max_retries)
             raise MeteocatAPIError(
                 error_msg,
                 retryable=True,
@@ -216,6 +224,20 @@ class MeteocatAPI:
         _LOGGER.debug("Fetching hourly forecast for %s", municipality_code)
         endpoint = f"{ENDPOINT_FORECAST_HOURLY}/{municipality_code}"
         return await self._request("GET", endpoint)
+
+    async def get_smp_open_episodes(self) -> list[dict[str, Any]]:
+        """Get open SMP episodes and currently valid warnings."""
+        _LOGGER.debug("Fetching open SMP episodes")
+        response = await self._request(
+            "GET",
+            ENDPOINT_SMP_OPEN_EPISODES,
+            max_retries=0,
+        )
+        if not isinstance(response, list) or not all(
+            isinstance(episode, dict) for episode in response
+        ):
+            raise MeteocatAPIError("Invalid response for open SMP episodes")
+        return response
 
     async def get_quotes(self) -> dict[str, Any]:
         """Get API quota usage information."""

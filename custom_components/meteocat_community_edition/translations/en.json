@@ -39,13 +39,14 @@
       },
       "update_times": {
         "title": "Configure Meteocat Forecast",
-        "description": "Indicate at what times you want it to update:\n\nATTENTION: The more update times and forecast types you enable, the more quota will be consumed. If consumption is too high, your monthly quota may run out before the end of the month.",
+        "description": "Indicate at what times you want it to update:\n\nATTENTION: The more update times and forecast types you enable, the more quota will be consumed. If consumption is too high, your monthly quota may run out before the end of the month. SMP alerts make one additional request daily at 07:00 when enabled.",
         "data": {
           "update_time_1": "First update time (24h format: HH:MM)",
           "update_time_2": "Second update time (24h format: HH:MM)",
           "update_time_3": "Third update time (24h format: HH:MM)",
           "enable_forecast_daily": "I want daily forecast",
-          "enable_forecast_hourly": "I want hourly forecast"
+          "enable_forecast_hourly": "I want hourly forecast",
+          "enable_smp_alerts": "I want weather hazard alerts (07:00)"
         }
       },
       "local_sensors": {
@@ -141,13 +142,14 @@
     "step": {
       "init": {
         "title": "Configure Meteocat Forecast",
-        "description": "Indicate at what times you want it to update:\n\nATTENTION: The more update times and forecast types you enable, the more quota will be consumed. If consumption is too high, your monthly quota may run out before the end of the month.",
+        "description": "Indicate at what times you want it to update:\n\nATTENTION: The more update times and forecast types you enable, the more quota will be consumed. If consumption is too high, your monthly quota may run out before the end of the month. SMP alerts make one additional request daily at 07:00 when enabled.",
         "data": {
           "update_time_1": "First update time (24h format: HH:MM)",
           "update_time_2": "Second update time (24h format: HH:MM)",
           "update_time_3": "Third update time (24h format: HH:MM)",
           "enable_forecast_daily": "I want daily forecast",
-          "enable_forecast_hourly": "I want hourly forecast"
+          "enable_forecast_hourly": "I want hourly forecast",
+          "enable_smp_alerts": "I want weather hazard alerts (07:00)"
         }
       },
       "station_rules": {
@@ -351,6 +353,36 @@
       },
       "muggy": {
         "name": "It is muggy"
+      },
+      "smp_alert": {
+        "name": "Active weather warnings"
+      },
+      "smp_alert_rain_accumulation": {
+        "name": "Rain accumulation warning"
+      },
+      "smp_alert_rain_intensity": {
+        "name": "Rain intensity warning"
+      },
+      "smp_alert_wind": {
+        "name": "Wind warning"
+      },
+      "smp_alert_heat": {
+        "name": "Heat warning"
+      },
+      "smp_alert_cold": {
+        "name": "Cold warning"
+      },
+      "smp_alert_sea_state": {
+        "name": "Sea state warning"
+      },
+      "smp_alert_snow": {
+        "name": "Snow warning"
+      },
+      "smp_alert_night_heat": {
+        "name": "Night heat warning"
+      },
+      "smp_alert_violent_weather": {
+        "name": "Violent weather warning"
       },
       "update_state": {
         "name": "Last update successful"

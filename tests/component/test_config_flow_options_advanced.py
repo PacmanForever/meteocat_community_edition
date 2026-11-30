@@ -5,7 +5,11 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_API_KEY
 from custom_components.meteocat_community_edition.config_flow import MeteocatConfigFlow, MeteocatOptionsFlow
 from custom_components.meteocat_community_edition.api import MeteocatAPIError
-from custom_components.meteocat_community_edition.const import CONF_COMARCA_CODE, CONF_MUNICIPALITY_CODE
+from custom_components.meteocat_community_edition.const import (
+    CONF_COMARCA_CODE,
+    CONF_ENABLE_SMP_ALERTS,
+    CONF_MUNICIPALITY_CODE,
+)
 
 
 def _get_suggested_value(schema, field_name: str):
@@ -163,8 +167,8 @@ async def test_update_times_step_default(hass):
     
     assert result["type"] == "form"
     assert result["step_id"] == "update_times"
-    # Verify schema has 5 keys
-    assert len(result["data_schema"].schema) == 5
+    # Verify schema includes times, forecast choices, and alert opt-in
+    assert len(result["data_schema"].schema) == 6
 
 
 async def test_options_init_fixes_invalid_mapping_type(hass, mock_config_entry):
@@ -279,6 +283,7 @@ async def test_options_init_saves_changes(hass, mock_config_entry):
     user_input = {
         "enable_forecast_daily": False, # Changed
         "enable_forecast_hourly": True, # Changed
+        CONF_ENABLE_SMP_ALERTS: True,
         "update_time_1": "09:00",       # Changed
         "update_time_2": "20:00"
     }
@@ -291,6 +296,7 @@ async def test_options_init_saves_changes(hass, mock_config_entry):
         # Verify changes happened internally
         assert flow.updated_options["update_time_1"] == "09:00"
         assert flow.updated_options["enable_forecast_daily"] is False
+        assert flow.updated_options[CONF_ENABLE_SMP_ALERTS] is True
         
         # Verify NO save yet (local mode)
         mock_update = flow.hass.config_entries.async_update_entry

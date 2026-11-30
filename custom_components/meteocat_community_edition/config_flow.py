@@ -31,6 +31,7 @@ from .const import (
     CONF_UPDATE_TIME_3,
     CONF_ENABLE_FORECAST_DAILY,
     CONF_ENABLE_FORECAST_HOURLY,
+    CONF_ENABLE_SMP_ALERTS,
     CONF_SENSOR_TEMPERATURE,
     CONF_SENSOR_HUMIDITY,
     CONF_SENSOR_PRESSURE,
@@ -166,6 +167,7 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         super().__init__()
         self.api_key: str | None = None
         self.mode: str | None = None
+        self.enable_smp_alerts = False
         self.comarca_code: str | None = None
         self.comarca_name: str | None = None
         self.station_code: str | None = None
@@ -185,8 +187,8 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             elif mapping_type not in ["meteocat", "custom"]:
                 errors["mapping_type"] = "value_not_allowed"
             elif mapping_type == "meteocat":
-                latest_input = getattr(self, '_local_sensors_input', None) or getattr(self, '_update_times_input', {})
-                entry_data = dict(latest_input)
+                entry_data = dict(getattr(self, "_update_times_input", {}))
+                entry_data.update(getattr(self, "_local_sensors_input", {}))
                 entry_data["mapping_type"] = "meteocat"
                 entry_data[CONF_MODE] = self.mode  # Add the selected mode
                 # Add municipality and comarca data for sensors
@@ -690,6 +692,7 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             time3 = user_input.get(CONF_UPDATE_TIME_3, "").strip()
             enable_daily = user_input.get(CONF_ENABLE_FORECAST_DAILY, True)
             enable_hourly = user_input.get(CONF_ENABLE_FORECAST_HOURLY, False)
+            enable_smp_alerts = user_input.get(CONF_ENABLE_SMP_ALERTS, False)
             
             # Ensure forecast values are booleans (defensive programming)
             # This prevents validation errors when user input contains invalid types
@@ -701,6 +704,8 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 enable_hourly = False
             elif not isinstance(enable_hourly, bool):
                 enable_hourly = bool(enable_hourly)
+            if not isinstance(enable_smp_alerts, bool):
+                enable_smp_alerts = bool(enable_smp_alerts)
             
             # Validate times
             time_errors = validate_update_times(time1, time2, time3)
@@ -716,6 +721,15 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 self.update_time_3 = time3
                 self.enable_forecast_daily = enable_daily
                 self.enable_forecast_hourly = enable_hourly
+                self.enable_smp_alerts = enable_smp_alerts
+                self._update_times_input = {
+                    CONF_UPDATE_TIME_1: time1,
+                    CONF_UPDATE_TIME_2: time2,
+                    CONF_UPDATE_TIME_3: time3,
+                    CONF_ENABLE_FORECAST_DAILY: enable_daily,
+                    CONF_ENABLE_FORECAST_HOURLY: enable_hourly,
+                    CONF_ENABLE_SMP_ALERTS: enable_smp_alerts,
+                }
                 
                 # Create the config entry based on mode
                 # All metadata saved here to avoid runtime API calls
@@ -734,6 +748,7 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         CONF_UPDATE_TIME_3: self.update_time_3,
                         CONF_ENABLE_FORECAST_DAILY: self.enable_forecast_daily,
                         CONF_ENABLE_FORECAST_HOURLY: self.enable_forecast_hourly,
+                        CONF_ENABLE_SMP_ALERTS: self.enable_smp_alerts,
                     }
                     # Save station data for coordinate sensors (prevents API calls when quota exhausted)
                     if hasattr(self, 'station_data') and self.station_data:
@@ -768,6 +783,7 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     vol.Optional(CONF_UPDATE_TIME_3): str,
                     vol.Required(CONF_ENABLE_FORECAST_DAILY, default=True): bool,
                     vol.Required(CONF_ENABLE_FORECAST_HOURLY, default=False): bool,
+                    vol.Required(CONF_ENABLE_SMP_ALERTS, default=False): bool,
                 }
             ),
             errors=errors,
@@ -926,6 +942,13 @@ class MeteocatOptionsFlow(StationRulesFlowMixin, config_entries.OptionsFlow):
             time3 = user_input.get(CONF_UPDATE_TIME_3, "").strip()
             enable_daily = user_input.get(CONF_ENABLE_FORECAST_DAILY, True)
             enable_hourly = user_input.get(CONF_ENABLE_FORECAST_HOURLY, False)
+            enable_smp_alerts = user_input.get(
+                CONF_ENABLE_SMP_ALERTS,
+                self.updated_options.get(
+                    CONF_ENABLE_SMP_ALERTS,
+                    self.updated_data.get(CONF_ENABLE_SMP_ALERTS, False),
+                ),
+            )
             
             # Ensure forecast values are booleans (defensive programming)
             if enable_daily is None:
@@ -936,6 +959,8 @@ class MeteocatOptionsFlow(StationRulesFlowMixin, config_entries.OptionsFlow):
                 enable_hourly = False
             elif not isinstance(enable_hourly, bool):
                 enable_hourly = bool(enable_hourly)
+            if not isinstance(enable_smp_alerts, bool):
+                enable_smp_alerts = bool(enable_smp_alerts)
             
             time_errors = validate_update_times(time1, time2, time3)
             errors.update(time_errors)
@@ -960,6 +985,7 @@ class MeteocatOptionsFlow(StationRulesFlowMixin, config_entries.OptionsFlow):
                     self.updated_options[CONF_UPDATE_TIME_3] = time3
                     self.updated_options[CONF_ENABLE_FORECAST_DAILY] = enable_daily
                     self.updated_options[CONF_ENABLE_FORECAST_HOURLY] = enable_hourly
+                    self.updated_options[CONF_ENABLE_SMP_ALERTS] = enable_smp_alerts
                     
                     if mode == MODE_LOCAL:
                         return await self.async_step_local_sensors()
@@ -980,6 +1006,12 @@ class MeteocatOptionsFlow(StationRulesFlowMixin, config_entries.OptionsFlow):
             current_enable_daily = True  # Default
         if not isinstance(current_enable_hourly, bool):
             current_enable_hourly = False  # Default
+        current_enable_smp_alerts = self.updated_options.get(
+            CONF_ENABLE_SMP_ALERTS,
+            self.updated_data.get(CONF_ENABLE_SMP_ALERTS, False),
+        )
+        if not isinstance(current_enable_smp_alerts, bool):
+            current_enable_smp_alerts = False
 
         # Build schema
         schema_dict = {
@@ -1018,6 +1050,10 @@ class MeteocatOptionsFlow(StationRulesFlowMixin, config_entries.OptionsFlow):
                 default=self.updated_options.get(
                     CONF_ENABLE_FORECAST_HOURLY, current_enable_hourly
                 ),
+            ): bool,
+            vol.Required(
+                CONF_ENABLE_SMP_ALERTS,
+                default=current_enable_smp_alerts,
             ): bool,
         }
 
