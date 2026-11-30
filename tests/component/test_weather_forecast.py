@@ -233,6 +233,30 @@ def test_external_condition_ignores_daily_when_disabled(mock_coordinator, mock_e
         weather = MeteocatWeather(mock_coordinator, mock_entry)
         assert weather.condition is None
 
+
+def test_hourly_condition_ignores_malformed_entries(mock_coordinator, mock_entry):
+        """Malformed hourly condition payloads are skipped without raising."""
+        weather = MeteocatWeather(mock_coordinator, mock_entry)
+        mock_coordinator.data["forecast_hourly"] = {
+            "dies": [
+                {"variables": {"estatCel": {"valors": "invalid"}}},
+                {
+                    "variables": {
+                        "estatCel": {
+                            "valors": [None, {}, {"data": {"invalid": "timestamp"}}]
+                        }
+                    }
+                },
+            ]
+        }
+
+        with patch(
+            "custom_components.meteocat_community_edition.weather.dt_util.parse_datetime",
+            side_effect=TypeError("timestamp must be a string"),
+        ):
+            assert weather._get_condition_from_hourly_forecast() is None
+
+
 def test_is_night(mock_coordinator, mock_entry):
     """Test is_night logic."""
     mock_coordinator.data = {

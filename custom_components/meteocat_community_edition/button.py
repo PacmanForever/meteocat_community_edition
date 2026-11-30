@@ -8,16 +8,18 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import ATTRIBUTION, CONF_MODE, DOMAIN, MANUFACTURER, MODE_LOCAL, MODE_EXTERNAL
-from .coordinator import MeteocatCoordinator
+from .coordinator import MeteocatConfigEntry, MeteocatCoordinator
+
+PARALLEL_UPDATES = 1
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: MeteocatConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Meteocat button entities."""
-    coordinator: MeteocatCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator: MeteocatCoordinator = entry.runtime_data
     
     from .const import CONF_MUNICIPALITY_NAME, CONF_STATION_NAME
     

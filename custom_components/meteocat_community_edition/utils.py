@@ -3,8 +3,59 @@ from __future__ import annotations
 
 import logging
 import math
+from collections.abc import Mapping
+from typing import Any
+
+from homeassistant.const import (
+    UnitOfPressure,
+    UnitOfSpeed,
+    UnitOfTemperature,
+)
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.util.unit_conversion import (
+    PressureConverter,
+    SpeedConverter,
+    TemperatureConverter,
+)
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def convert_state_value(state: Any, target_unit: str) -> float | None:
+    """Read a numeric entity state, converting it to the requested unit."""
+    try:
+        value = float(state.state)
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        return None
+
+    attributes = getattr(state, "attributes", {})
+    source_unit = (
+        attributes.get("unit_of_measurement")
+        if isinstance(attributes, Mapping)
+        else None
+    )
+    if not source_unit or source_unit == target_unit:
+        return value
+
+    converters = {
+        UnitOfTemperature.CELSIUS: TemperatureConverter,
+        UnitOfPressure.HPA: PressureConverter,
+        UnitOfSpeed.KILOMETERS_PER_HOUR: SpeedConverter,
+    }
+    converter = converters.get(target_unit)
+    if converter is None:
+        return value
+
+    try:
+        return converter.convert(value, source_unit, target_unit)
+    except (HomeAssistantError, TypeError, ValueError):
+        _LOGGER.debug(
+            "Cannot convert sensor state from %s to %s",
+            source_unit,
+            target_unit,
+        )
+        return None
+
 
 def calculate_utci(temp_c: float, humidity_percent: float, wind_speed_kmh: float) -> float:
     """Calculate UTCI using the 6th degree polynomial from Bröde et al. (2012).

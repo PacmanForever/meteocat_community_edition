@@ -112,6 +112,8 @@ async def test_forecast_coordinator_missing_data_is_noncritical_in_local_mode(ha
             data = await coordinator._async_update_data()
 
         assert data["forecast"] is None
+        assert coordinator.last_update_errors == {"forecast"}
+        assert coordinator.last_successful_update_time is None
 
 
 @pytest.mark.asyncio

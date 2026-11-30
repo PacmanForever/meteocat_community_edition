@@ -15,15 +15,15 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.storage import Store
 
-from .const import CONF_MODE, DOMAIN, MODE_EXTERNAL
+from .const import DOMAIN
 from .coordinator import (
     FORECAST_CACHE_VERSION,
+    MeteocatConfigEntry,
     MeteocatCoordinator,
     forecast_cache_store_key,
 )
@@ -39,7 +39,7 @@ PLATFORMS: list[Platform] = [Platform.WEATHER, Platform.SENSOR, Platform.BUTTON,
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: MeteocatConfigEntry) -> bool:
     """Set up Meteocat (Community Edition) from a config entry.
     
     ⚠️ CRITICAL: Update Sequence for API Quota Management
@@ -55,20 +55,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     Test Coverage: test_no_duplicate_updates_on_ha_restart in test_scheduled_updates.py
     """
     
-    coordinator = MeteocatCoordinator(hass, entry)
-    coordinator.station_rule_manager.async_setup()
-    
     # Migrate API key from options to data if necessary
     from .const import CONF_API_KEY
-    if CONF_API_KEY in entry.options and CONF_API_KEY not in entry.data:
+    if CONF_API_KEY in (entry.options or {}) and CONF_API_KEY not in entry.data:
         new_data = dict(entry.data)
         new_data[CONF_API_KEY] = entry.options[CONF_API_KEY]
-        await hass.config_entries.async_update_entry(entry, data=new_data)
+        hass.config_entries.async_update_entry(entry, data=new_data)
         # Remove from options
         new_options = dict(entry.options)
         new_options.pop(CONF_API_KEY, None)
-        await hass.config_entries.async_update_entry(entry, options=new_options)
+        hass.config_entries.async_update_entry(entry, options=new_options)
         _LOGGER.info("Migrated API key from options to data for entry %s", entry.title)
+
+    coordinator = MeteocatCoordinator(hass, entry)
     
     reload_states = hass.data.get(_RELOAD_STATE_KEY, {})
     reload_state = reload_states.pop(entry.entry_id, None)
@@ -89,19 +88,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         coordinator.last_measurements_update = reload_state[
             "last_measurements_update"
         ]
+        coordinator.last_update_errors = set(
+            reload_state.get("last_update_errors", ())
+        )
         coordinator._skip_initial_api_update = True
         await coordinator.async_config_entry_first_refresh()
     
-    # ⚠️ CRITICAL: Schedule future updates at configured times
-    # This MUST be called to enable scheduled updates
-    coordinator._schedule_next_update()
-    
-    hass.data.setdefault(DOMAIN, {})
-    hass.data[DOMAIN][entry.entry_id] = coordinator
+    entry.runtime_data = coordinator
     
     # Load all platforms for both modes (External and Local)
     # Weather entity is now supported in both modes
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    coordinator._schedule_next_update()
+    coordinator.station_rule_manager.async_setup()
     
     # Register update listener for options flow
     entry.async_on_unload(entry.add_update_listener(async_update_options))
@@ -109,11 +108,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
-async def async_update_options(hass: HomeAssistant, entry: ConfigEntry) -> None:
+async def async_update_options(hass: HomeAssistant, entry: MeteocatConfigEntry) -> None:
     """Update options."""
-    coordinator: MeteocatCoordinator | None = hass.data.get(DOMAIN, {}).get(
-        entry.entry_id
-    )
+    coordinator = entry.runtime_data
     reload_states = hass.data.setdefault(_RELOAD_STATE_KEY, {})
     reload_states.pop(entry.entry_id, None)
 
@@ -123,6 +120,7 @@ async def async_update_options(hass: HomeAssistant, entry: ConfigEntry) -> None:
             "last_successful_update_time": coordinator.last_successful_update_time,
             "last_forecast_update": coordinator.last_forecast_update,
             "last_measurements_update": coordinator.last_measurements_update,
+            "last_update_errors": coordinator.last_update_errors.copy(),
         }
 
     if not reload_states:
@@ -131,7 +129,7 @@ async def async_update_options(hass: HomeAssistant, entry: ConfigEntry) -> None:
     await hass.config_entries.async_reload(entry.entry_id)
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: MeteocatConfigEntry) -> bool:
     """Unload a config entry.
     
     ⚠️ CRITICAL: Cleanup for API Quota Management
@@ -143,25 +141,15 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     Test Coverage: test_cleanup_cancels_scheduled_update in test_scheduled_updates.py
     """
     # ⚠️ CRITICAL: Clean up scheduled updates to prevent orphaned schedulers
-    coordinator: MeteocatCoordinator = hass.data[DOMAIN].get(entry.entry_id)
-    if coordinator:
-        await coordinator.async_shutdown()
-    
-    # Determine platforms based on mode
-    mode = entry.data.get(CONF_MODE, MODE_EXTERNAL)
-    if mode == MODE_EXTERNAL:
-        platforms = PLATFORMS
-    else:
-        # Local mode now includes weather entity too
-        platforms = PLATFORMS
-    
-    if unload_ok := await hass.config_entries.async_unload_platforms(entry, platforms):
-        hass.data[DOMAIN].pop(entry.entry_id)
+    if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        if coordinator := entry.runtime_data:
+            await coordinator.async_shutdown()
+        return True
     
     return unload_ok
 
 
-async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+async def async_remove_entry(hass: HomeAssistant, entry: MeteocatConfigEntry) -> None:
     """Remove persistent forecast data when a config entry is deleted."""
     store = Store(
         hass,

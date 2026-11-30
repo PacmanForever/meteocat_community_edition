@@ -306,6 +306,14 @@
       "last_forecast_update": {
         "name": "Última actualización predicción"
       },
+      "quota_summary": {
+        "name": "Resumen de cuotas API",
+        "state": {
+          "available": "Cuota disponible en todos los planes",
+          "partially_exhausted": "Algunos planes están agotados",
+          "exhausted": "Todos los planes están agotados"
+        }
+      },
       "forecast_daily_config": {
         "name": "Predicción diaria",
         "state": {

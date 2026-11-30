@@ -38,7 +38,8 @@ async def test_binary_sensor_setup_external(hass: HomeAssistant, mock_coordinato
     )
     entry.add_to_hass(hass)
     
-    hass.data[DOMAIN] = {entry.entry_id: mock_coordinator}
+    entry.runtime_data = mock_coordinator
+    mock_coordinator.data = {}
     
     mock_add_entities = MagicMock()
     
@@ -46,10 +47,27 @@ async def test_binary_sensor_setup_external(hass: HomeAssistant, mock_coordinato
     
     assert mock_add_entities.call_count == 1
     args = mock_add_entities.call_args[0][0]
-    assert len(args) == 1
-    entity = args[0]
-    assert entity._mode == MODE_EXTERNAL
-    assert entity._attr_name == "Última actualització correcte"
+    assert len(args) == 4
+    conditions = {
+        entity._condition: entity
+        for entity in args
+        if isinstance(entity, MeteocatCalculatedConditionBinarySensor)
+    }
+    assert set(conditions) == {"freezing", "windy", "muggy"}
+    assert all(not entity.available for entity in conditions.values())
+
+    mock_coordinator.data = {
+        "measurements": [
+            {
+                "variables": [
+                    {"codi": 30, "lectures": [{"valor": 5}]},
+                    {"codi": 32, "lectures": [{"valor": 10}]},
+                    {"codi": 33, "lectures": [{"valor": 50}]},
+                ]
+            }
+        ]
+    }
+    assert all(entity.available for entity in conditions.values())
 
 async def test_binary_sensor_setup_local(hass: HomeAssistant, mock_coordinator):
     """Test setup with local mode."""
@@ -63,7 +81,7 @@ async def test_binary_sensor_setup_local(hass: HomeAssistant, mock_coordinator):
     )
     entry.add_to_hass(hass)
     
-    hass.data[DOMAIN] = {entry.entry_id: mock_coordinator}
+    entry.runtime_data = mock_coordinator
     
     mock_add_entities = MagicMock()
     
@@ -93,7 +111,7 @@ async def test_binary_sensor_setup_adds_only_conditions_with_configured_sources(
         },
     )
     entry.add_to_hass(hass)
-    hass.data[DOMAIN] = {entry.entry_id: mock_coordinator}
+    entry.runtime_data = mock_coordinator
     mock_add_entities = MagicMock()
 
     await async_setup_entry(hass, entry, mock_add_entities)
@@ -121,7 +139,7 @@ async def test_binary_sensor_setup_local_muggy_with_configured_dew_point(
         },
     )
     entry.add_to_hass(hass)
-    hass.data[DOMAIN] = {entry.entry_id: mock_coordinator}
+    entry.runtime_data = mock_coordinator
     mock_add_entities = MagicMock()
 
     await async_setup_entry(hass, entry, mock_add_entities)
@@ -157,7 +175,7 @@ async def test_binary_sensor_setup_external_muggy_needs_no_wind(
             }
         ]
     }
-    hass.data[DOMAIN] = {entry.entry_id: mock_coordinator}
+    entry.runtime_data = mock_coordinator
     mock_add_entities = MagicMock()
 
     await async_setup_entry(hass, entry, mock_add_entities)
@@ -167,9 +185,13 @@ async def test_binary_sensor_setup_external_muggy_needs_no_wind(
         for entity in mock_add_entities.call_args[0][0]
         if isinstance(entity, MeteocatCalculatedConditionBinarySensor)
     ]
-    assert {entity._condition for entity in conditions} == {"freezing", "muggy"}
+    assert {entity._condition for entity in conditions} == {"freezing", "windy", "muggy"}
     muggy_sensor = next(
         entity for entity in conditions if entity._condition == "muggy"
     )
     assert muggy_sensor.available is True
     assert muggy_sensor.is_on is True
+    windy_sensor = next(
+        entity for entity in conditions if entity._condition == "windy"
+    )
+    assert windy_sensor.available is False

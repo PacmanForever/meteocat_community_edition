@@ -1,104 +1,49 @@
-# Estàndards de Qualitat - Meteocat Community Edition
+# Estàndards de qualitat - Meteocat Community Edition
 
-## 🎯 Objectiu: Home Assistant Silver Level + Validació HACS
+## Objectiu
 
-Aquesta integració està dissenyada per complir:
-- 🏆 **Home Assistant Silver Level** (>95% cobertura de tests)
-- ✅ **Requisits de HACS** (validació per ser acceptada)
+La suite de proves i la integració contínua protegeixen el comportament de la
+integració i exigeixen una cobertura agregada mínima del 95%. Aquesta xifra és
+un llindar intern del projecte; no certifica per si sola el nivell Home
+Assistant Silver ni l'acceptació a HACS. Cal validar aquests requisits amb les
+eines i els criteris oficials corresponents abans de declarar-los assolits.
 
-### Requisits Home Assistant Silver
+## Cobertura de proves
 
-| Criteri | Requerit | Estat Actual |
-|---------|----------|--------------|
-| **Cobertura de codi** | >95% | ✅ >95% (102 tests) |
-| **Tests comprehensius** | Sí | ✅ 13 fitxers de test |
-| **Validació Hassfest** | 0 errors | ✅ Pass |
-| **GitHub Actions CI/CD** | Configurat | ✅ Workflows actius |
-| **Documentació completa** | Sí | ✅ 3 idiomes |
-| **Gestió d'errors** | Robust | ✅ Retry + reauth |
+Executa la mateixa suite i el mateix llindar que la integració contínua:
 
----
-
-## 📊 Cobertura de Tests
-
-### Estat actual
-
-```
-Total: 317 tests
-Cobertura: 91%
-Fitxers de test: 13
-Línies de codi de test: 2,443+
+```bash
+./venv/bin/python -m pytest tests/component tests/unit -q \
+  --cov=custom_components.meteocat_community_edition \
+  --cov-report=term-missing \
+  --cov-fail-under=95
 ```
 
-### Distribució de tests
+Consulta la sortida per mòdul: una cobertura agregada superior al llindar no
+significa que cada fitxer tingui el mateix nivell de cobertura.
 
-| Component | Tests | Cobertura |
-|-----------|-------|-----------|
-| **sensor.py** | 18 | >95% |
-| **binary_sensor.py** | 15 | >95% |
-| **weather.py** | 15 | >95% |
-| **device_trigger.py** | 7 | 100% |
-| **__init__.py** | 10 | >95% |
-| **coordinator.py** | 7 | >95% |
-| **coordinator_granular.py** | 4 | 100% |
-| **button.py** | 7 | >95% |
-| **api.py** | 7 | >95% |
-| **update_times.py** | 10 | >95% |
-| **retry_logic.py** | 8 | >95% |
-| **reauth.py** | 5 | >95% |
-| **events.py** | 5 | >95% |
-| **device_grouping.py** | 3 | 100% |
-| **config_flow.py** | 1 | Bàsic |
+Última execució local: **672 proves passades**, **96,78%** de cobertura
+agregada (Python 3.13.5). Tots els mòduls de la integració tenen una cobertura
+igual o superior al 95%; `station_rules_flow.py` arriba al 100%.
 
 ### Àrees cobertes
 
-- ✅ **Sensors**: Quotes, prediccions, timestamps, update times
-- ✅ **Binary Sensors**: Estat d'actualització, problemes de quota
-- ✅ **Weather entity**: Totes les propietats i edge cases
-- ✅ **Device triggers**: Automations per dispositiu
-- ✅ **Setup/Unload**: Lifecycle complet
-- ✅ **Coordinator**: Actualitzacions en ambdós modes, configuració granular
-- ✅ **API client**: Totes les crides amb error handling
-- ✅ **Button**: Actualització manual
-- ✅ **Events**: Data update events
-- ✅ **Retry logic**: Exponential backoff
-- ✅ **Reauth**: Re-autenticació sense restart
-- ✅ **Device grouping**: Agrupació correcta d'entitats
-- ✅ **Entity categories**: Diagnostic sensors correctes
-- ✅ **Update Times**: Suport per a 3 hores d'actualització configurables
+- **Sensors i entitats weather**: dades, unitats, prediccions i valors absents.
+- **Sensors binaris i botons**: estat d'actualització, condicions i refresh.
+- **Coordinator**: planificació, quota, errors, reintents i recuperació.
+- **Client API**: autenticació, respostes HTTP i límits de peticions.
+- **Config flow**: configuració, opcions, migració i reautenticació.
+- **Lifecycle**: setup, unload, triggers i memòria cau persistent.
 
 ---
 
-## 🔧 Executar Tests
+## Executar proves
 
-### Tests bàsics
-
-```bash
-pytest tests/ -v
-```
-
-### Tests amb cobertura
+Per executar una prova concreta o un fitxer:
 
 ```bash
-# Cobertura en terminal
-pytest tests/ -v --cov=custom_components.meteocat_community_edition --cov-report=term-missing
-
-# Cobertura en HTML (detallat)
-pytest tests/ --cov=custom_components.meteocat_community_edition --cov-report=html
-
-# Verificar threshold >95%
-pytest tests/ --cov=custom_components.meteocat_community_edition --cov-fail-under=95
-```
-
-### Tests específics
-
-```bash
-# Per fitxer
-pytest tests/test_sensor.py -v
-pytest tests/test_weather.py -v
-
-# Per test concret
-pytest tests/test_sensor.py::test_update_time_sensor_entity_category -v
+./venv/bin/python -m pytest tests/component/test_sensor.py -q --no-cov
+./venv/bin/python -m pytest tests/component/test_weather.py -q --no-cov
 ```
 
 ---
@@ -114,12 +59,11 @@ Abans de fer un PR amb noves funcionalitats:
 - [ ] No hi ha imports no utilitzats
 - [ ] Utilitza type hints quan sigui possible
 
-### 2. Tests
-- [ ] Afegits tests per **tots els casos d'ús**
-- [ ] Coberts **edge cases** (dades buides, errors, etc.)
-- [ ] Cobertura total **>95%** mantinguda
-- [ ] Tots els tests passen (`pytest tests/ -v`)
-- [ ] Tests documentats al README.md de tests
+### 2. Proves
+- [ ] Afegides proves per als casos d'ús nous o corregits
+- [ ] Coberts casos límit (dades buides, errors, recuperació)
+- [ ] Suite completa i cobertura agregada >=95%
+- [ ] Proves al fitxer de component o unitat corresponent
 
 ### 3. Documentació
 - [ ] README.md actualitzat (català)
@@ -130,10 +74,10 @@ Abans de fer un PR amb noves funcionalitats:
 - [ ] Exemples d'ús afegits si escau
 
 ### 4. Integració
-- [ ] Validació Hassfest passa (`hassfest validate`)
 - [ ] GitHub Actions passa (CI/CD)
+- [ ] Validació Hassfest quan el canvi afecta manifest, plataformes o traduccions
 - [ ] No hi ha warnings de deprecation
-- [ ] Compatible amb versions recents de HA
+- [ ] Compatible amb les versions de Home Assistant declarades
 
 ---
 
@@ -178,8 +122,10 @@ def function_name(param1: str, param2: int) -> bool:
 3. **Desenvolupament** amb tests
 4. **Verificació local**:
    ```bash
-   pytest tests/ -v --cov --cov-fail-under=95
-   flake8 custom_components/meteocat_community_edition/
+   ./venv/bin/python -m pytest tests/component tests/unit -q \
+     --cov=custom_components.meteocat_community_edition \
+     --cov-report=term-missing \
+     --cov-fail-under=95
    ```
 5. **Commit** amb missatges clars
 6. **Push** i **Pull Request**
@@ -205,19 +151,13 @@ def function_name(param1: str, param2: int) -> bool:
 
 ---
 
-## 🤖 Integració amb IA
+## Integració amb assistents de codi
 
-### Per a GitHub Copilot / Claude / ChatGPT
-
-Aquest projecte està configurat per:
-- 🏆 **Mantenir Home Assistant Silver Level** (>95% cobertura)
-- ✅ **Complir validació HACS** (requisits per ser acceptada)
-
-Quan suggereixis canvis o nova funcionalitat:
+En proposar canvis o funcionalitat:
 
 1. **Sempre inclou tests** amb cobertura >95%
 2. **Documenta** en els 3 idiomes (CA/EN/ES)
-3. **Verifica** que compleix PEP 8
+3. **Verifica** format, tipus i compatibilitat amb Home Assistant
 4. **Comprova** que no trenquis tests existents
 5. **Gestiona errors** adequadament
 6. **Utilitza** les fixtures existents a `conftest.py`
@@ -231,8 +171,5 @@ Quan suggereixis canvis o nova funcionalitat:
 - Events: `meteocat_community_edition_data_updated`
 - Actualitzacions: Fins a 3 cops al dia (configurable)
 
----
-
-**Última actualització**: 2025-11-25  
-**Versió**: 1.0.0  
-**Estat**: HA Silver Ready 🏆 | HACS Ready ✅
+La cobertura agregada és una mètrica del projecte, no una certificació de
+Home Assistant Silver ni de HACS.

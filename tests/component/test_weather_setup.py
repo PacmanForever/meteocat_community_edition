@@ -48,7 +48,7 @@ def mock_coordinator():
 @pytest.mark.asyncio
 async def test_async_setup_entry_external_mode(mock_hass, mock_entry, mock_coordinator):
     """Test setup entry in station mode."""
-    mock_hass.data[DOMAIN][mock_entry.entry_id] = mock_coordinator
+    mock_entry.runtime_data = mock_coordinator
     async_add_entities = MagicMock()
 
     await async_setup_entry(mock_hass, mock_entry, async_add_entities)
@@ -63,7 +63,7 @@ async def test_async_setup_entry_local_mode(mock_hass, mock_entry, mock_coordina
     """Test setup entry in local mode."""
     mock_entry.data[CONF_MODE] = MODE_LOCAL
     mock_entry.data[CONF_MUNICIPALITY_NAME] = "Abrera"
-    mock_hass.data[DOMAIN][mock_entry.entry_id] = mock_coordinator
+    mock_entry.runtime_data = mock_coordinator
     async_add_entities = MagicMock()
 
     await async_setup_entry(mock_hass, mock_entry, async_add_entities)

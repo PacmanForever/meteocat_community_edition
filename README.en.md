@@ -85,7 +85,7 @@ On Home Assistant 2026.10 and older, search for **Meteocat** in HACS.
 
 ## Versioning
 
-- The current manifest version is `1.2.109` and matches the latest git tag.
+- The current manifest version is `1.2.110` and matches the latest git tag.
 
 ## Tests
 
@@ -262,6 +262,7 @@ For each configured station, these entities are created:
 - Entity IDs: `sensor.{station}_{code}_quota_disponible_{plan}`
 - Example: `sensor.Barcelona_ym_quota_disponible_prediccio`
 - Attributes: total limit, used requests, reset date
+- **API quota summary**: `sensor.{station}_{code}_quota_summary`; its `plans` attribute lists every API plan and its quota values.
 
 #### Status Sensor
 - **Last update successful**: Indicates if the last data update was successful.
@@ -375,6 +376,7 @@ For each configured municipality, these entities are created:
 - Entity IDs: `sensor.{municipality}_quota_disponible_{plan}`
 - Example: `sensor.Barcelona_quota_disponible_prediccio`
 - Attributes: total limit, used requests, reset date
+- **API quota summary**: `sensor.{municipality}_quota_summary`; its `plans` attribute lists every API plan and its quota values.
 
 #### Status Sensor
 - **Last update successful**: Indicates if the last data update was successful.
@@ -382,8 +384,8 @@ For each configured municipality, these entities are created:
 - State: OFF (OK) / ON (Problem)
 
 #### Timestamp Sensors
-- **Last update**: Timestamp of the last successful update
-- **Next update**: Timestamp of the next scheduled update
+- **Last update**: Timestamp of the last successful forecast update
+- **Next update**: Timestamp of the next scheduled forecast update
 - Entity IDs: `sensor.{municipality}_last_update`, `sensor.{municipality}_next_update`
 
 #### Update Time Sensors
@@ -470,6 +472,12 @@ Data is updated as follows:
 | **Local Station** | ~6 | ~180 | ~820 | ~27/day (820÷30) |
 
 \* Assuming 1000 calls/month quota (standard Predicció plan)
+
+#### Persistent Forecast Cache
+
+Forecasts are stored on disk and can be reused after a Home Assistant restart if they match the configured municipality and are no more than 8 hours old. If no usable forecast is available or it is older than 8 hours, the API is queried again during the first update after startup. This applies to both **Station XEMA Mode** and **Local Station Mode**; in XEMA mode, station measurements are still refreshed at startup.
+
+The cache does not change the scheduled forecast update times. It is deleted when the corresponding integration entry is removed.
 
 #### Customize Update Times
 
@@ -765,7 +773,7 @@ Since the **domestic plan** allows few queries per month, the system allows crea
 ### Other limitations
 
 - Municipality forecasts depend on availability in the Meteocat API
-- In **External Station Mode**, some stations may not have an associated municipality for forecasts
+- In **External Station Mode**, a municipality is associated only when the station name identifies it or the comarca has exactly one municipality. If the match is ambiguous, municipal forecasts are not available for that station.
 - Requires Internet connection
 
 ## Troubleshooting
@@ -776,7 +784,7 @@ Since the **domestic plan** allows few queries per month, the system allows crea
 - Make sure you haven't exceeded quota limits
 
 ### Forecasts not showing
-- Some stations may not have an associated municipality
+- Check whether the station's municipality can be identified unambiguously
 - Wait for the next scheduled update
 
 ### Quotas exhausted

@@ -3,9 +3,12 @@ import sys
 import os
 import asyncio
 import json
+from datetime import datetime, timedelta, timezone
+from email.utils import format_datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from aiohttp import ClientError, ClientSession
+from aiohttp import ClientResponseError
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 
@@ -56,6 +59,79 @@ async def test_rate_limit_retry_success(api_client, mock_session):
         assert mock_session.request.call_count == 3
         # Should sleep twice
         assert mock_sleep.call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_rate_limit_retry_after_http_date(api_client, mock_session):
+    """Retry-After HTTP dates are converted to a delay."""
+    mock_response_429 = AsyncMock()
+    mock_response_429.status = 429
+    mock_response_429.headers = {
+        "Retry-After": format_datetime(
+            datetime.now(timezone.utc) + timedelta(seconds=3),
+            usegmt=True,
+        )
+    }
+    mock_response_429.raise_for_status = MagicMock()
+    mock_response_200 = AsyncMock()
+    mock_response_200.status = 200
+    mock_response_200.read.return_value = b'{"ok": true}'
+    mock_response_200.raise_for_status = MagicMock()
+    mock_session.request.return_value.__aenter__.side_effect = [
+        mock_response_429,
+        mock_response_200,
+    ]
+
+    with patch("asyncio.sleep", new_callable=AsyncMock) as mock_sleep:
+        assert await api_client._request("GET", "/test") == {"ok": True}
+
+    assert 0 <= mock_sleep.await_args.args[0] <= 3
+
+
+@pytest.mark.asyncio
+async def test_rate_limit_retry_after_naive_http_date(api_client, mock_session):
+    """Naive HTTP dates are interpreted as UTC."""
+    mock_response_429 = AsyncMock()
+    mock_response_429.status = 429
+    mock_response_429.headers = {
+        "Retry-After": "Wed, 21 Oct 2015 07:28:00"
+    }
+    mock_response_429.raise_for_status = MagicMock()
+    mock_response_200 = AsyncMock()
+    mock_response_200.status = 200
+    mock_response_200.read.return_value = b'{"ok": true}'
+    mock_response_200.raise_for_status = MagicMock()
+    mock_session.request.return_value.__aenter__.side_effect = [
+        mock_response_429,
+        mock_response_200,
+    ]
+
+    with patch("asyncio.sleep", new_callable=AsyncMock) as mock_sleep:
+        assert await api_client._request("GET", "/test") == {"ok": True}
+
+    mock_sleep.assert_awaited_once_with(0)
+
+
+@pytest.mark.asyncio
+async def test_rate_limit_invalid_retry_after_uses_backoff(api_client, mock_session):
+    """Malformed Retry-After headers fall back to exponential backoff."""
+    mock_response_429 = AsyncMock()
+    mock_response_429.status = 429
+    mock_response_429.headers = {"Retry-After": "not-a-date"}
+    mock_response_429.raise_for_status = MagicMock()
+    mock_response_200 = AsyncMock()
+    mock_response_200.status = 200
+    mock_response_200.read.return_value = b'{"ok": true}'
+    mock_response_200.raise_for_status = MagicMock()
+    mock_session.request.return_value.__aenter__.side_effect = [
+        mock_response_429,
+        mock_response_200,
+    ]
+
+    with patch("asyncio.sleep", new_callable=AsyncMock) as mock_sleep:
+        assert await api_client._request("GET", "/test") == {"ok": True}
+
+    mock_sleep.assert_awaited_once_with(1)
 
 @pytest.mark.asyncio
 async def test_rate_limit_max_retries_exceeded(api_client, mock_session):
@@ -110,6 +186,25 @@ async def test_network_error_max_retries_exceeded(api_client, mock_session):
         
         assert "Error connecting to Meteocat API" in str(exc.value)
         assert mock_session.request.call_count == MAX_RETRIES + 1
+        assert exc.value.retryable is True
+
+
+@pytest.mark.asyncio
+async def test_client_404_is_not_retried(api_client, mock_session):
+    """Permanent HTTP errors fail immediately instead of consuming retry calls."""
+    mock_session.request.side_effect = ClientResponseError(
+        request_info=MagicMock(),
+        history=(),
+        status=404,
+        message="Not found",
+    )
+
+    with pytest.raises(MeteocatAPIError) as exc:
+        await api_client._request("GET", "/missing")
+
+    assert exc.value.status_code == 404
+    assert exc.value.retryable is False
+    mock_session.request.assert_called_once()
 
 @pytest.mark.asyncio
 async def test_encoding_fallback_replace(api_client, mock_session):

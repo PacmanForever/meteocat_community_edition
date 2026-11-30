@@ -131,7 +131,9 @@ async def test_network_timeout_triggers_retry(mock_hass, mock_api, mock_entry_xe
 @pytest.mark.asyncio
 async def test_server_error_500_triggers_retry(mock_hass, mock_api, mock_entry_xema, mock_device_registry):
     """Test that server error 500 triggers a retry."""
-    mock_api.get_station_measurements.side_effect = MeteocatAPIError("Server error 500")
+    mock_api.get_station_measurements.side_effect = MeteocatAPIError(
+        "Server error 500", retryable=True, status_code=500
+    )
     
     with patch('custom_components.meteocat_community_edition.coordinator.async_get_clientsession'), \
          patch('custom_components.meteocat_community_edition.coordinator.dr.async_get', return_value=mock_device_registry), \

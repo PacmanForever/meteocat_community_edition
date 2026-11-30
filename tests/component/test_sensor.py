@@ -11,6 +11,7 @@ from unittest.mock import MagicMock, AsyncMock
 
 from custom_components.meteocat_community_edition.sensor import (
     MeteocatQuotaSensor,
+    MeteocatQuotaSummarySensor,
     MeteocatForecastSensor,
     MeteocatLastUpdateSensor,
     MeteocatNextUpdateSensor,
@@ -167,6 +168,99 @@ def test_quota_sensor_device_info(mock_coordinator, mock_entry):
     device_info = sensor._attr_device_info
     assert device_info["name"] == "Granollers YM"
     assert (DOMAIN, "test_entry_id") in device_info["identifiers"]
+
+
+@pytest.mark.parametrize(
+    ("remaining_values", "expected_state"),
+    [
+        ([100, 25], "available"),
+        ([0, 25], "partially_exhausted"),
+        ([0, 0], "exhausted"),
+        ([], None),
+    ],
+)
+def test_quota_summary_sensor_states_and_attributes(
+    mock_coordinator, mock_entry, remaining_values, expected_state
+):
+    """Summarize every returned quota plan without combining their limits."""
+    plan_names = ["Predicció", "XEMA", "Referència"]
+    plans = [
+        {
+            "nom": name,
+            "consultesRestants": remaining,
+            "maxConsultes": 1000,
+            "consultesRealitzades": 1000 - remaining,
+            "periode": "monthly",
+        }
+        for name, remaining in zip(plan_names, remaining_values)
+    ]
+    mock_coordinator.data["quotes"] = {"plans": plans}
+
+    sensor = MeteocatQuotaSummarySensor(
+        mock_coordinator,
+        mock_entry,
+        "Granollers",
+        "Granollers YM",
+        MODE_EXTERNAL,
+        "YM",
+    )
+
+    assert sensor.native_value == expected_state
+    attributes = sensor.extra_state_attributes
+    assert [plan["plan"] for plan in attributes["plans"]] == plan_names[
+        : len(remaining_values)
+    ]
+    assert all("consultes_restants" in plan for plan in attributes["plans"])
+    assert sensor._attr_entity_category.value == "diagnostic"
+
+
+def test_quota_summary_sensor_unknown_for_malformed_plan(
+    mock_coordinator, mock_entry
+):
+    """Do not report a positive status when any plan has invalid quota data."""
+    mock_coordinator.data["quotes"] = {
+        "plans": [
+            {"nom": "Predicció", "consultesRestants": 50},
+            {"nom": "XEMA"},
+        ]
+    }
+    sensor = MeteocatQuotaSummarySensor(
+        mock_coordinator,
+        mock_entry,
+        "Granollers",
+        "Granollers YM",
+        MODE_EXTERNAL,
+        "YM",
+    )
+
+    assert sensor.native_value is None
+
+
+def test_local_update_timestamps_are_labeled_as_forecasts(
+    mock_coordinator, mock_entry
+):
+    """Local mode's scheduled updates are forecasts, not measurements."""
+    mock_entry.data["mode"] = MODE_LOCAL
+
+    last_sensor = MeteocatLastUpdateSensor(
+        mock_coordinator,
+        mock_entry,
+        "Granollers",
+        "Granollers",
+        MODE_LOCAL,
+    )
+    next_sensor = MeteocatNextUpdateSensor(
+        mock_coordinator,
+        mock_entry,
+        "Granollers",
+        "Granollers",
+        MODE_LOCAL,
+    )
+
+    assert last_sensor._attr_translation_key == "last_forecast_update"
+    assert next_sensor._attr_translation_key == "next_forecast_update"
+    assert last_sensor.native_value == mock_coordinator.last_successful_update_time
+    assert next_sensor.native_value == mock_coordinator.next_scheduled_update
 
 
 def test_forecast_sensor_daily(mock_coordinator, mock_entry):

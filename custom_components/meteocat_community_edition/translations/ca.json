@@ -304,6 +304,14 @@
       "last_forecast_update": {
         "name": "Última actualització predicció"
       },
+      "quota_summary": {
+        "name": "Resum de quotes API",
+        "state": {
+          "available": "Quota disponible a tots els plans",
+          "partially_exhausted": "Alguns plans estan esgotats",
+          "exhausted": "Tots els plans estan esgotats"
+        }
+      },
       "forecast_daily_config": {
         "name": "Predicció diària",
         "state": {

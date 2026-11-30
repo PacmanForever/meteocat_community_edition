@@ -136,3 +136,15 @@ def test_binary_sensor_names_are_affirmative_phrases_in_all_languages():
         binary_sensors = load_translation(language)["entity"]["binary_sensor"]
         for key, name in names.items():
             assert binary_sensors[key]["name"] == name
+
+
+def test_quota_summary_translations_exist_in_all_languages():
+    """Keep the quota summary entity and its states translated everywhere."""
+    expected_states = {"available", "partially_exhausted", "exhausted"}
+
+    for language in ("ca", "en", "es"):
+        translation = load_translation(language)
+        summary = translation["entity"]["sensor"]["quota_summary"]
+        assert summary["name"]
+        assert set(summary["state"]) == expected_states
+        assert all(summary["state"].values())

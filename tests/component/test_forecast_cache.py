@@ -366,7 +366,7 @@ async def test_unloading_entry_keeps_forecast_cache(hass):
     store = await store_forecast_cache(hass, entry)
     coordinator = MagicMock()
     coordinator.async_shutdown = AsyncMock()
-    hass.data[DOMAIN] = {entry.entry_id: coordinator}
+    entry.runtime_data = coordinator
 
     with patch.object(
         hass.config_entries,

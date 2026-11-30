@@ -143,7 +143,7 @@ El càlcul de Magnus és `γ = ln(HR / 100) + 17,625 × T / (243,04 + T)` i `pun
 
 ## Versionat
 
-- La versió actual del manifest és `1.2.109` i coincideix amb l'últim tag de git.
+- La versió actual del manifest és `1.2.110` i coincideix amb l'últim tag de git.
 
 ## Tests
 
@@ -308,6 +308,7 @@ Aquest mode està pensat per obtenir dades d'una estació meteorològica oficial
 | **Sensor** | `sensor.{estacio}_{codi}_beaufort_index` | Índex Beaufort (0-17). Només disponible si l'estació té Vent. |
 | **Sensor** | `sensor.{estacio}_{codi}_beaufort_description` | Descripció Beaufort. Text que descriu la força del vent segons l'escala. |
 | **Sensor** | `sensor.{estacio}_{codi}_quota_disponible_{pla}` | Un sensor per a cada pla de quotes rellevant (Predicció, XEMA). Mostra les peticions restants. |
+| **Sensor** | `sensor.{estacio}_{codi}_quota_summary` | Estat resum de tots els plans de quota; l'atribut `plans` conté els detalls de cadascun. |
 | **Binary Sensor** | `binary_sensor.{estacio}_{codi}_update_state` | Indica l'estat de l'última actualització (`OFF` = Correcte, `ON` = Error). |
 | **Binary Sensor** | `binary_sensor.{estacio}_{codi}_freezing` | «Està glaçant» si la temperatura és ≤ 0 °C (quan la variable de temperatura està disponible). |
 | **Binary Sensor** | `binary_sensor.{estacio}_{codi}_windy` | «Fa vent» si la velocitat del vent és > 0 (quan la variable de vent està disponible). |
@@ -372,6 +373,7 @@ Les **condicions calculades** només s'avaluen si els sensors necessaris estan c
 | **Sensor** | `sensor.{municipi}_prediccio_horaria` | L'estat mostra les hores disponibles. Els atributs contenen la predicció completa per a 72h. |
 | **Sensor** | `sensor.{municipi}_prediccio_diaria` | L'estat mostra els dies disponibles. Els atributs contenen la predicció completa per a 8 dies. |
 | **Sensor** | `sensor.{municipi}_quota_disponible_{pla}` | Un sensor per a cada pla de quotes rellevant (Predicció). Mostra les peticions restants. |
+| **Sensor** | `sensor.{municipi}_quota_summary` | Estat resum de tots els plans de quota; l'atribut `plans` conté els detalls de cadascun. |
 | **Binary Sensor** | `binary_sensor.{municipi}_update_state` | Indica l'estat de l'última actualització (`OFF` = Correcte, `ON` = Error). |
 | **Binary Sensor** | `binary_sensor.{municipi}_freezing` | «Està glaçant» quan la temperatura és ≤ 0 °C (si el sensor està configurat). |
 | **Binary Sensor** | `binary_sensor.{municipi}_raining` | «Està plovent» quan la intensitat de pluja és > 0 (si el sensor està configurat). |
@@ -471,6 +473,12 @@ Les dades s'actualitzen de la següent manera:
 
 \* Assumint quota de 1000 crides/mes (pla Predicció estàndard)
 
+#### Memòria cau persistent de prediccions
+
+Les prediccions es desen a disc i es poden reutilitzar després d'un reinici de Home Assistant si corresponen al municipi configurat i tenen com a màxim 8 hores. Si no hi ha una predicció utilitzable o té més de 8 hores, es consulta de nou l'API en la primera actualització després de l'arrencada. Això s'aplica tant al **Mode Estació XEMA** com al **Mode Estació Local**; en mode XEMA, les mesures de l'estació es continuen actualitzant en iniciar-se.
+
+La memòria cau no canvia els horaris programats de les prediccions. S'esborra quan s'elimina l'entrada corresponent de la integració.
+
 #### Personalitzar hores d'actualització
 
 Pots modificar les hores d'actualització a través de:
@@ -564,8 +572,8 @@ Tant en el **Mode Estació XEMA** com en el **Mode Estació Local**, es creen se
 - **`sensor.{municipi}_prediccio_diaria`**: Predicció dels pròxims 8 dies  
 - **`sensor.{municipi}_quota_{pla}`**: Consums API (Predicció)
 - **`binary_sensor.{municipi}_update_state`**: Estat de l'última actualització predicció (OFF=OK, ON=Error)
-- **`sensor.{municipi}_last_update`**: Darrera actualització
-- **`sensor.{municipi}_next_update`**: Pròxima actualització programada
+- **`sensor.{municipi}_last_update`**: Darrera actualització de predicció
+- **`sensor.{municipi}_next_update`**: Pròxima actualització de predicció programada
 - **`button.{municipi}_refresh`**: Botó per actualitzar manualment
 
 ### Accedir a les dades de predicció
@@ -744,7 +752,7 @@ Degut a que el **pla domèstic** permet poques consultes al mes, el sistema perm
 ### Altres limitacions
 
 - Les prediccions municipals depenen de la disponibilitat a l'API de Meteocat
-- En **Mode Estació Externa**, algunes estacions poden no tenir municipi associat per a prediccions
+- En **Mode Estació Externa**, només s'associa un municipi quan es pot identificar pel nom de l'estació o de manera única dins la comarca. Si no es pot determinar sense ambigüitat, les prediccions municipals no estan disponibles per a aquella estació.
 - Requereix connexió a Internet
 
 ## Troubleshooting
@@ -755,7 +763,7 @@ Degut a que el **pla domèstic** permet poques consultes al mes, el sistema perm
 - Assegura't que no has superat els límits de quotes
 
 ### No es mostren prediccions
-- Algunes estacions poden no tenir municipi associat
+- Comprova si es pot identificar de manera única el municipi associat a l'estació
 - Espera a la següent actualització programada
 
 ### Quotes esgotades

@@ -5,6 +5,19 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.110] - 2026-11-30
+
+### Afegit
+- Sensor de diagnòstic amb el resum de quotes de tots els plans de l'API i els seus detalls als atributs.
+
+### Canviat
+- El coordinador i les plataformes fan servir `ConfigEntry.runtime_data` i segueixen el cicle de vida recomanat per Home Assistant.
+- Els sensors de darrera i pròxima actualització del mode local s'identifiquen com a actualitzacions de predicció; el mode d'estació manté separades les mesures i les prediccions.
+
+### Arreglat
+- Millorada la gestió de reintents, errors i planificació per evitar consums innecessaris de quota i actualitzacions marcades com a correctes quan fallen.
+- Corregides les conversions d'unitats de sensors locals i l'associació ambigua d'estacions a municipis.
+
 ## [1.2.109] - 2026-11-29
 
 ### Afegit

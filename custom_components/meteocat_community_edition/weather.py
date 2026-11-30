@@ -27,6 +27,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 from homeassistant.helpers.event import async_track_sunrise, async_track_sunset
 
+from .utils import convert_state_value
 from .const import (
     ATTRIBUTION, 
     MANUFACTURER,
@@ -50,14 +51,15 @@ from .const import (
     CONF_SENSOR_DEW_POINT,
     CONF_SENSOR_APPARENT_TEMPERATURE,
 )
-from .coordinator import MeteocatCoordinator
+from .coordinator import MeteocatConfigEntry, MeteocatCoordinator
 
 _LOGGER = logging.getLogger(__name__)
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: MeteocatConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Meteocat weather entity."""
@@ -67,7 +69,7 @@ async def async_setup_entry(
     mode = entry.data.get(CONF_MODE, MODE_EXTERNAL)
     _LOGGER.info("Weather platform setup - mode: %s", mode)
     
-    coordinator: MeteocatCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator: MeteocatCoordinator = entry.runtime_data
     
     if mode == MODE_EXTERNAL:
         _LOGGER.info("Creating weather entity for station: %s", entry.data.get(CONF_STATION_NAME))
@@ -644,10 +646,21 @@ class MeteocatLocalWeather(MeteocatWeather):
         state = self.hass.states.get(entity_id)
         if not state or state.state in ("unknown", "unavailable"):
             return None
-            
+
+        target_units = {
+            "temp": UnitOfTemperature.CELSIUS,
+            "dew_point": UnitOfTemperature.CELSIUS,
+            "apparent_temp": UnitOfTemperature.CELSIUS,
+            "pressure": UnitOfPressure.HPA,
+            "wind_speed": UnitOfSpeed.KILOMETERS_PER_HOUR,
+            "wind_gust": UnitOfSpeed.KILOMETERS_PER_HOUR,
+        }
+        if target_unit := target_units.get(sensor_type):
+            return convert_state_value(state, target_unit)
+
         try:
             return float(state.state)
-        except ValueError:
+        except (TypeError, ValueError):
             return None
 
     def _resolve_mapped_condition(self, raw_value: str) -> str | None:

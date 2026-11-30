@@ -2,7 +2,12 @@
 import pytest
 from unittest.mock import MagicMock, patch, call
 from homeassistant.helpers.entity_registry import async_get
-from custom_components.meteocat_community_edition.sensor import async_setup_entry
+from custom_components.meteocat_community_edition.sensor import (
+    MeteocatLastUpdateSensor,
+    MeteocatNextUpdateSensor,
+    MeteocatQuotaSummarySensor,
+    async_setup_entry,
+)
 from custom_components.meteocat_community_edition.const import DOMAIN, MODE_LOCAL, MODE_EXTERNAL, CONF_MODE
 
 async def test_async_setup_entry_local_mode_coverage(hass):
@@ -31,7 +36,7 @@ async def test_async_setup_entry_local_mode_coverage(hass):
         }
     }
     
-    hass.data[DOMAIN] = {entry.entry_id: coordinator}
+    entry.runtime_data = coordinator
     async_add_entities = MagicMock()
     
     with patch("custom_components.meteocat_community_edition.sensor.er.async_get", return_value=MagicMock()) as mock_er:
@@ -45,6 +50,17 @@ async def test_async_setup_entry_local_mode_coverage(hass):
         # Check if various sensors are added based on conditions
         # We expect: forecast (2), muni (2), prov (1), lat/lon (2), quota (1+1), updates (4+1)
         assert len(entities) > 10 
+        local_timestamps = [
+            entity
+            for entity in entities
+            if isinstance(entity, (MeteocatLastUpdateSensor, MeteocatNextUpdateSensor))
+        ]
+        assert {
+            entity._attr_translation_key for entity in local_timestamps
+        } == {"last_forecast_update", "next_forecast_update"}
+        assert sum(
+            isinstance(entity, MeteocatQuotaSummarySensor) for entity in entities
+        ) == 1
 
 async def test_async_setup_entry_external_mode_coverage(hass):
     """Test async_setup_entry coverage for external mode conditions."""
@@ -63,7 +79,7 @@ async def test_async_setup_entry_external_mode_coverage(hass):
     coordinator.update_time_3 = None
     coordinator.data = {}
     
-    hass.data[DOMAIN] = {entry.entry_id: coordinator}
+    entry.runtime_data = coordinator
     async_add_entities = MagicMock()
     
     with patch("custom_components.meteocat_community_edition.sensor.er.async_get", return_value=MagicMock()):
@@ -74,6 +90,17 @@ async def test_async_setup_entry_external_mode_coverage(hass):
         # Check XEMA sensors
         xema_count = len([e for e in entities if hasattr(e, "_variable_code")])
         assert xema_count > 0
+        measurement_timestamps = [
+            entity
+            for entity in entities
+            if isinstance(entity, (MeteocatLastUpdateSensor, MeteocatNextUpdateSensor))
+        ]
+        assert {
+            entity._attr_translation_key for entity in measurement_timestamps
+        } == {"last_update", "next_update"}
+        assert sum(
+            isinstance(entity, MeteocatQuotaSummarySensor) for entity in entities
+        ) == 1
 
 async def test_async_setup_entry_registry_error_handling(hass):
     """Test registry error handling block."""
@@ -83,7 +110,7 @@ async def test_async_setup_entry_registry_error_handling(hass):
     
     coordinator = MagicMock()
     coordinator.data = {}
-    hass.data[DOMAIN] = {entry.entry_id: coordinator}
+    entry.runtime_data = coordinator
     async_add_entities = MagicMock()
     
     # Mock registry raising exception
@@ -100,7 +127,7 @@ async def test_async_setup_preserves_disabled_entities(hass):
     
     coordinator = MagicMock()
     coordinator.data = {}
-    hass.data[DOMAIN] = {entry.entry_id: coordinator}
+    entry.runtime_data = coordinator
     async_add_entities = MagicMock()
     
     mock_entity = MagicMock()

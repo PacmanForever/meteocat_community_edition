@@ -1,7 +1,7 @@
 """Tests for Meteocat binary sensor entities."""
 import sys
 import os
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 from datetime import datetime
 
 # Add parent directory to path
@@ -162,6 +162,46 @@ def test_calculated_external_conditions(mock_coordinator_success, mock_entry_ext
     assert muggy_sensor.is_on is True
 
 
+@pytest.mark.parametrize(
+    "data",
+    [
+        None,
+        {},
+        {"measurements": None},
+        {"measurements": []},
+        {"measurements": [None]},
+        {"measurements": [{}]},
+        {"measurements": [{"variables": None}]},
+        {"measurements": [{"variables": [{"codi": 30, "lectures": []}]}]},
+        {
+            "measurements": [
+                {"variables": [{"codi": 30, "lectures": [{"valor": "invalid"}]}]}
+            ]
+        },
+        {
+            "measurements": [
+                {"variables": [{"codi": 30, "lectures": [{"valor": "nan"}]}]}
+            ]
+        },
+    ],
+)
+def test_calculated_external_condition_handles_invalid_measurements(
+    mock_coordinator_success, mock_entry_external, data
+):
+    """Malformed or missing measurements do not produce a condition value."""
+    mock_coordinator_success.data = data
+    sensor = MeteocatCalculatedConditionBinarySensor(
+        mock_coordinator_success,
+        mock_entry_external,
+        "Granollers",
+        "Granollers YM",
+        MODE_EXTERNAL,
+        "windy",
+    )
+
+    assert sensor._get_value("wind") is None
+
+
 def test_local_muggy_uses_configured_dew_point_sensor(mock_entry_locality):
     """Test a configured local dew point sensor takes precedence."""
     from types import SimpleNamespace
@@ -193,6 +233,39 @@ def test_local_muggy_uses_configured_dew_point_sensor(mock_entry_locality):
     states["sensor.dew_point"] = SimpleNamespace(state="unavailable")
     assert sensor.is_on is False
     assert sensor.available is False
+
+
+@pytest.mark.asyncio
+async def test_local_condition_subscribes_to_source_updates(hass, mock_entry_locality):
+    """Source-state changes schedule a state write for local conditions."""
+    coordinator = MagicMock()
+    sensor = MeteocatCalculatedConditionBinarySensor(
+        coordinator,
+        mock_entry_locality,
+        "Barcelona",
+        "Barcelona",
+        MODE_LOCAL,
+        "windy",
+        {"wind": "sensor.wind"},
+    )
+    sensor.hass = hass
+    sensor.async_on_remove = MagicMock()
+    unsubscribe = MagicMock()
+
+    with patch(
+        "custom_components.meteocat_community_edition.binary_sensor.async_track_state_change_event",
+        return_value=unsubscribe,
+    ) as track_state_change:
+        await sensor.async_added_to_hass()
+
+    track_state_change.assert_called_once_with(
+        hass, ["sensor.wind"], sensor._handle_local_update
+    )
+    sensor.async_on_remove.assert_any_call(unsubscribe)
+
+    sensor.async_write_ha_state = MagicMock()
+    sensor._handle_local_update(MagicMock())
+    sensor.async_write_ha_state.assert_called_once()
 
 
 def test_local_muggy_calculates_dew_point_without_wind(mock_entry_locality):

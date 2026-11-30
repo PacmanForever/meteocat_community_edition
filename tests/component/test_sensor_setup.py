@@ -59,7 +59,7 @@ async def test_external_mode_creates_all_geographic_sensors_when_data_available(
     }
     entry.options = {}
     
-    mock_hass.data[DOMAIN][entry.entry_id] = mock_coordinator
+    entry.runtime_data = mock_coordinator
     
     entities_added = []
     
@@ -99,7 +99,7 @@ async def test_external_mode_skips_municipality_when_not_available(mock_hass, mo
     }
     entry.options = {}
     
-    mock_hass.data[DOMAIN][entry.entry_id] = mock_coordinator
+    entry.runtime_data = mock_coordinator
     
     entities_added = []
     
@@ -138,7 +138,7 @@ async def test_local_mode_creates_all_sensors_when_data_available(mock_hass, moc
     }
     entry.options = {}
     
-    mock_hass.data[DOMAIN][entry.entry_id] = mock_coordinator
+    entry.runtime_data = mock_coordinator
     
     entities_added = []
     
@@ -176,7 +176,7 @@ async def test_local_mode_skips_coordinates_when_not_available(mock_hass, mock_c
     }
     entry.options = {}
     
-    mock_hass.data[DOMAIN][entry.entry_id] = mock_coordinator
+    entry.runtime_data = mock_coordinator
     
     entities_added = []
     
@@ -213,7 +213,7 @@ async def test_local_mode_creates_lat_without_lon(mock_hass, mock_coordinator):
     }
     entry.options = {}
     
-    mock_hass.data[DOMAIN][entry.entry_id] = mock_coordinator
+    entry.runtime_data = mock_coordinator
     
     entities_added = []
     

@@ -51,6 +51,7 @@ def mock_entry_estacio():
         CONF_STATION_CODE: "YM",
     }
     entry.options = {}
+    entry.runtime_data = None
     entry.add_update_listener = MagicMock(return_value=MagicMock())
     entry.async_on_unload = MagicMock()
     return entry
@@ -67,6 +68,7 @@ def mock_entry_municipi():
         CONF_MUNICIPALITY_CODE: "081131",
     }
     entry.options = {}
+    entry.runtime_data = None
     entry.add_update_listener = MagicMock(return_value=MagicMock())
     entry.async_on_unload = MagicMock()
     return entry
@@ -92,10 +94,7 @@ async def test_async_setup_entry_external_mode(mock_hass, mock_entry_estacio):
         # Should do first refresh
         mock_coordinator.async_config_entry_first_refresh.assert_called_once()
         
-        # Should store coordinator in hass.data
-        assert DOMAIN in mock_hass.data
-        assert mock_entry_estacio.entry_id in mock_hass.data[DOMAIN]
-        assert mock_hass.data[DOMAIN][mock_entry_estacio.entry_id] == mock_coordinator
+        assert mock_entry_estacio.runtime_data == mock_coordinator
         
         # Should load all platforms (weather, sensor, button)
         mock_hass.config_entries.async_forward_entry_setups.assert_called_once()
@@ -148,10 +147,7 @@ async def test_async_setup_entry_stores_coordinator(mock_hass, mock_entry_estaci
         
         await async_setup_entry(mock_hass, mock_entry_estacio)
         
-        # Verify coordinator is stored with correct structure
-        assert DOMAIN in mock_hass.data
-        assert isinstance(mock_hass.data[DOMAIN], dict)
-        assert mock_entry_estacio.entry_id in mock_hass.data[DOMAIN]
+        assert mock_entry_estacio.runtime_data == mock_coordinator
 
 
 @pytest.mark.asyncio
@@ -174,9 +170,8 @@ async def test_options_reload_reuses_data_without_api_refresh(
     previous_coordinator.last_successful_update_time = "last-success"
     previous_coordinator.last_forecast_update = "last-forecast"
     previous_coordinator.last_measurements_update = None
-    mock_hass.data[DOMAIN] = {
-        mock_entry_municipi.entry_id: previous_coordinator
-    }
+    previous_coordinator.last_update_errors = set()
+    mock_entry_municipi.runtime_data = previous_coordinator
 
     await async_update_options(mock_hass, mock_entry_municipi)
 
@@ -197,10 +192,9 @@ async def test_options_reload_reuses_data_without_api_refresh(
 @pytest.mark.asyncio
 async def test_async_unload_entry_external_mode(mock_hass, mock_entry_estacio):
     """Test unload entry for MODE_EXTERNAL unloads all platforms."""
-    # Setup: add coordinator to hass.data
     mock_coordinator = MagicMock()
     mock_coordinator.async_shutdown = AsyncMock()
-    mock_hass.data[DOMAIN] = {mock_entry_estacio.entry_id: mock_coordinator}
+    mock_entry_estacio.runtime_data = mock_coordinator
     
     result = await async_unload_entry(mock_hass, mock_entry_estacio)
     
@@ -216,17 +210,15 @@ async def test_async_unload_entry_external_mode(mock_hass, mock_entry_estacio):
     assert Platform.SENSOR in platforms
     assert Platform.BUTTON in platforms
     
-    # Should remove coordinator from hass.data
-    assert mock_entry_estacio.entry_id not in mock_hass.data[DOMAIN]
+    mock_coordinator.async_shutdown.assert_awaited_once()
 
 
 @pytest.mark.asyncio
 async def test_async_unload_entry_local_mode(mock_hass, mock_entry_municipi):
     """Test unload entry for MODE_LOCAL unloads all platforms."""
-    # Setup: add coordinator to hass.data
     mock_coordinator = MagicMock()
     mock_coordinator.async_shutdown = AsyncMock()
-    mock_hass.data[DOMAIN] = {mock_entry_municipi.entry_id: mock_coordinator}
+    mock_entry_municipi.runtime_data = mock_coordinator
     
     result = await async_unload_entry(mock_hass, mock_entry_municipi)
     
@@ -246,10 +238,9 @@ async def test_async_unload_entry_local_mode(mock_hass, mock_entry_municipi):
 @pytest.mark.asyncio
 async def test_async_unload_entry_failed_unload(mock_hass, mock_entry_estacio):
     """Test unload entry when platform unload fails."""
-    # Setup: add coordinator to hass.data
     mock_coordinator = MagicMock()
     mock_coordinator.async_shutdown = AsyncMock()
-    mock_hass.data[DOMAIN] = {mock_entry_estacio.entry_id: mock_coordinator}
+    mock_entry_estacio.runtime_data = mock_coordinator
     
     # Make unload fail
     mock_hass.config_entries.async_unload_platforms.return_value = False
@@ -259,9 +250,7 @@ async def test_async_unload_entry_failed_unload(mock_hass, mock_entry_estacio):
     # Should return False
     assert result is False
     
-    # Coordinator should NOT be removed from hass.data
-    assert mock_entry_estacio.entry_id in mock_hass.data[DOMAIN]
-    assert mock_hass.data[DOMAIN][mock_entry_estacio.entry_id] == mock_coordinator
+    mock_coordinator.async_shutdown.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -325,11 +314,8 @@ async def test_async_setup_entry_multiple_entries(mock_hass, mock_entry_estacio,
         # Setup second entry
         await async_setup_entry(mock_hass, mock_entry_municipi)
         
-        # Both coordinators should be stored
-        assert mock_entry_estacio.entry_id in mock_hass.data[DOMAIN]
-        assert mock_entry_municipi.entry_id in mock_hass.data[DOMAIN]
-        assert mock_hass.data[DOMAIN][mock_entry_estacio.entry_id] == mock_coordinator_1
-        assert mock_hass.data[DOMAIN][mock_entry_municipi.entry_id] == mock_coordinator_2
+        assert mock_entry_estacio.runtime_data == mock_coordinator_1
+        assert mock_entry_municipi.runtime_data == mock_coordinator_2
 
 
 @pytest.mark.asyncio
@@ -346,7 +332,7 @@ async def test_api_key_migration_from_options_to_data(mock_hass, mock_entry_esta
     mock_coordinator._schedule_next_update = MagicMock()
     
     with patch('custom_components.meteocat_community_edition.MeteocatCoordinator', return_value=mock_coordinator) as mock_coordinator_class, \
-         patch.object(mock_hass.config_entries, 'async_update_entry', new_callable=AsyncMock) as mock_update_entry:
+         patch.object(mock_hass.config_entries, 'async_update_entry', new_callable=MagicMock) as mock_update_entry:
         
         await async_setup_entry(mock_hass, mock_entry_estacio)
         

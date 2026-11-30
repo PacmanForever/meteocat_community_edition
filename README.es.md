@@ -85,7 +85,7 @@ En Home Assistant 2026.10 o anterior, busca **Meteocat** en HACS.
 
 ## Versionado
 
-- La versión actual del manifest es `1.2.109` y coincide con el último tag de git.
+- La versión actual del manifest es `1.2.110` y coincide con el último tag de git.
 
 ## Tests
 
@@ -262,6 +262,7 @@ Para cada estación configurada se crean:
 - Entity IDs: `sensor.{estacion}_{codigo}_quota_disponible_{plan}`
 - Ejemplo: `sensor.Barcelona_ym_quota_disponible_prediccio`
 - Atributos: límite total, peticiones utilizadas, fecha de reset
+- **Resumen de cuotas API**: `sensor.{estacion}_{codigo}_quota_summary`; el atributo `plans` incluye los valores de todos los planes.
 
 #### Sensor de Estado
 - **Última actualización correcta**: Indica si la última actualización de datos ha sido exitosa.
@@ -377,6 +378,7 @@ Para cada municipio configurado se crean:
 - Entity IDs: `sensor.{municipio}_quota_disponible_{plan}`
 - Ejemplo: `sensor.Barcelona_quota_disponible_prediccio`
 - Atributos: límite total, peticiones utilizadas, fecha de reset
+- **Resumen de cuotas API**: `sensor.{municipio}_quota_summary`; el atributo `plans` incluye los valores de todos los planes.
 
 #### Sensor de Estado
 - **Última actualización correcta**: Indica si la última actualización de datos ha sido exitosa.
@@ -384,8 +386,8 @@ Para cada municipio configurado se crean:
 - Estado: OFF (Correcto) / ON (Problema)
 
 #### Sensores de Timestamps
-- **Última actualización**: Timestamp de la última actualización exitosa
-- **Próxima actualización**: Timestamp de la próxima actualización programada
+- **Última actualización**: Timestamp de la última actualización de predicción
+- **Próxima actualización**: Timestamp de la próxima actualización de predicción programada
 - Entity IDs: `sensor.{municipio}_last_update`, `sensor.{municipio}_next_update`
 
 #### Sensores de Horas de Actualización
@@ -472,6 +474,12 @@ Los datos se actualizan de la siguiente manera:
 | **Estación Local** | ~6 | ~180 | ~820 | ~27/día (820÷30) |
 
 \* Asumiendo cuota de 1000 llamadas/mes (plan Predicción estándar)
+
+#### Caché persistente de predicciones
+
+Las predicciones se guardan en disco y pueden reutilizarse después de reiniciar Home Assistant si corresponden al municipio configurado y tienen como máximo 8 horas. Si no hay una predicción utilizable o tiene más de 8 horas, se vuelve a consultar la API en la primera actualización tras el inicio. Esto se aplica tanto al **Modo Estación XEMA** como al **Modo Estación Local**; en modo XEMA, las mediciones de la estación se siguen actualizando al iniciar.
+
+La caché no modifica los horarios programados de las predicciones. Se elimina al borrar la entrada correspondiente de la integración.
 
 #### Personalizar horas de actualización
 
@@ -774,7 +782,7 @@ Debido a que el **plan doméstico** permite pocas consultas al mes, el sistema p
 ### Otras limitaciones
 
 - Las predicciones municipales dependen de la disponibilidad en la API de Meteocat
-- En **Modo Estación Externa**, algunas estaciones pueden no tener municipio asociado para predicciones
+- En **Modo Estación Externa**, solo se asocia un municipio cuando el nombre de la estación lo identifica o la comarca contiene un único municipio. Si la coincidencia es ambigua, las predicciones municipales no están disponibles para esa estación.
 - Requiere conexión a Internet
 
 ## Troubleshooting
@@ -785,7 +793,7 @@ Debido a que el **plan doméstico** permite pocas consultas al mes, el sistema p
 - Asegúrate de que no has superado los límites de cuotas
 
 ### No se muestran predicciones
-- Algunas estaciones pueden no tener municipio asociado
+- Comprueba si se puede identificar de forma inequívoca el municipio asociado a la estación
 - Espera a la siguiente actualización programada
 
 ### Cuotas agotadas

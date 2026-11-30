@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..',
 from custom_components.meteocat_community_edition.utils import (
     calculate_dew_point,
     calculate_utci,
+    convert_state_value,
     get_utci_category_key,
     get_utci_icon,
 )
@@ -23,6 +24,40 @@ def test_calculate_dew_point():
     assert calculate_dew_point(25, 0) is None
     assert calculate_dew_point(25, 101) is None
     assert calculate_dew_point(float("nan"), 50) is None
+
+
+@pytest.mark.parametrize(
+    ("value", "source_unit", "target_unit", "expected"),
+    [
+        ("68", "°F", "°C", 20),
+        ("10", "m/s", "km/h", 36),
+        ("101325", "Pa", "hPa", 1013.25),
+    ],
+)
+def test_convert_state_value_converts_supported_units(
+    value, source_unit, target_unit, expected
+):
+    """Configured weather inputs are normalized to their declared native units."""
+    from types import SimpleNamespace
+
+    state = SimpleNamespace(
+        state=value,
+        attributes={"unit_of_measurement": source_unit},
+    )
+
+    assert convert_state_value(state, target_unit) == pytest.approx(expected)
+
+
+def test_convert_state_value_returns_none_for_incompatible_units():
+    """Invalid source units do not produce plausible but incorrectly labelled data."""
+    from types import SimpleNamespace
+
+    state = SimpleNamespace(
+        state="20",
+        attributes={"unit_of_measurement": "widgets"},
+    )
+
+    assert convert_state_value(state, "°C") is None
 
 
 def test_calculate_utci():

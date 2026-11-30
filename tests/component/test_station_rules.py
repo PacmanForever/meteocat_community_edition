@@ -1,5 +1,6 @@
 """Tests for station threshold rules and their configured actions."""
 import asyncio
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 import pytest
@@ -30,6 +31,9 @@ from custom_components.meteocat_community_edition.station_rules import (
     external_measurement_value,
     validate_script_actions,
 )
+from custom_components.meteocat_community_edition.config_flow import (
+    MeteocatOptionsFlow,
+)
 
 
 @pytest.mark.parametrize(
@@ -44,6 +48,11 @@ from custom_components.meteocat_community_edition.station_rules import (
 )
 def test_condition_matches(value, operator, threshold, expected):
     assert condition_matches(value, operator, threshold) is expected
+
+
+def test_condition_matches_rejects_unsupported_operator():
+    with pytest.raises(ValueError, match="Unsupported station rule operator"):
+        condition_matches(1, "!=", 0)
 
 
 def test_external_measurement_value_uses_sensor_semantics():
@@ -69,6 +78,38 @@ def test_external_measurement_value_uses_sensor_semantics():
     assert external_measurement_value(None, "32") is None
 
 
+@pytest.mark.parametrize(
+    "measurements",
+    [
+        None,
+        [],
+        [None],
+        [{}],
+        [{"variables": None}],
+        [{"variables": [None]}],
+        [{"variables": [{"codi": 32, "lectures": None}]}],
+        [{"variables": [{"codi": 32, "lectures": []}]}],
+        [{"variables": [{"codi": 32, "lectures": [None]}]}],
+    ],
+)
+def test_external_measurement_value_ignores_malformed_data(measurements):
+    """Malformed station payloads do not satisfy a rule."""
+    assert external_measurement_value(measurements, "32") is None
+
+
+@pytest.mark.parametrize("value", [True, "invalid", float("inf"), float("nan")])
+def test_external_measurement_value_rejects_non_numeric_latest_values(value):
+    measurements = [
+        {
+            "variables": [
+                {"codi": 32, "lectures": [{"valor": value}]},
+            ]
+        }
+    ]
+
+    assert external_measurement_value(measurements, "32") is None
+
+
 def test_validate_script_actions_supports_legacy_home_assistant_schema(monkeypatch):
     def legacy_script_schema(actions):
         if any("action" in action for action in actions):
@@ -83,6 +124,274 @@ def test_validate_script_actions_supports_legacy_home_assistant_schema(monkeypat
     assert validate_script_actions(
         [{"action": "test.record_action", "data": {"value": "executed"}}]
     ) == [{"service": "test.record_action", "data": {"value": "executed"}}]
+
+
+def test_validate_script_actions_reraises_unchanged_invalid_actions(monkeypatch):
+    def reject_all_actions(actions):
+        raise vol.Invalid("unsupported action")
+
+    monkeypatch.setattr(
+        "custom_components.meteocat_community_edition.station_rules.cv.SCRIPT_SCHEMA",
+        reject_all_actions,
+    )
+    actions = [{"invalid": "action"}]
+
+    with pytest.raises(vol.Invalid, match="unsupported action"):
+        validate_script_actions(actions)
+
+
+def test_station_rule_manager_skips_invalid_configured_rules(hass, monkeypatch):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_MODE: MODE_EXTERNAL},
+        options={
+            CONF_STATION_RULES: [
+                None,
+                {
+                    "id": "invalid-threshold",
+                    "parameter": "32",
+                    "operator": ">",
+                    "threshold": "nan",
+                    "actions": [{"action": "homeassistant.update_entity"}],
+                },
+                {
+                    "id": "invalid-actions",
+                    "parameter": "32",
+                    "operator": ">",
+                    "threshold": 25,
+                    "actions": [{"action": "homeassistant.update_entity"}],
+                },
+            ]
+        },
+    )
+    entry.add_to_hass(hass)
+    monkeypatch.setattr(
+        "custom_components.meteocat_community_edition.station_rules.validate_script_actions",
+        Mock(side_effect=vol.Invalid("invalid action schema")),
+    )
+
+    manager = StationRuleManager(hass, entry)
+
+    assert manager._rules == []
+
+
+@pytest.mark.asyncio
+async def test_station_rule_form_reports_invalid_fields(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            CONF_API_KEY: "test-key",
+            CONF_MODE: MODE_EXTERNAL,
+        },
+        options={},
+    )
+    entry.add_to_hass(hass)
+    entry.runtime_data = SimpleNamespace(
+        data={"measurements": [{"variables": [{"codi": 32}]}]}
+    )
+    flow = MeteocatOptionsFlow(entry)
+    flow.hass = hass
+
+    result = await flow.async_step_station_rules({"rule_action": "add"})
+    assert result["step_id"] == "station_rule"
+
+    result = await flow.async_step_station_rule(
+        {
+            "form_action": "save",
+            "parameter": "32",
+            "operator": "!=",
+            "threshold": float("inf"),
+            "actions": [],
+        }
+    )
+
+    assert result["errors"] == {
+        "operator": "invalid_station_rule",
+        "threshold": "invalid_station_rule",
+        "actions": "station_rule_actions_required",
+    }
+
+
+@pytest.mark.asyncio
+async def test_station_rule_add_requires_available_parameters(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            CONF_API_KEY: "test-key",
+            CONF_MODE: MODE_LOCAL,
+        },
+        options={},
+    )
+    entry.add_to_hass(hass)
+    flow = MeteocatOptionsFlow(entry)
+    flow.hass = hass
+
+    result = await flow.async_step_station_rules({"rule_action": "add"})
+
+    assert result["errors"] == {"base": "no_station_rule_parameters"}
+
+
+@pytest.mark.asyncio
+async def test_station_rules_rejects_unknown_action(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_API_KEY: "test-key", CONF_MODE: MODE_LOCAL},
+        options={},
+    )
+    entry.add_to_hass(hass)
+    flow = MeteocatOptionsFlow(entry)
+    flow.hass = hass
+
+    result = await flow.async_step_station_rules({"rule_action": "unknown"})
+
+    assert result["errors"] == {"base": "invalid_station_rule"}
+
+
+@pytest.mark.asyncio
+async def test_station_rule_remove_rejects_unknown_rule_id(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            CONF_API_KEY: "test-key",
+            CONF_MODE: MODE_LOCAL,
+            CONF_SENSOR_TEMPERATURE: "sensor.temperature",
+        },
+        options={
+            CONF_STATION_RULES: [
+                {
+                    "id": "existing",
+                    "parameter": CONF_SENSOR_TEMPERATURE,
+                    "operator": ">",
+                    "threshold": 25,
+                    "actions": [{"action": "homeassistant.update_entity"}],
+                }
+            ]
+        },
+    )
+    entry.add_to_hass(hass)
+    flow = MeteocatOptionsFlow(entry)
+    flow.hass = hass
+
+    result = await flow.async_step_station_rules(
+        {"rule_action": "remove", "rule_id": "missing"}
+    )
+
+    assert result["errors"] == {"rule_id": "select_station_rule"}
+    assert flow.updated_options[CONF_STATION_RULES][0]["id"] == "existing"
+
+
+@pytest.mark.asyncio
+async def test_station_rule_form_rejects_malformed_input_and_state(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            CONF_API_KEY: "test-key",
+            CONF_MODE: MODE_LOCAL,
+            CONF_SENSOR_TEMPERATURE: [],
+            CONF_SENSOR_HUMIDITY: ["sensor.humidity"],
+        },
+        options={CONF_STATION_RULES: "invalid"},
+    )
+    entry.add_to_hass(hass)
+    flow = MeteocatOptionsFlow(entry)
+    flow.hass = hass
+
+    assert flow._station_rule_parameters() == [
+        {"value": CONF_SENSOR_HUMIDITY, "label": "Relative humidity"}
+    ]
+
+    result = await flow.async_step_station_rules()
+    assert result["step_id"] == "station_rules"
+
+    result = await flow.async_step_station_rule(
+        {
+            "form_action": "invalid",
+            "parameter": "unknown",
+            "operator": "!=",
+            "threshold": "not-a-number",
+            "actions": [{"not_action": "invalid"}],
+        }
+    )
+
+    assert result["errors"] == {
+        "form_action": "invalid_station_rule",
+        "parameter": "invalid_station_rule",
+        "operator": "invalid_station_rule",
+        "threshold": "invalid_station_rule",
+        "actions": "invalid_station_rule",
+    }
+
+
+@pytest.mark.asyncio
+async def test_station_rule_edit_and_remove_existing_rule(hass):
+    existing_rule = {
+        "id": "existing",
+        "parameter": CONF_SENSOR_TEMPERATURE,
+        "operator": ">",
+        "threshold": None,
+        "actions": [{"action": "homeassistant.update_entity"}],
+    }
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            CONF_API_KEY: "test-key",
+            CONF_MODE: MODE_LOCAL,
+            CONF_SENSOR_TEMPERATURE: "sensor.temperature",
+        },
+        options={CONF_STATION_RULES: [existing_rule]},
+    )
+    entry.add_to_hass(hass)
+    flow = MeteocatOptionsFlow(entry)
+    flow.hass = hass
+
+    result = await flow.async_step_station_rules()
+    assert result["step_id"] == "station_rules"
+    rule_selector = next(
+        selector
+        for marker, selector in result["data_schema"].schema.items()
+        if str(marker) == "rule_id"
+    )
+    assert rule_selector.config["options"][0]["label"].endswith("None")
+
+    result = await flow.async_step_station_rules(
+        {"rule_action": "edit", "rule_id": "existing"}
+    )
+    assert result["step_id"] == "station_rule"
+
+    result = await flow.async_step_station_rule(
+        {
+            "form_action": "save",
+            "parameter": CONF_SENSOR_TEMPERATURE,
+            "operator": "<",
+            "threshold": 10,
+            "actions": [{"action": "homeassistant.update_entity"}],
+        }
+    )
+    assert result["step_id"] == "station_rules"
+    assert flow.updated_options[CONF_STATION_RULES][0]["threshold"] == 10
+    assert flow.updated_options[CONF_STATION_RULES][0]["id"] == "existing"
+
+    result = await flow.async_step_station_rules(
+        {"rule_action": "remove", "rule_id": "existing"}
+    )
+    assert result["step_id"] == "station_rules"
+    assert flow.updated_options[CONF_STATION_RULES] == []
+
+
+@pytest.mark.asyncio
+async def test_station_rule_form_without_parameters_reports_error(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_API_KEY: "test-key", CONF_MODE: MODE_LOCAL},
+        options={},
+    )
+    entry.add_to_hass(hass)
+    flow = MeteocatOptionsFlow(entry)
+    flow.hass = hass
+
+    result = await flow.async_step_station_rule()
+
+    assert result["errors"] == {"base": "no_station_rule_parameters"}
 
 
 @pytest.mark.asyncio
@@ -313,7 +622,7 @@ async def test_external_options_flow_saves_station_rule(hass: HomeAssistant):
         options={},
     )
     entry.add_to_hass(hass)
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = type(
+    entry.runtime_data = type(
         "CoordinatorStub",
         (),
         {

@@ -39,10 +39,11 @@ from .const import (
     MODE_EXTERNAL,
     MODE_LOCAL,
 )
-from .coordinator import MeteocatCoordinator
+from .coordinator import MeteocatConfigEntry, MeteocatCoordinator
 from .utils import calculate_dew_point
 
 _LOGGER = logging.getLogger(__name__)
+PARALLEL_UPDATES = 0
 
 _LOCAL_CONDITION_SOURCES = {
     "freezing": ("temperature",),
@@ -72,11 +73,11 @@ _CONDITION_ICONS = {
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: MeteocatConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Meteocat binary sensor entities."""
-    coordinator: MeteocatCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator: MeteocatCoordinator = entry.runtime_data
     
     # Get entity name based on mode
     mode = entry.data.get(CONF_MODE, MODE_EXTERNAL)
@@ -103,19 +104,17 @@ async def async_setup_entry(
     ]
 
     if mode == MODE_EXTERNAL:
-        available_codes = _get_external_measurement_codes(coordinator)
-        for condition, source_codes in _EXTERNAL_CONDITION_CODES.items():
-            if all(str(code) in available_codes for code in source_codes.values()):
-                entities.append(
-                    MeteocatCalculatedConditionBinarySensor(
-                        coordinator,
-                        entry,
-                        entity_name,
-                        entity_name_with_code,
-                        mode,
-                        condition,
-                    )
+        for condition in _EXTERNAL_CONDITION_CODES:
+            entities.append(
+                MeteocatCalculatedConditionBinarySensor(
+                    coordinator,
+                    entry,
+                    entity_name,
+                    entity_name_with_code,
+                    mode,
+                    condition,
                 )
+            )
     else:
         configured_sources = {
             source: _get_configured_entity_id(entry, config_key)
@@ -152,26 +151,6 @@ def _get_configured_entity_id(entry: ConfigEntry, key: str) -> str | None:
     if isinstance(entity_id, list):
         entity_id = entity_id[0] if entity_id else None
     return entity_id if isinstance(entity_id, str) and entity_id else None
-
-
-def _get_external_measurement_codes(coordinator: MeteocatCoordinator) -> set[str]:
-    """Return XEMA measurement codes available for the configured station."""
-    data = coordinator.data
-    measurements = data.get("measurements") if isinstance(data, dict) else None
-    if not isinstance(measurements, list) or not measurements:
-        return set()
-
-    station = measurements[0]
-    if not isinstance(station, dict):
-        return set()
-    variables = station.get("variables", [])
-    if not isinstance(variables, list):
-        return set()
-    return {
-        str(variable["codi"])
-        for variable in variables
-        if isinstance(variable, dict) and variable.get("codi") is not None
-    }
 
 
 class MeteocatCalculatedConditionBinarySensor(
@@ -424,7 +403,8 @@ class MeteocatUpdateStatusBinarySensor(CoordinatorEntity[MeteocatCoordinator], B
             return True  # Problem: no data at all
         
         # Track failed API calls
-        failed_calls = []
+        update_errors = getattr(self.coordinator, "last_update_errors", set())
+        failed_calls = list(update_errors) if isinstance(update_errors, set) else []
         
         # For MODE_EXTERNAL: check measurements (always required)
         if self._mode == MODE_EXTERNAL:
@@ -479,6 +459,11 @@ class MeteocatUpdateStatusBinarySensor(CoordinatorEntity[MeteocatCoordinator], B
                 attrs["error"] = "No data available - coordinator not initialized"
             else:
                 failed_calls = []
+                update_errors = getattr(
+                    self.coordinator, "last_update_errors", set()
+                )
+                if isinstance(update_errors, set):
+                    failed_calls.extend(update_errors)
                 
                 # Check measurements (MODE_EXTERNAL only)
                 if self._mode == MODE_EXTERNAL:

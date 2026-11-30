@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+import json
 import logging
-from datetime import datetime
 from typing import Any
 
 import aiohttp
@@ -29,6 +31,18 @@ RETRY_BACKOFF_FACTOR = 2  # Exponential backoff: 1s, 2s, 4s
 
 class MeteocatAPIError(Exception):
     """Base exception for Meteocat API errors."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        retryable: bool = False,
+        status_code: int | None = None,
+    ) -> None:
+        """Initialize an API error with retry metadata."""
+        super().__init__(message)
+        self.retryable = retryable
+        self.status_code = status_code
 
 
 class MeteocatAuthError(MeteocatAPIError):
@@ -60,10 +74,13 @@ class MeteocatAPI:
         url = f"{self.base_url}{endpoint}"
         headers = {"x-api-key": self.api_key}
         
-        # Debug: Log request details (mask API key)
-        masked_key = f"{self.api_key[:4]}...{self.api_key[-4:]}" if len(self.api_key) > 8 else "***"
-        _LOGGER.debug("API Request: %s %s (key: %s, attempt: %d/%d)", 
-                     method, url, masked_key, retry_count + 1, MAX_RETRIES)
+        _LOGGER.debug(
+            "API request: %s %s (attempt %d/%d)",
+            method,
+            endpoint,
+            retry_count + 1,
+            MAX_RETRIES,
+        )
 
         try:
             async with asyncio.timeout(API_TIMEOUT):
@@ -90,14 +107,42 @@ class MeteocatAPI:
                     # Handle rate limiting (429) - retry with backoff
                     if response.status == 429:
                         if retry_count < MAX_RETRIES:
-                            retry_after = int(response.headers.get("Retry-After", RETRY_BACKOFF_FACTOR ** retry_count))
+                            retry_after_header = response.headers.get("Retry-After")
+                            retry_after = RETRY_BACKOFF_FACTOR**retry_count
+                            if retry_after_header:
+                                try:
+                                    retry_after = max(0, int(retry_after_header))
+                                except ValueError:
+                                    try:
+                                        retry_at = parsedate_to_datetime(
+                                            retry_after_header
+                                        )
+                                        if retry_at.tzinfo is None:
+                                            retry_at = retry_at.replace(
+                                                tzinfo=timezone.utc
+                                            )
+                                        retry_after = max(
+                                            0,
+                                            int(
+                                                (
+                                                    retry_at
+                                                    - datetime.now(timezone.utc)
+                                                ).total_seconds()
+                                            ),
+                                        )
+                                    except (TypeError, ValueError, OverflowError):
+                                        retry_after = RETRY_BACKOFF_FACTOR**retry_count
                             _LOGGER.warning(
                                 "Rate limited (429) for %s. Retrying after %d seconds (attempt %d/%d)",
                                 endpoint, retry_after, retry_count + 1, MAX_RETRIES
                             )
                             await asyncio.sleep(retry_after)
                             return await self._request(method, endpoint, params, retry_count + 1)
-                        raise MeteocatAPIError(f"Rate limit exceeded for {endpoint} after {MAX_RETRIES} retries")
+                        raise MeteocatAPIError(
+                            f"Rate limit exceeded for {endpoint} after {MAX_RETRIES} retries",
+                            retryable=True,
+                            status_code=429,
+                        )
                     
                     response.raise_for_status()
                     
@@ -116,13 +161,21 @@ class MeteocatAPI:
                             _LOGGER.warning("Invalid UTF-8 in response from %s, using replacement characters", url)
                             text = raw_data.decode('utf-8', errors='replace')
                     
-                    import json
                     return json.loads(text)
                     
         except MeteocatAuthError:
             # Re-raise auth errors without retry
             raise
         except (aiohttp.ClientError, asyncio.TimeoutError) as err:
+            status_code = (
+                err.status if isinstance(err, aiohttp.ClientResponseError) else None
+            )
+            if status_code is not None and status_code < 500:
+                raise MeteocatAPIError(
+                    f"HTTP {status_code} returned by Meteocat API for {endpoint}",
+                    status_code=status_code,
+                ) from err
+
             # Retry on network errors with exponential backoff
             if retry_count < MAX_RETRIES:
                 backoff_time = RETRY_BACKOFF_FACTOR ** retry_count
@@ -136,7 +189,11 @@ class MeteocatAPI:
             # Max retries exceeded
             error_msg = f"Timeout connecting to Meteocat API" if isinstance(err, asyncio.TimeoutError) else f"Error connecting to Meteocat API: {err}"
             _LOGGER.error("%s after %d retries", error_msg, MAX_RETRIES)
-            raise MeteocatAPIError(error_msg) from err
+            raise MeteocatAPIError(
+                error_msg,
+                retryable=True,
+                status_code=status_code,
+            ) from err
 
     async def get_comarques(self) -> list[dict[str, Any]]:
         """Get list of comarques (counties)."""
@@ -197,36 +254,39 @@ class MeteocatAPI:
     async def find_municipality_for_station(
         self, station: dict[str, Any]
     ) -> str | None:
-        """Find the municipality code for a given station based on coordinates."""
+        """Find a municipality code from a station's name and comarca."""
         try:
             municipalities = await self.get_municipalities()
+
+            station_name = station.get("nom", "")
+            station_name = station_name.strip().lower() if isinstance(station_name, str) else ""
+            if station_name:
+                name_matches = [
+                    municipality
+                    for municipality in municipalities
+                    if isinstance(municipality.get("nom"), str)
+                    and municipality["nom"].strip()
+                    and (
+                        municipality["nom"].strip().lower() in station_name
+                        or station_name in municipality["nom"].strip().lower()
+                    )
+                ]
+                if len(name_matches) == 1:
+                    return name_matches[0].get("codi")
             
-            # Get station coordinates
-            station_lat = station.get("coordenades", {}).get("latitud")
-            station_lon = station.get("coordenades", {}).get("longitud")
-            
-            if not station_lat or not station_lon:
-                _LOGGER.warning("Station %s has no coordinates", station.get("codi"))
-                return None
-            
-            # Find the closest municipality
-            # For simplicity, we'll use the municipality name matching
-            # In a real implementation, you might want to use geospatial distance
-            station_name = station.get("nom", "").lower()
-            
-            for municipality in municipalities:
-                muni_name = municipality.get("nom", "").lower()
-                if muni_name in station_name or station_name in muni_name:
-                    return municipality.get("codi")
-            
-            # If no match found, return the first municipality in the comarca
+            # Use comarca only when it uniquely identifies a municipality.
             comarca_code = station.get("comarca", {}).get("codi")
-            for municipality in municipalities:
-                if municipality.get("comarca", {}).get("codi") == comarca_code:
-                    return municipality.get("codi")
+            comarca_matches = [
+                municipality
+                for municipality in municipalities
+                if municipality.get("comarca", {}).get("codi") == comarca_code
+            ]
+            if len(comarca_matches) == 1:
+                return comarca_matches[0].get("codi")
             
             _LOGGER.warning(
-                "Could not find municipality for station %s", station.get("codi")
+                "Could not uniquely find municipality for station %s",
+                station.get("codi"),
             )
             return None
             

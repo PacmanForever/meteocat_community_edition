@@ -725,7 +725,10 @@ async def test_should_fetch_forecast_logic(mock_hass, mock_entry_estacio, mock_a
         assert coordinator._should_fetch_forecast() is True
         
         # Case 2: Data exists (including forecast), but time is NOT an update time
-        coordinator.data = {"forecast": "exists"}
+        coordinator.data = {
+            "forecast": {"dies": [{"data": "today"}]},
+            "forecast_hourly": {"dies": [{"data": "today"}]},
+        }
         coordinator._is_first_refresh = False
         
         # Set time to 10:00 (not 06:00 or 14:00)
@@ -746,30 +749,70 @@ async def test_should_fetch_forecast_logic(mock_hass, mock_entry_estacio, mock_a
         # Case 5: Custom update times
         coordinator.update_time_1 = "08:30"
         
-        # 08:30 match
+        # A configured minute is matched exactly.
         mock_time = datetime(2025, 11, 26, 8, 30, 0)
         with patch('custom_components.meteocat_community_edition.coordinator.dt_util.now', return_value=dt_util.as_local(mock_time)):
             assert coordinator._should_fetch_forecast() is True
-            
-        # 08:00 no match (minute mismatch) - Wait, logic only checks hour!
-        # My implementation: if now.hour == update_time.hour: return True
-        # So 08:00 WILL match 08:30 if I only check hour.
-        
-        # Let's check the implementation again.
-        # if now.hour == update_time.hour: return True
-        # Yes, it only checks hour.
-        # So 08:00 should return True if update time is 08:30.
-        
-        # I should update the test expectation or the implementation.
-        # The requirement was "update measurements every hour".
-        # Forecast update times are usually "06:00", "14:00".
-        # If user sets "08:30", they probably expect update at 08:00 or 09:00?
-        # Since we run hourly at top of hour, we can only match the hour.
-        # So matching hour is correct behavior for this implementation.
-        
+
         mock_time = datetime(2025, 11, 26, 8, 0, 0)
         with patch('custom_components.meteocat_community_edition.coordinator.dt_util.now', return_value=dt_util.as_local(mock_time)):
-            assert coordinator._should_fetch_forecast() is True
+            assert coordinator._should_fetch_forecast() is False
+
+
+@pytest.mark.asyncio
+async def test_hourly_only_forecast_is_not_refetched_each_hour(
+    mock_hass, mock_entry_estacio, mock_api
+):
+    """A cached enabled hourly forecast is fresh until its configured update time."""
+    mock_entry_estacio.data["enable_forecast_daily"] = False
+    mock_entry_estacio.data["enable_forecast_hourly"] = True
+    with patch(
+        "custom_components.meteocat_community_edition.coordinator.async_get_clientsession"
+    ):
+        coordinator = MeteocatCoordinator(mock_hass, mock_entry_estacio)
+        coordinator.data = {"forecast_hourly": {"dies": [{"data": "today"}]}}
+        coordinator._is_first_refresh = False
+        with patch(
+            "custom_components.meteocat_community_edition.coordinator.dt_util.now",
+            return_value=datetime(2025, 11, 26, 10, 0),
+        ):
+            assert coordinator._should_fetch_forecast() is False
+
+
+@pytest.mark.asyncio
+async def test_external_schedule_includes_exact_forecast_time(
+    mock_hass, mock_entry_estacio, mock_api
+):
+    """External mode schedules a forecast run at the configured minute."""
+    from homeassistant.util import dt as dt_util
+
+    mock_entry_estacio.data["update_time_1"] = "08:30"
+    mock_entry_estacio.data["update_time_2"] = "20:15"
+    mock_entry_estacio.data["station_municipality_code"] = "081131"
+    with patch(
+        "custom_components.meteocat_community_edition.coordinator.async_get_clientsession"
+    ):
+        coordinator = MeteocatCoordinator(mock_hass, mock_entry_estacio)
+        now = datetime(
+            2025,
+            11,
+            26,
+            8,
+            0,
+            tzinfo=dt_util.now().tzinfo,
+        )
+        with patch(
+            "custom_components.meteocat_community_edition.coordinator.dt_util.now",
+            return_value=dt_util.as_local(now),
+        ), patch(
+            "custom_components.meteocat_community_edition.coordinator.async_track_point_in_utc_time"
+        ) as track_update:
+            coordinator._schedule_next_update()
+
+        expected_update = dt_util.as_local(now).replace(minute=30)
+        assert coordinator.next_scheduled_update == expected_update
+        assert track_update.call_args.args[2] == dt_util.as_utc(expected_update)
+        assert coordinator.next_scheduled_update.minute == 30
 
 
 @pytest.mark.asyncio

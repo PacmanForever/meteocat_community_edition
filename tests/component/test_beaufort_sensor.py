@@ -1,7 +1,7 @@
 """Tests for Beaufort Sensors (Numeric & Description)."""
 import sys
 import os
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 # Add parent directory to path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
@@ -11,7 +11,8 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 
 from custom_components.meteocat_community_edition.sensor import (
     MeteocatBeaufortSensor,
-    MeteocatBeaufortDescriptionSensor
+    MeteocatBeaufortDescriptionSensor,
+    MeteocatUTCISensor,
 )
 from custom_components.meteocat_community_edition.const import MODE_EXTERNAL, MODE_LOCAL
 
@@ -84,6 +85,23 @@ def test_external_wind_missing(mock_coordinator, mock_entry):
     assert sensor.native_value is None
     assert sensor.available is False
 
+
+def test_external_beaufort_without_wind_variable_is_unavailable(
+    mock_coordinator, mock_entry
+):
+    sensor = MeteocatBeaufortSensor(mock_coordinator, mock_entry, "Test Device")
+    mock_coordinator.data = {
+        "measurements": [
+            {"variables": [{"codi": 32, "lectures": [{"valor": 18}]}]}
+        ]
+    }
+
+    sensor._update_external_value()
+
+    assert sensor.native_value is None
+    assert sensor.available is False
+
+
 # --- MeteocatBeaufortDescriptionSensor Tests ---
 
 def test_description_sensor_init(mock_coordinator, mock_entry):
@@ -128,4 +146,41 @@ def test_description_update_hurricane(mock_coordinator, mock_entry):
     sensor._update_external_value()
     # Should correspond to > 12
     assert sensor.native_value == "beaufort_hurricane"
+
+
+@pytest.mark.asyncio
+async def test_local_beaufort_tracks_wind_without_utci_sources(hass, mock_coordinator):
+    """Local Beaufort updates from wind alone, even without UTCI inputs."""
+    entry = MagicMock()
+    entry.entry_id = "local_wind"
+    entry.data = {
+        "mode": MODE_LOCAL,
+        "sensor_wind_speed": "sensor.wind",
+    }
+    sensor = MeteocatBeaufortSensor(mock_coordinator, entry, "Local station")
+    sensor.hass = hass
+    sensor.async_on_remove = MagicMock()
+    hass.states.async_set("sensor.wind", "10")
+    unsubscribe = MagicMock()
+
+    with patch.object(
+        MeteocatUTCISensor, "async_added_to_hass", new=AsyncMock()
+    ):
+        with patch(
+            "custom_components.meteocat_community_edition.sensor.async_track_state_change_event",
+            return_value=unsubscribe,
+        ) as track_state_change:
+            await sensor.async_added_to_hass()
+
+    track_state_change.assert_called_once_with(
+        hass, ["sensor.wind"], sensor._handle_local_update
+    )
+    sensor.async_on_remove.assert_any_call(unsubscribe)
+    assert sensor.native_value == 2
+    assert sensor.available is True
+
+    hass.states.async_set("sensor.wind", "unavailable")
+    sensor._update_local_value()
+    assert sensor.native_value is None
+    assert sensor.available is False
 

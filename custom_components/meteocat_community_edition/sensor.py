@@ -42,6 +42,7 @@ from homeassistant.helpers.event import async_track_state_change_event
 
 from .utils import (
     calculate_utci,
+    convert_state_value,
     get_utci_category_key,
     get_utci_icon,
     get_beaufort_value,
@@ -65,9 +66,10 @@ from .const import (
     MODE_EXTERNAL,
     XEMA_VARIABLES,
 )
-from .coordinator import MeteocatCoordinator
+from .coordinator import MeteocatConfigEntry, MeteocatCoordinator
 
 _LOGGER = logging.getLogger(__name__)
+PARALLEL_UPDATES = 0
 
 
 # Sensor types configuration
@@ -127,11 +129,11 @@ SENSOR_TYPES: dict[int, dict[str, Any]] = {
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: MeteocatConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Meteocat sensor entities."""
-    coordinator: MeteocatCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator: MeteocatCoordinator = entry.runtime_data
     
     # Create sensor list
     entities: list[SensorEntity] = []
@@ -279,6 +281,17 @@ async def async_setup_entry(
                         )
                     )
     
+    entities.append(
+        MeteocatQuotaSummarySensor(
+            coordinator,
+            entry,
+            entity_name,
+            entity_name_with_code,
+            mode,
+            station_code if mode == MODE_EXTERNAL else None,
+        )
+    )
+
     # Add update timestamp sensors (for both modes)
     entities.extend([
         MeteocatLastUpdateSensor(coordinator, entry, entity_name, entity_name_with_code, mode, station_code if mode == MODE_EXTERNAL else None),
@@ -486,6 +499,95 @@ class MeteocatQuotaSensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):
                 return "mdi:alert"
         
         return "mdi:counter"
+
+
+class MeteocatQuotaSummarySensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):
+    """Summarize every API quota plan and expose its values as attributes."""
+
+    _attr_attribution = ATTRIBUTION
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_has_entity_name = True
+    _attr_icon = "mdi:chart-donut"
+    _attr_translation_key = "quota_summary"
+
+    def __init__(
+        self,
+        coordinator: MeteocatCoordinator,
+        entry: ConfigEntry,
+        entity_name: str,
+        device_name: str,
+        mode: str,
+        station_code: str | None = None,
+    ) -> None:
+        """Initialize the quota summary sensor."""
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{entry.entry_id}_quota_summary"
+
+        if mode == MODE_EXTERNAL and station_code:
+            base_name = entity_name.lower().replace(" ", "_")
+            self.entity_id = (
+                f"sensor.{base_name}_{station_code.lower()}_quota_summary"
+            )
+        else:
+            base_name = entity_name.lower().replace(" ", "_")
+            self.entity_id = f"sensor.{base_name}_quota_summary"
+
+        self._attr_device_info = {
+            "identifiers": {(DOMAIN, entry.entry_id)},
+            "name": device_name,
+            "manufacturer": MANUFACTURER,
+            "model": "Estació XEMA" if mode == MODE_EXTERNAL else "Predicció Municipi",
+        }
+
+    def _quota_plans(self) -> list[Any] | None:
+        """Return the raw quota plans when the API response is available."""
+        data = self.coordinator.data
+        quotes = data.get("quotes") if isinstance(data, dict) else None
+        plans = quotes.get("plans") if isinstance(quotes, dict) else None
+        return plans if isinstance(plans, list) else None
+
+    @property
+    def native_value(self) -> str | None:
+        """Summarize whether quota remains across the returned plans."""
+        plans = self._quota_plans()
+        if not plans:
+            return None
+
+        remaining_values: list[int] = []
+        for plan in plans:
+            if not isinstance(plan, dict):
+                return None
+            remaining = plan.get("consultesRestants")
+            if isinstance(remaining, bool) or not isinstance(remaining, int):
+                return None
+            remaining_values.append(remaining)
+
+        if all(remaining > 0 for remaining in remaining_values):
+            return "available"
+        if any(remaining > 0 for remaining in remaining_values):
+            return "partially_exhausted"
+        return "exhausted"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Expose every plan's quota values without combining independent limits."""
+        plans = self._quota_plans()
+        if plans is None:
+            return {}
+
+        return {
+            "plans": [
+                {
+                    "plan": plan.get("nom"),
+                    "max_consultes": plan.get("maxConsultes"),
+                    "consultes_realitzades": plan.get("consultesRealitzades"),
+                    "consultes_restants": plan.get("consultesRestants"),
+                    "periode": plan.get("periode"),
+                }
+                for plan in plans
+                if isinstance(plan, dict)
+            ]
+        }
 
 
 class MeteocatXemaSensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):
@@ -790,7 +892,9 @@ class MeteocatLastUpdateSensor(CoordinatorEntity[MeteocatCoordinator], SensorEnt
         
         self._attr_unique_id = f"{entry.entry_id}_last_update"
         self._attr_has_entity_name = True
-        self._attr_translation_key = "last_update"
+        self._attr_translation_key = (
+            "last_update" if mode == MODE_EXTERNAL else "last_forecast_update"
+        )
         
         # Set explicit entity_id based on mode
         if mode == MODE_EXTERNAL and station_code:
@@ -980,7 +1084,9 @@ class MeteocatNextUpdateSensor(CoordinatorEntity[MeteocatCoordinator], SensorEnt
         
         self._attr_unique_id = f"{entry.entry_id}_next_update"
         self._attr_has_entity_name = True
-        self._attr_translation_key = "next_update"
+        self._attr_translation_key = (
+            "next_update" if mode == MODE_EXTERNAL else "next_forecast_update"
+        )
         
         # Set explicit entity_id based on mode
         if mode == MODE_EXTERNAL and station_code:
@@ -2051,9 +2157,15 @@ class MeteocatUTCISensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):
                 self._attr_available = False
                 return
 
-            temp = float(temp_state.state)
+            temp = convert_state_value(temp_state, UnitOfTemperature.CELSIUS)
             hum = float(hum_state.state)
-            wind_kmh = float(wind_state.state) # Assuming km/h as requested by user
+            wind_kmh = convert_state_value(
+                wind_state, UnitOfSpeed.KILOMETERS_PER_HOUR
+            )
+            if temp is None or wind_kmh is None:
+                self._attr_native_value = None
+                self._attr_available = False
+                return
 
             self._attr_native_value = calculate_utci(temp, hum, wind_kmh)
             self._attr_available = True
@@ -2245,7 +2357,12 @@ class MeteocatBeaufortSensor(MeteocatUTCISensor):
             if not wind_state or wind_state.state in ["unknown", "unavailable"]:
                 self._update_from_wind(None)
                 return
-            wind_kmh = float(wind_state.state)
+            wind_kmh = convert_state_value(
+                wind_state, UnitOfSpeed.KILOMETERS_PER_HOUR
+            )
+            if wind_kmh is None:
+                self._update_from_wind(None)
+                return
             self._update_from_wind(wind_kmh)
         except (ValueError, TypeError):
             self._update_from_wind(None)

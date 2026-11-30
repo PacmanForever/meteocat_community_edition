@@ -150,6 +150,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         
         self.last_successful_update_time: datetime | None = None
+        self.last_update_errors: set[str] = set()
         self.next_scheduled_update: datetime | None = None
         self._previous_next_update: datetime | None = None
         self._scheduled_update_remover = None
@@ -175,6 +176,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         super().__init__(
             hass,
             _LOGGER,
+            config_entry=entry,
             name=name,
             update_interval=None,  # ⚠️ CRITICAL: Must be None to prevent quota exhaustion
         )
@@ -326,12 +328,19 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         now = dt_util.now()
         
         if self.mode == MODE_EXTERNAL:
-            # External Mode: Hourly updates
-            # Schedule for the next hour top (e.g. 10:00, 11:00)
-            next_update = now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
-            
-            # Calculate next forecast update for display/logic
+            next_measurement_update = (
+                now.replace(minute=0, second=0, microsecond=0)
+                + timedelta(hours=1)
+            )
             self.next_forecast_update = self._get_next_scheduled_time(now)
+            scheduled_updates = [next_measurement_update]
+            if (
+                self.municipality_code
+                and (self.enable_forecast_daily or self.enable_forecast_hourly)
+                and self.next_forecast_update is not None
+            ):
+                scheduled_updates.append(self.next_forecast_update)
+            next_update = min(scheduled_updates)
         else:
             # Local Mode: Scheduled times only
             next_update = self._get_next_scheduled_time(now)
@@ -408,14 +417,10 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Determine if an error is temporary and should trigger a retry."""
         if isinstance(error, MeteocatAuthError):
             return False
+        if isinstance(error, MeteocatAPIError):
+            return error.retryable
         if isinstance(error, (ServerTimeoutError, ClientError)):
             return True
-        if isinstance(error, MeteocatAPIError):
-            error_msg = str(error).lower()
-            if any(code in error_msg for code in ['500', '502', '503']):
-                return True
-            if any(code in error_msg for code in ['404', '400']):
-                return False
         return False
 
     async def _schedule_retry_update(self, delay_seconds: int = 60) -> None:
@@ -509,8 +514,15 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _LOGGER.debug("Skipping startup forecast fetch because cached data is recent")
             return False
 
-        # Always fetch on first refresh or if missing data
-        if self._is_first_refresh or not self.data or not self.data.get("forecast"):
+        missing_daily = self.enable_forecast_daily and not (
+            self.data and isinstance(self.data.get("forecast"), dict)
+            and self.data.get("forecast")
+        )
+        missing_hourly = self.enable_forecast_hourly and not (
+            self.data and isinstance(self.data.get("forecast_hourly"), dict)
+            and self.data.get("forecast_hourly")
+        )
+        if self._is_first_refresh or missing_daily or missing_hourly:
             _LOGGER.debug("Fetching forecast because data is missing or first refresh")
             return True
             
@@ -525,9 +537,12 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 continue
             try:
                 update_time = time.fromisoformat(time_str)
-                # If we are in the same hour as the update time
-                if now.hour == update_time.hour:
-                    _LOGGER.debug("Fetching forecast because hour %s matches update time %s", now.hour, time_str)
+                if (now.hour, now.minute) == (update_time.hour, update_time.minute):
+                    _LOGGER.debug(
+                        "Fetching forecast because time %s matches update time %s",
+                        now.strftime("%H:%M"),
+                        time_str,
+                    )
                     return True
             except ValueError:
                 continue
@@ -541,6 +556,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self._skip_initial_api_update:
             self._skip_initial_api_update = False
             self._is_first_refresh = False
+            self.last_update_errors = set()
             if self.data is not None:
                 return self.data.copy()
             return {
@@ -555,6 +571,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Reset flags
         self._force_measurements = False
         self._force_forecast = False
+        self.last_update_errors = set()
         
         try:
             tasks = {}
@@ -634,6 +651,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             for key, result in zip(tasks.keys(), results):
                 if isinstance(result, Exception):
                     _LOGGER.warning("Error fetching %s: %s", key, result)
+                    self.last_update_errors.add(key)
                     if isinstance(result, MeteocatAuthError):
                         raise result
                     # If fetch failed, keep old data if available, or set to None
@@ -643,6 +661,13 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     if not self._is_retry_update and self._is_retryable_error(result):
                         has_retryable_error = True
                 else:
+                    if result is None or (
+                        isinstance(result, (dict, list)) and not result
+                    ):
+                        self.last_update_errors.add(key)
+                        if key not in data:
+                            data[key] = None
+                        continue
                     data[key] = result
                     if key == "measurements":
                         self.last_measurements_update = dt_util.utcnow()
@@ -657,6 +682,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     try:
                         data["quotes"] = await self.api.get_quotes()
                     except MeteocatAPIError as err:
+                        self.last_update_errors.add("quotes")
                         if "429" in str(err) or "Rate limit exceeded" in str(err):
                             _LOGGER.warning("Quota exceeded (429). Setting remaining requests to 0.")
                             # If we have previous quotes, use them as a template but set remaining to 0
@@ -681,6 +707,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                             if "quotes" not in data:
                                 data["quotes"] = None
                     except Exception as err:
+                        self.last_update_errors.add("quotes")
                         _LOGGER.warning("Error fetching quotes: %s", err)
                         # Keep old quotes if available
                         if "quotes" not in data:
@@ -735,9 +762,9 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 )
 
             self._is_first_refresh = False
-            self._fire_events(self.next_scheduled_update)
-            
-            self.last_successful_update_time = dt_util.utcnow()
+            if not self.last_update_errors:
+                self._fire_events(self.next_scheduled_update)
+                self.last_successful_update_time = dt_util.utcnow()
             return data
         
         except MeteocatAuthError as err:
@@ -755,3 +782,5 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 MeteocatBaseCoordinator = MeteocatCoordinator
 MeteocatForecastCoordinator = MeteocatCoordinator
 MeteocatLegacyCoordinator = MeteocatCoordinator
+
+MeteocatConfigEntry = ConfigEntry[MeteocatCoordinator]

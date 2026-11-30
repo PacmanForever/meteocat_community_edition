@@ -101,3 +101,29 @@ async def test_is_night_local_municipality(hass):
             is_night = weather._is_night()
             assert is_night is False # Should be day
             mock_ha_sun.assert_not_called()
+
+
+async def test_is_night_uses_cached_station_coordinates(hass):
+    """Test station coordinates cached in config entry are preferred."""
+    coordinator = MagicMock()
+    coordinator.data = {}
+
+    entry = MagicMock()
+    entry.data = {
+        CONF_STATION_NAME: "Cached station",
+        CONF_STATION_CODE: "X3",
+        "_station_data": {
+            "coordenades": {"latitud": 41.38, "longitud": 2.17},
+        },
+    }
+    entry.options = {}
+    entry.entry_id = "cached-station"
+
+    weather = MeteocatWeather(coordinator, entry)
+    weather.hass = hass
+    now = datetime(2026, 1, 1, 22, 0, 0, tzinfo=pytz.UTC)
+
+    with patch("homeassistant.util.dt.now", return_value=now):
+        with patch("homeassistant.helpers.sun.get_astral_event_date") as mock_ha_sun:
+            assert weather._is_night() is True
+            mock_ha_sun.assert_not_called()

@@ -305,6 +305,14 @@
       "last_forecast_update": {
         "name": "Last forecast update"
       },
+      "quota_summary": {
+        "name": "API quota summary",
+        "state": {
+          "available": "Quota available in all plans",
+          "partially_exhausted": "Some plans are exhausted",
+          "exhausted": "All plans are exhausted"
+        }
+      },
       "forecast_daily_config": {
         "name": "Daily forecast",
         "state": {
