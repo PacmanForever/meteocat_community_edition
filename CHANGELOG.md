@@ -5,6 +5,11 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.111] - 2026-11-30
+
+### Arreglat
+- Les respostes HTTP 429 ja no es reintenten immediatament ni deixen fora de servei el coordinador local; es conserven les dades existents i es podrà tornar a provar en una actualització manual o programada.
+
 ## [1.2.110] - 2026-11-30
 
 ### Afegit

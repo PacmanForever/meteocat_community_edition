@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..',
 
 import pytest
 
+from custom_components.meteocat_community_edition.api import MeteocatAPIError
 from custom_components.meteocat_community_edition.coordinator import MeteocatCoordinator
 from custom_components.meteocat_community_edition.const import (
     CONF_API_KEY,
@@ -221,6 +222,35 @@ async def test_municipi_subsequent_update_succeeds_without_forecasts(
         data = await coordinator._async_update_data()
         assert data.get("forecast") is None
         assert data.get("forecast_hourly") is None
+
+
+@pytest.mark.asyncio
+async def test_municipi_forecast_rate_limit_does_not_fail_coordinator(
+    mock_hass, mock_entry_municipi, mock_api_quota_exhausted, mock_device_registry
+):
+    """A forecast 429 must not take local entities offline or schedule retries."""
+    mock_api_quota_exhausted.get_hourly_forecast.return_value = {"dies": []}
+    mock_api_quota_exhausted.get_municipal_forecast.side_effect = MeteocatAPIError(
+        "Rate limit exceeded", status_code=429
+    )
+
+    with (
+        patch(
+            "custom_components.meteocat_community_edition.coordinator.async_get_clientsession"
+        ),
+        patch(
+            "custom_components.meteocat_community_edition.coordinator.async_track_point_in_utc_time"
+        ) as track_update,
+    ):
+        coordinator = MeteocatCoordinator(mock_hass, mock_entry_municipi)
+        coordinator.api = mock_api_quota_exhausted
+
+        data = await coordinator._async_update_data()
+
+    assert data.get("forecast") is None
+    assert coordinator.last_update_errors == {"forecast"}
+    assert coordinator._is_first_refresh is False
+    track_update.assert_not_called()
 
 
 # ============================================================================

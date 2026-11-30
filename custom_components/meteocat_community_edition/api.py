@@ -2,8 +2,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
-from email.utils import parsedate_to_datetime
+from datetime import datetime
 import json
 import logging
 from typing import Any
@@ -104,43 +103,15 @@ class MeteocatAPI:
                             "Please check your API key."
                         )
                     
-                    # Handle rate limiting (429) - retry with backoff
+                    # A 429 may mean the API quota is exhausted. Retrying quickly
+                    # can consume more requests without restoring access.
                     if response.status == 429:
-                        if retry_count < MAX_RETRIES:
-                            retry_after_header = response.headers.get("Retry-After")
-                            retry_after = RETRY_BACKOFF_FACTOR**retry_count
-                            if retry_after_header:
-                                try:
-                                    retry_after = max(0, int(retry_after_header))
-                                except ValueError:
-                                    try:
-                                        retry_at = parsedate_to_datetime(
-                                            retry_after_header
-                                        )
-                                        if retry_at.tzinfo is None:
-                                            retry_at = retry_at.replace(
-                                                tzinfo=timezone.utc
-                                            )
-                                        retry_after = max(
-                                            0,
-                                            int(
-                                                (
-                                                    retry_at
-                                                    - datetime.now(timezone.utc)
-                                                ).total_seconds()
-                                            ),
-                                        )
-                                    except (TypeError, ValueError, OverflowError):
-                                        retry_after = RETRY_BACKOFF_FACTOR**retry_count
-                            _LOGGER.warning(
-                                "Rate limited (429) for %s. Retrying after %d seconds (attempt %d/%d)",
-                                endpoint, retry_after, retry_count + 1, MAX_RETRIES
-                            )
-                            await asyncio.sleep(retry_after)
-                            return await self._request(method, endpoint, params, retry_count + 1)
+                        _LOGGER.warning(
+                            "Rate limited (429) for %s; automatic retries are disabled",
+                            endpoint,
+                        )
                         raise MeteocatAPIError(
-                            f"Rate limit exceeded for {endpoint} after {MAX_RETRIES} retries",
-                            retryable=True,
+                            f"Rate limit exceeded for {endpoint}",
                             status_code=429,
                         )
                     
