@@ -75,7 +75,7 @@ def test_days_remaining_sensor_init(mock_coordinator, mock_entry):
         "YM"
     )
     
-    assert sensor.name == "Dies disponibles Predicció"
+    assert sensor.name == "Dies disponibles predicció"
     assert sensor.unique_id == "test_entry_id_quota_dies_estimats_prediccio"
     assert sensor.entity_id == "sensor.granollers_ym_quota_dies_estimats_prediccio"
     assert sensor.native_unit_of_measurement == "dies"
@@ -199,6 +199,7 @@ def test_days_remaining_calculation_quota_generic(mock_coordinator, mock_entry):
         "YM"
     )
     
+    assert sensor.name == "Dies disponibles quota"
     assert sensor.native_value == 100.0
 
 def test_days_remaining_infinite(mock_coordinator, mock_entry):

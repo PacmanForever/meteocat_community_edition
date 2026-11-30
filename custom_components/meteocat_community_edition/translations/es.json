@@ -309,9 +309,9 @@
       "quota_summary": {
         "name": "Resumen de cuotas API",
         "state": {
-          "available": "Cuota disponible en todos los planes",
-          "partially_exhausted": "Algunos planes están agotados",
-          "exhausted": "Todos los planes están agotados"
+          "available": "Todas las cuotas están disponibles",
+          "partially_exhausted": "Algunas cuotas están agotadas",
+          "exhausted": "Todas las cuotas están agotadas"
         }
       },
       "forecast_daily_config": {

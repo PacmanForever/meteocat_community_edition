@@ -307,9 +307,9 @@
       "quota_summary": {
         "name": "Resum de quotes API",
         "state": {
-          "available": "Quota disponible a tots els plans",
-          "partially_exhausted": "Alguns plans estan esgotats",
-          "exhausted": "Tots els plans estan esgotats"
+          "available": "Totes les quotes estan disponibles",
+          "partially_exhausted": "Algunes quotes estan esgotades",
+          "exhausted": "Totes les quotes estan esgotades"
         }
       },
       "forecast_daily_config": {

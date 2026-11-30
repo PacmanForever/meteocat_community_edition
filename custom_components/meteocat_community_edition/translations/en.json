@@ -310,9 +310,9 @@
       "quota_summary": {
         "name": "API quota summary",
         "state": {
-          "available": "Quota available in all plans",
-          "partially_exhausted": "Some plans are exhausted",
-          "exhausted": "All plans are exhausted"
+          "available": "All quotas are available",
+          "partially_exhausted": "Some quotas are exhausted",
+          "exhausted": "All quotas are exhausted"
         }
       },
       "forecast_daily_config": {

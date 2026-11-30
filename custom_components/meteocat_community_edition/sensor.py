@@ -445,9 +445,9 @@ class MeteocatQuotaSensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):
             return base
 
         if "prediccio" in slug:
-            return ("Predicci\u00f3", _with_suffix("prediccio"))
+            return ("predicci\u00f3", _with_suffix("prediccio"))
         if "quota" in slug:
-            return ("Quota", _with_suffix("quota"))
+            return ("quota", _with_suffix("quota"))
         if "xema" in slug:
             return ("XEMA", _with_suffix("xema"))
 

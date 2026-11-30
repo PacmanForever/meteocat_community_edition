@@ -91,11 +91,12 @@ def mock_entry():
 def test_quota_sensor_normalizes_plan_names(mock_coordinator, mock_entry):
     """Test that quota sensor normalizes plan names correctly."""
     test_cases = [
-        ("Predicció 100", "Predicció", "prediccio_100"),
+        ("Predicció 100", "predicció", "prediccio_100"),
+        ("Quota", "quota", "quota"),
         # Referència and XDDE are now filtered out, so we don't test them here
         ("XEMA 400", "XEMA", "xema_400"),
         # Test corrupted inputs simulating encoding issues
-        ("Predicci_100", "Predicció", "prediccio_100"),
+        ("Predicci_100", "predicció", "prediccio_100"),
     ]
     
     for plan_name, expected_display, expected_id in test_cases:
@@ -114,6 +115,7 @@ def test_quota_sensor_normalizes_plan_names(mock_coordinator, mock_entry):
         display_name, plan_id = sensor._normalize_plan_name(plan_name)
         assert display_name == expected_display, f"Expected {expected_display}, got {display_name}"
         assert plan_id == expected_id, f"Expected {expected_id}, got {plan_id}"
+        assert sensor.name == f"Peticions disponibles {expected_display}"
 
 
 def test_quota_sensor_entity_id_xema_mode(mock_coordinator, mock_entry):
