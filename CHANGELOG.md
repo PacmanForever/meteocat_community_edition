@@ -5,6 +5,12 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.115] - 2026-12-01
+
+### Arreglat
+- Migrats els IDs numerats dels sensors SMP a IDs descriptius basats en l'estació i el meteor.
+- Els noms visibles dels sensors per meteor indiquen «Avís per ...».
+
 ## [1.2.114] - 2026-12-01
 
 ### Arreglat

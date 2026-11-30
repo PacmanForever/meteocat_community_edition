@@ -17,11 +17,12 @@ from homeassistant.components.binary_sensor import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_state_change_event
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import slugify
 
 from .const import (
     ATTRIBUTION,
@@ -83,6 +84,14 @@ _SMP_METEORS = {
 }
 
 
+def _smp_alert_entity_id(entity_name: str, meteor_key: str | None) -> str:
+    """Return a stable entity ID based on the configured station and meteor."""
+    meteor_slug = (
+        "meteor" if meteor_key is None else slugify(_SMP_METEORS[meteor_key])
+    )
+    return f"binary_sensor.{slugify(entity_name)}_avis_{meteor_slug}"
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: MeteocatConfigEntry,
@@ -105,6 +114,29 @@ async def async_setup_entry(
         entity_name_with_code = entity_name
 
     registry = er.async_get(hass)
+    station_prefix = f"binary_sensor.{slugify(entity_name)}_"
+    for meteor_key in (None, *_SMP_METEORS):
+        unique_id = f"{entry.entry_id}_smp_alert_{meteor_key or 'any'}"
+        old_entity_id = registry.async_get_entity_id(
+            "binary_sensor", DOMAIN, unique_id
+        )
+        if old_entity_id is None or old_entity_id == _smp_alert_entity_id(
+            entity_name, meteor_key
+        ):
+            continue
+        legacy_suffix = old_entity_id.removeprefix(station_prefix)
+        if not legacy_suffix.isdecimal():
+            continue
+        new_entity_id = _smp_alert_entity_id(entity_name, meteor_key)
+        if registry.async_get(new_entity_id) is not None:
+            _LOGGER.warning(
+                "Could not rename SMP alert entity %s to %s because the target ID is already in use",
+                old_entity_id,
+                new_entity_id,
+            )
+            continue
+        registry.async_update_entity(old_entity_id, new_entity_id=new_entity_id)
+
     if entity_id := registry.async_get_entity_id(
         "binary_sensor",
         DOMAIN,
@@ -195,6 +227,7 @@ class MeteocatSmpAlertBinarySensor(
         self._attr_translation_key = (
             f"smp_alert_{meteor_key}" if meteor_key else "smp_alert"
         )
+        self.entity_id = _smp_alert_entity_id(entity_name, meteor_key)
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
             "name": entity_name,

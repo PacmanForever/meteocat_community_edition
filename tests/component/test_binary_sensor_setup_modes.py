@@ -71,6 +71,12 @@ async def test_binary_sensor_setup_external(hass: HomeAssistant, mock_coordinato
         "smp_alert_night_heat",
     }
     assert all(entity.has_entity_name for entity in alert_entities)
+    assert next(entity for entity in alert_entities if entity._meteor_key is None).entity_id == (
+        "binary_sensor.test_station_avis_meteor"
+    )
+    assert next(
+        entity for entity in alert_entities if entity._meteor_key == "wind"
+    ).entity_id == "binary_sensor.test_station_avis_vent"
     conditions = {
         entity._condition: entity
         for entity in args
@@ -147,6 +153,45 @@ async def test_binary_sensor_setup_removes_retired_violent_weather_sensor(
     await async_setup_entry(hass, entry, MagicMock())
 
     assert registry.async_get_entity_id("binary_sensor", DOMAIN, unique_id) is None
+
+
+async def test_binary_sensor_setup_migrates_legacy_smp_entity_ids(
+    hass: HomeAssistant, mock_coordinator
+):
+    """Test setup replaces legacy numbered entity IDs with semantic IDs."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            CONF_MODE: MODE_EXTERNAL,
+            CONF_STATION_CODE: "X4",
+            CONF_STATION_NAME: "Test Station",
+        },
+    )
+    entry.add_to_hass(hass)
+    entry.runtime_data = mock_coordinator
+
+    registry = er.async_get(hass)
+    legacy_entities = {
+        "any": "test_station_2",
+        "wind": "test_station_3",
+    }
+    for meteor_key, suggested_object_id in legacy_entities.items():
+        registry.async_get_or_create(
+            "binary_sensor",
+            DOMAIN,
+            f"{entry.entry_id}_smp_alert_{meteor_key}",
+            suggested_object_id=suggested_object_id,
+            config_entry=entry,
+        )
+
+    await async_setup_entry(hass, entry, MagicMock())
+
+    assert registry.async_get_entity_id(
+        "binary_sensor", DOMAIN, f"{entry.entry_id}_smp_alert_any"
+    ) == "binary_sensor.test_station_avis_meteor"
+    assert registry.async_get_entity_id(
+        "binary_sensor", DOMAIN, f"{entry.entry_id}_smp_alert_wind"
+    ) == "binary_sensor.test_station_avis_vent"
 
 
 async def test_binary_sensor_setup_adds_only_conditions_with_configured_sources(

@@ -357,28 +357,28 @@
         "name": "Avisos meteorológicos activos"
       },
       "smp_alert_rain_accumulation": {
-        "name": "Acumulación de lluvia"
+        "name": "Aviso por acumulación de lluvia"
       },
       "smp_alert_rain_intensity": {
-        "name": "Intensidad de lluvia"
+        "name": "Aviso por intensidad de lluvia"
       },
       "smp_alert_wind": {
-        "name": "Viento"
+        "name": "Aviso por viento"
       },
       "smp_alert_heat": {
-        "name": "Calor"
+        "name": "Aviso por calor"
       },
       "smp_alert_cold": {
-        "name": "Frío"
+        "name": "Aviso por frío"
       },
       "smp_alert_sea_state": {
-        "name": "Estado del mar"
+        "name": "Aviso por estado del mar"
       },
       "smp_alert_snow": {
-        "name": "Nieve"
+        "name": "Aviso por nieve"
       },
       "smp_alert_night_heat": {
-        "name": "Calor nocturno"
+        "name": "Aviso por calor nocturno"
       },
       "update_state": {
         "name": "Última actualización correcta"
