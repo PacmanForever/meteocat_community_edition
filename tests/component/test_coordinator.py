@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..',
 
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from custom_components.meteocat_community_edition.coordinator import MeteocatCoordinator
 from custom_components.meteocat_community_edition.const import (
@@ -87,6 +88,30 @@ def mock_entry_local():
     }
     entry.options = {}
     return entry
+
+
+def test_coordinator_supports_legacy_data_update_coordinator(
+    mock_hass, mock_entry_xema, monkeypatch
+):
+    """Test initialization when Home Assistant lacks the config_entry argument."""
+    original_init = DataUpdateCoordinator.__init__
+
+    def legacy_init(self, hass, logger, *, name, update_interval=None):
+        original_init(
+            self,
+            hass,
+            logger,
+            config_entry=None,
+            name=name,
+            update_interval=update_interval,
+        )
+
+    monkeypatch.setattr(DataUpdateCoordinator, "__init__", legacy_init)
+
+    coordinator = MeteocatCoordinator(mock_hass, mock_entry_xema)
+
+    assert coordinator.config_entry is mock_entry_xema
+    assert coordinator.update_interval is None
 
 
 @pytest.mark.asyncio

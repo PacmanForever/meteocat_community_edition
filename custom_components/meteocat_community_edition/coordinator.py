@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import datetime, time, timedelta
+import inspect
 import logging
 from typing import TYPE_CHECKING, Any
 
@@ -173,13 +174,17 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         elif self.mode == MODE_LOCAL:
             name = f"{DOMAIN}_forecast_{entry.entry_id}"
 
-        super().__init__(
-            hass,
-            _LOGGER,
-            config_entry=entry,
-            name=name,
-            update_interval=None,  # ⚠️ CRITICAL: Must be None to prevent quota exhaustion
+        coordinator_kwargs: dict[str, Any] = {
+            "name": name,
+            "update_interval": None,  # ⚠️ CRITICAL: Must be None to prevent quota exhaustion
+        }
+        supports_config_entry = (
+            "config_entry" in inspect.signature(DataUpdateCoordinator.__init__).parameters
         )
+        if supports_config_entry:
+            coordinator_kwargs["config_entry"] = entry
+        super().__init__(hass, _LOGGER, **coordinator_kwargs)
+        self.config_entry = entry
         self.station_rule_manager = StationRuleManager(hass, entry)
 
     def _get_forecast_store(self) -> Store[dict[str, Any]]:
