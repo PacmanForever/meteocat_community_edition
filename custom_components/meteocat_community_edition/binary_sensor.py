@@ -17,7 +17,6 @@ from homeassistant.components.binary_sensor import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_state_change_event
@@ -113,37 +112,6 @@ async def async_setup_entry(
         entity_name = entry.data.get(CONF_MUNICIPALITY_NAME, f"Municipi {municipality_code}")
         entity_name_with_code = entity_name
 
-    registry = er.async_get(hass)
-    station_prefix = f"binary_sensor.{slugify(entity_name)}_"
-    for meteor_key in (None, *_SMP_METEORS):
-        unique_id = f"{entry.entry_id}_smp_alert_{meteor_key or 'any'}"
-        old_entity_id = registry.async_get_entity_id(
-            "binary_sensor", DOMAIN, unique_id
-        )
-        if old_entity_id is None or old_entity_id == _smp_alert_entity_id(
-            entity_name, meteor_key
-        ):
-            continue
-        legacy_suffix = old_entity_id.removeprefix(station_prefix)
-        if not legacy_suffix.isdecimal():
-            continue
-        new_entity_id = _smp_alert_entity_id(entity_name, meteor_key)
-        if registry.async_get(new_entity_id) is not None:
-            _LOGGER.warning(
-                "Could not rename SMP alert entity %s to %s because the target ID is already in use",
-                old_entity_id,
-                new_entity_id,
-            )
-            continue
-        registry.async_update_entity(old_entity_id, new_entity_id=new_entity_id)
-
-    if entity_id := registry.async_get_entity_id(
-        "binary_sensor",
-        DOMAIN,
-        f"{entry.entry_id}_smp_alert_violent_weather",
-    ):
-        registry.async_remove(entity_id)
-    
     entities: list[BinarySensorEntity] = [
         MeteocatUpdateStatusBinarySensor(
             coordinator,

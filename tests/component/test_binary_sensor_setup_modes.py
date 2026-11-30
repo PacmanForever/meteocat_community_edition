@@ -2,7 +2,6 @@
 import pytest
 from unittest.mock import MagicMock, patch
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from custom_components.meteocat_community_edition.binary_sensor import (
@@ -131,67 +130,6 @@ async def test_binary_sensor_setup_local(hass: HomeAssistant, mock_coordinator):
     assert entity._mode == MODE_LOCAL
     # Check that for local, name is just municipality name
     assert entity._attr_name == "Última actualització correcte"
-
-
-async def test_binary_sensor_setup_removes_retired_violent_weather_sensor(
-    hass: HomeAssistant, mock_coordinator
-):
-    """Test setup removes the retired dedicated violent-weather entity."""
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        data={CONF_MODE: MODE_LOCAL, CONF_MUNICIPALITY_NAME: "Barcelona"},
-    )
-    entry.add_to_hass(hass)
-    entry.runtime_data = mock_coordinator
-
-    registry = er.async_get(hass)
-    unique_id = f"{entry.entry_id}_smp_alert_violent_weather"
-    registry.async_get_or_create(
-        "binary_sensor", DOMAIN, unique_id, config_entry=entry
-    )
-
-    await async_setup_entry(hass, entry, MagicMock())
-
-    assert registry.async_get_entity_id("binary_sensor", DOMAIN, unique_id) is None
-
-
-async def test_binary_sensor_setup_migrates_legacy_smp_entity_ids(
-    hass: HomeAssistant, mock_coordinator
-):
-    """Test setup replaces legacy numbered entity IDs with semantic IDs."""
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        data={
-            CONF_MODE: MODE_EXTERNAL,
-            CONF_STATION_CODE: "X4",
-            CONF_STATION_NAME: "Test Station",
-        },
-    )
-    entry.add_to_hass(hass)
-    entry.runtime_data = mock_coordinator
-
-    registry = er.async_get(hass)
-    legacy_entities = {
-        "any": "test_station_2",
-        "wind": "test_station_3",
-    }
-    for meteor_key, suggested_object_id in legacy_entities.items():
-        registry.async_get_or_create(
-            "binary_sensor",
-            DOMAIN,
-            f"{entry.entry_id}_smp_alert_{meteor_key}",
-            suggested_object_id=suggested_object_id,
-            config_entry=entry,
-        )
-
-    await async_setup_entry(hass, entry, MagicMock())
-
-    assert registry.async_get_entity_id(
-        "binary_sensor", DOMAIN, f"{entry.entry_id}_smp_alert_any"
-    ) == "binary_sensor.test_station_avis_meteor"
-    assert registry.async_get_entity_id(
-        "binary_sensor", DOMAIN, f"{entry.entry_id}_smp_alert_wind"
-    ) == "binary_sensor.test_station_avis_vent"
 
 
 async def test_binary_sensor_setup_adds_only_conditions_with_configured_sources(

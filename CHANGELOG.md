@@ -5,6 +5,11 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.117] - 2026-12-01
+
+### Canviat
+- Eliminada l'actualització automàtica dels IDs d'entitat i la neteja del registre SMP; els IDs es poden regenerar des de Home Assistant.
+
 ## [1.2.116] - 2026-12-01
 
 ### Canviat
