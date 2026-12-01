@@ -196,6 +196,7 @@ async def test_manual_quotes_refresh_updates_only_quotes(
     assert updated_data["quotes_error"] is None
     assert updated_data["forecast"] == {"existing": "forecast"}
     assert updated_data["smp_alerts"] == previous_alerts
+    assert coordinator._quotes_query_attempted is True
 
 
 @pytest.mark.asyncio
@@ -221,3 +222,62 @@ async def test_manual_quotes_refresh_exposes_api_failure(
     assert updated_data["quotes"] == old_quotes
     assert updated_data["quotes_updated_at"] == old_timestamp
     assert updated_data["quotes_error"] == "Quota request failed"
+    assert coordinator._quotes_query_attempted is True
+
+
+@pytest.mark.asyncio
+async def test_initial_quotes_query_runs_if_no_query_was_attempted(
+    mock_hass, mock_api, mock_entry
+):
+    """Fetch quotes once when setup has no successful quote timestamp or attempt."""
+    coordinator = MeteocatCoordinator(mock_hass, mock_entry)
+    coordinator.api = mock_api
+    coordinator.data = {
+        "quotes": {"plans": [{"nom": "Predicció", "consultesRestants": 93}]}
+    }
+
+    with patch.object(coordinator, "async_set_updated_data") as set_updated_data:
+        await coordinator.async_ensure_quotes_initialized()
+
+    mock_api.get_quotes.assert_awaited_once_with()
+    updated_data = set_updated_data.call_args.args[0]
+    assert updated_data["quotes_updated_at"] is not None
+    assert coordinator._quotes_query_attempted is True
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("query_attempted", "updated_at"),
+    [(True, None), (False, "2026-12-01T10:00:00+00:00")],
+)
+async def test_initial_quotes_query_is_not_duplicated(
+    mock_hass, mock_api, mock_entry, query_attempted, updated_at
+):
+    """Do not repeat a quota query already attempted or recorded as successful."""
+    coordinator = MeteocatCoordinator(mock_hass, mock_entry)
+    coordinator.api = mock_api
+    coordinator._quotes_query_attempted = query_attempted
+    coordinator.data = {
+        "quotes": {"plans": [{"nom": "Predicció", "consultesRestants": 93}]},
+        "quotes_updated_at": updated_at,
+    }
+
+    await coordinator.async_ensure_quotes_initialized()
+
+    mock_api.get_quotes.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_failed_initial_quotes_query_is_not_retried(
+    mock_hass, mock_api, mock_entry
+):
+    """Do not retry a failed quote request at the end of startup."""
+    coordinator = MeteocatCoordinator(mock_hass, mock_entry)
+    coordinator.api = mock_api
+    mock_api.get_quotes.side_effect = MeteocatAPIError("Quota request failed")
+
+    with patch.object(coordinator, "async_set_updated_data"):
+        await coordinator.async_refresh_quotes()
+        await coordinator.async_ensure_quotes_initialized()
+
+    mock_api.get_quotes.assert_awaited_once_with()

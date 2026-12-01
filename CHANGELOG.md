@@ -5,6 +5,12 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.125] - 2026-12-01
+
+### Canviat
+- A l'arrencada, es consulta la quota una vegada si cap actualització l'ha consultada abans.
+- Es registra centralment cada intent de consulta per evitar peticions duplicades, també quan la petició falla.
+
 ## [1.2.124] - 2026-12-01
 
 ### Afegit

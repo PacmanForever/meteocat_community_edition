@@ -64,6 +64,7 @@ async def test_coordinator_handles_quota_exceeded_without_previous_data(hass, mo
     result = await coordinator._async_update_data()
     
     assert result.get("quotes") is None
+    assert coordinator._quotes_query_attempted is True
 
 @pytest.mark.asyncio
 async def test_coordinator_handles_generic_api_error_fetching_quotes(hass, mock_entry, mock_api):

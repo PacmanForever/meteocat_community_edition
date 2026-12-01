@@ -261,6 +261,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._is_retry_update = False
         self._is_first_refresh = True
         self._skip_initial_api_update = False
+        self._quotes_query_attempted = False
         
         # Station specific attributes
         self.station_data: dict[str, Any] = entry.data.get("_station_data", {})
@@ -618,7 +619,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             data["smp_alerts_error"] = None
 
         try:
-            data["quotes"] = await self.api.get_quotes()
+            data["quotes"] = await self._async_fetch_quotes()
             data["quotes_updated_at"] = dt_util.utcnow().isoformat()
             data["quotes_error"] = None
         except Exception as err:
@@ -634,7 +635,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def async_refresh_quotes(self) -> None:
         """Fetch API quotas and publish them without refreshing other data."""
         try:
-            quotes = await self.api.get_quotes()
+            quotes = await self._async_fetch_quotes()
         except MeteocatAuthError as err:
             _LOGGER.error("Authentication failed while fetching quotes: %s", err)
             data = self.data.copy() if isinstance(self.data, dict) else {}
@@ -655,6 +656,21 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             data["quotes_error"] = None
 
         self.async_set_updated_data(data)
+
+    async def _async_fetch_quotes(self) -> dict[str, Any]:
+        """Record a quota request attempt before calling the API."""
+        self._quotes_query_attempted = True
+        return await self.api.get_quotes()
+
+    async def async_ensure_quotes_initialized(self) -> None:
+        """Fetch quotes once if initial setup has not queried them yet."""
+        if self._quotes_query_attempted:
+            return
+
+        if isinstance(self.data, dict) and self.data.get("quotes_updated_at"):
+            return
+
+        await self.async_refresh_quotes()
 
     def _get_next_scheduled_time(self, now: datetime) -> datetime | None:
         """Calculate the next scheduled time based on config."""
@@ -978,7 +994,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
             if should_fetch_quotes:
                 try:
-                    data["quotes"] = await self.api.get_quotes()
+                    data["quotes"] = await self._async_fetch_quotes()
                     data["quotes_updated_at"] = dt_util.utcnow().isoformat()
                     data["quotes_error"] = None
                 except MeteocatAPIError as err:

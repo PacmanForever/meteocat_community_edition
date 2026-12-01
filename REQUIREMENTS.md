@@ -267,6 +267,11 @@ This document outlines the specific requirements for the Meteocat Community Edit
 - **Forecasts and Quotas**: Scheduled update (default 06:00 and 14:00)
 - **NO continuous automatic polling**: update_interval=None, own scheduling management
 
+#### Initial Quota Refresh
+- After the first coordinator refresh, ensure a quota query has either been attempted or has a successful `quotes_updated_at` timestamp.
+- If neither a forecast/measurement refresh nor an alerts refresh queried quotes, and no successful quote timestamp exists, perform one quota-only request before setting up entities.
+- Do not issue a duplicate request when the initial refresh has already attempted one, including when that request failed.
+
 #### Estimated Quota Consumption
 - **MODE_EXTERNAL**:
   - 24 calls/day for measurements (1 per hour)
