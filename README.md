@@ -464,6 +464,8 @@ Les dades s'actualitzen de la següent manera:
 - **A les hores de predicció**: 3 crides (forecast + hourly + quotes)
 - **Mitjana diària**: ~6 crides (2 programades × 3)
 
+En iniciar Home Assistant, la integració consulta les quotes si encara no n'ha obtingut cap resposta durant l'arrencada. Això manté actualitzats els sensors de peticions disponibles i permet veure el saldo abans de fer noves consultes. Aquesta consulta de quotes no força cap actualització de predicció.
+
 El sensor «Dies disponibles predicció/avisos» estima el consum del pla `Predicció` i mostra l'atribut `avisos_smp_activats`. Quan els avisos SMP estan activats, el càlcul inclou una consulta diària addicional.
 
 #### Càlcul mensual (30 dies)
