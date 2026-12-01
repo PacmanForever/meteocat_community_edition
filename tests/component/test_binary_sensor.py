@@ -1,6 +1,7 @@
 """Tests for Meteocat binary sensor entities."""
 import sys
 import os
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 from datetime import datetime
 
@@ -123,7 +124,7 @@ def test_update_status_name_uses_home_assistant_translation(
         mock_coordinator_success, mock_entry_locality, "Barcelona", "Barcelona",
         MODE_LOCAL,
     )
-    platform_data = MagicMock(
+    platform_data = SimpleNamespace(
         platform_name=DOMAIN, domain="binary_sensor",
         platform_translations={
             f"component.{DOMAIN}.entity.binary_sensor.update_state.name":
@@ -131,8 +132,8 @@ def test_update_status_name_uses_home_assistant_translation(
         },
         component_translations={},
     )
+    sensor.platform = SimpleNamespace(platform_data=platform_data)
     sensor.platform_data = platform_data
-    sensor.platform = MagicMock(platform_data=platform_data)
 
     assert sensor.name == "Última actualització"
 
