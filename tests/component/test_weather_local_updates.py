@@ -2,8 +2,12 @@
 import pytest
 from unittest.mock import MagicMock, patch, ANY
 from homeassistant.core import HomeAssistant
-from custom_components.meteocat_community_edition.weather import MeteocatLocalWeather
+from custom_components.meteocat_community_edition.weather import (
+    MeteocatLocalWeather,
+    MeteocatWeather,
+)
 from custom_components.meteocat_community_edition.const import (
+    CONF_STATION_NAME,
     CONF_SENSOR_TEMPERATURE,
     CONF_MUNICIPALITY_NAME,
 )
@@ -58,3 +62,37 @@ async def test_local_weather_subscribes_to_sensors(hass: HomeAssistant, mock_coo
             args, _ = mock_track.call_args
             assert args[0] == hass
             assert "sensor.test_temp" in args[1]
+
+
+async def test_external_weather_sun_listener_accepts_callback_without_event(
+    hass: HomeAssistant,
+):
+    """Sun tracking callbacks are invoked without event arguments."""
+    coordinator = MagicMock()
+    entry = MagicMock()
+    entry.entry_id = "test_entry"
+    entry.data = {
+        CONF_STATION_NAME: "Test Station",
+    }
+    entry.options = {}
+    weather = MeteocatWeather(coordinator, entry)
+    weather.hass = hass
+    weather.async_on_remove = MagicMock()
+    weather.async_write_ha_state = MagicMock()
+
+    with (
+        patch(
+            "custom_components.meteocat_community_edition.weather.SingleCoordinatorWeatherEntity.async_added_to_hass"
+        ),
+        patch(
+            "custom_components.meteocat_community_edition.weather.async_track_sunrise"
+        ) as track_sunrise,
+        patch(
+            "custom_components.meteocat_community_edition.weather.async_track_sunset"
+        ),
+    ):
+        await weather.async_added_to_hass()
+
+    listener = track_sunrise.call_args.args[1]
+    listener()
+    weather.async_write_ha_state.assert_called_once_with()

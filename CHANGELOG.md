@@ -5,6 +5,16 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.120] - 2026-12-01
+
+### Afegit
+- Botó per actualitzar manualment els avisos SMP, disponible en mode local i extern quan els avisos estan activats.
+- Estats «Sí/No» per als sensors binaris de glaçada, pluja, vent i xafogor.
+
+### Arreglat
+- El callback d'alba i capvespre ja no genera un error per un argument inexistent.
+- Les actualitzacions d'avisos no sobreescriuen dades de previsió actualitzades mentre la consulta és en curs.
+
 ## [1.2.119] - 2026-12-01
 
 ### Afegit

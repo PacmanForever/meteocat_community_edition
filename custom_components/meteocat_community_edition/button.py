@@ -50,6 +50,13 @@ async def async_setup_entry(
         buttons.append(
             MeteocatRefreshForecastButton(coordinator, entry, entity_name, device_name, mode)
         )
+
+    if coordinator.enable_smp_alerts is True:
+        buttons.append(
+            MeteocatRefreshAlertsButton(
+                coordinator, entry, entity_name, device_name, mode
+            )
+        )
     
     async_add_entities(buttons)
 
@@ -172,3 +179,51 @@ class MeteocatRefreshForecastButton(CoordinatorEntity[MeteocatCoordinator], Butt
             await self.coordinator.async_refresh_forecast()
         else:
             await self.coordinator.async_request_refresh()
+
+
+class MeteocatRefreshAlertsButton(
+    CoordinatorEntity[MeteocatCoordinator], ButtonEntity
+):
+    """Button to manually refresh Meteocat SMP alerts."""
+
+    _attr_attribution = ATTRIBUTION
+
+    def __init__(
+        self,
+        coordinator: MeteocatCoordinator,
+        entry: ConfigEntry,
+        entity_name: str,
+        device_name: str,
+        mode: str,
+    ) -> None:
+        """Initialize the button."""
+        super().__init__(coordinator)
+        self._attr_translation_key = "refresh_alerts"
+        self._attr_unique_id = f"{entry.entry_id}_refresh_alerts"
+        self._attr_has_entity_name = True
+        self._attr_icon = "mdi:alert-refresh"
+
+        base_name = entity_name.lower().replace(" ", "_")
+        if mode == MODE_EXTERNAL:
+            station_code = entry.data.get("station_code", "").lower()
+            code_lower = station_code.replace(" ", "_")
+            self.entity_id = f"button.{base_name}_{code_lower}_refresh_alerts"
+        else:
+            self.entity_id = f"button.{base_name}_refresh_alerts"
+
+        self._attr_device_info = {
+            "identifiers": {(DOMAIN, entry.entry_id)},
+            "name": device_name,
+            "manufacturer": MANUFACTURER,
+            "sw_version": None,
+            "model": "Estació Externa" if mode == MODE_EXTERNAL else "Estació Local",
+        }
+
+    @property
+    def available(self) -> bool:
+        """Keep the button available so failed alerts can be retried."""
+        return True
+
+    async def async_press(self) -> None:
+        """Fetch SMP alerts without refreshing forecasts or measurements."""
+        await self.coordinator.async_refresh_alerts()

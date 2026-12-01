@@ -10,7 +10,8 @@ from unittest.mock import MagicMock, AsyncMock
 
 from custom_components.meteocat_community_edition.button import (
     MeteocatRefreshMeasurementsButton,
-    MeteocatRefreshForecastButton
+    MeteocatRefreshForecastButton,
+    MeteocatRefreshAlertsButton,
 )
 from custom_components.meteocat_community_edition.const import DOMAIN, MODE_EXTERNAL, MODE_LOCAL
 
@@ -22,6 +23,7 @@ def mock_coordinator():
     coordinator.async_request_refresh = AsyncMock()
     coordinator.async_refresh_measurements = AsyncMock()
     coordinator.async_refresh_forecast = AsyncMock()
+    coordinator.async_refresh_alerts = AsyncMock()
     return coordinator
 
 
@@ -72,6 +74,15 @@ def test_button_entity_id_xema_mode(mock_coordinator, mock_entry_xema):
     )
     
     assert button_forecast.entity_id == "button.granollers_ym_refresh_forecast"
+
+    button_alerts = MeteocatRefreshAlertsButton(
+        mock_coordinator,
+        mock_entry_xema,
+        "Granollers",
+        "Granollers YM",
+        MODE_EXTERNAL,
+    )
+    assert button_alerts.entity_id == "button.granollers_ym_refresh_alerts"
 
 
 def test_measurements_button_fallback_entity_id_local_mode(mock_coordinator, mock_entry_local):
@@ -131,6 +142,15 @@ def test_button_entity_id_local_mode(mock_coordinator, mock_entry_local):
     )
     
     assert button.entity_id == "button.granollers_refresh_forecast"
+
+    alerts_button = MeteocatRefreshAlertsButton(
+        mock_coordinator,
+        mock_entry_local,
+        "Granollers",
+        "Granollers",
+        MODE_LOCAL,
+    )
+    assert alerts_button.entity_id == "button.granollers_refresh_alerts"
 
 
 def test_button_device_info_xema(mock_coordinator, mock_entry_xema):
@@ -261,6 +281,26 @@ async def test_forecast_button_press_falls_back_to_request_refresh(mock_entry_xe
     await button.async_press()
 
     coordinator.async_request_refresh.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_alerts_button_press_refreshes_only_alerts(
+    mock_coordinator, mock_entry_xema
+):
+    """Alert button requests the dedicated SMP refresh."""
+    button = MeteocatRefreshAlertsButton(
+        mock_coordinator,
+        mock_entry_xema,
+        "Granollers",
+        "Granollers YM",
+        MODE_EXTERNAL,
+    )
+
+    await button.async_press()
+
+    mock_coordinator.async_refresh_alerts.assert_awaited_once_with()
+    mock_coordinator.async_refresh_forecast.assert_not_awaited()
+    mock_coordinator.async_refresh_measurements.assert_not_awaited()
 
 
 @pytest.mark.asyncio

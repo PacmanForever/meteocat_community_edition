@@ -343,16 +343,32 @@
         }
       },
       "freezing": {
-        "name": "It is freezing"
+        "name": "It is freezing",
+        "state": {
+          "on": "Yes",
+          "off": "No"
+        }
       },
       "raining": {
-        "name": "It is raining"
+        "name": "It is raining",
+        "state": {
+          "on": "Yes",
+          "off": "No"
+        }
       },
       "windy": {
-        "name": "It is windy"
+        "name": "It is windy",
+        "state": {
+          "on": "Yes",
+          "off": "No"
+        }
       },
       "muggy": {
-        "name": "It is muggy"
+        "name": "It is muggy",
+        "state": {
+          "on": "Yes",
+          "off": "No"
+        }
       },
       "smp_alert": {
         "name": "Active alerts"
@@ -401,6 +417,9 @@
       },
       "refresh_forecast": {
         "name": "Refresh Forecast"
+      },
+      "refresh_alerts": {
+        "name": "Refresh Alerts"
       }
     }
   }

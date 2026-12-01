@@ -340,16 +340,32 @@
         }
       },
       "freezing": {
-        "name": "Està glaçant"
+        "name": "Està glaçant",
+        "state": {
+          "on": "Sí",
+          "off": "No"
+        }
       },
       "raining": {
-        "name": "Està plovent"
+        "name": "Està plovent",
+        "state": {
+          "on": "Sí",
+          "off": "No"
+        }
       },
       "windy": {
-        "name": "Fa vent"
+        "name": "Fa vent",
+        "state": {
+          "on": "Sí",
+          "off": "No"
+        }
       },
       "muggy": {
-        "name": "Fa xafogor"
+        "name": "Fa xafogor",
+        "state": {
+          "on": "Sí",
+          "off": "No"
+        }
       },
       "smp_alert": {
         "name": "Avisos actius"
@@ -398,6 +414,9 @@
       },
       "refresh_forecast": {
         "name": "Actualitzar Predicció"
+      },
+      "refresh_alerts": {
+        "name": "Actualitzar avisos"
       }
     }
   }

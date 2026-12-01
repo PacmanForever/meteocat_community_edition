@@ -236,6 +236,10 @@ def test_binary_sensor_names_are_affirmative_phrases_in_all_languages():
         binary_sensors = load_translation(language)["entity"]["binary_sensor"]
         for key, name in names.items():
             assert binary_sensors[key]["name"] == name
+            assert binary_sensors[key]["state"] == {
+                "on": "Sí" if language in ("ca", "es") else "Yes",
+                "off": "No",
+            }
 
 
 def test_quota_summary_translations_exist_in_all_languages():

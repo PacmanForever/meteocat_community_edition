@@ -156,7 +156,7 @@ class MeteocatWeather(SingleCoordinatorWeatherEntity[MeteocatCoordinator]):
         # Track sun events to force update when sun sets/rises
         # This ensures the condition icon changes from sunny to clear-night instantly
         @callback
-        def async_sun_event_listener(event):
+        def async_sun_event_listener():
             """Handle sun events."""
             self.async_write_ha_state()
 

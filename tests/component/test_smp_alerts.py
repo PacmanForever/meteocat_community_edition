@@ -1,4 +1,5 @@
 """Tests for daily SMP alert updates."""
+import asyncio
 from datetime import datetime, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -130,6 +131,37 @@ async def test_alert_refresh_failure_does_not_report_no_warnings(coordinator):
     updated_data = set_updated_data.call_args.args[0]
     assert "smp_alerts" not in updated_data
     assert updated_data["smp_alerts_error"] == "SMP request failed"
+
+
+@pytest.mark.asyncio
+async def test_alert_refresh_preserves_data_updated_during_request(coordinator):
+    """Alert refresh merges into the latest coordinator data after its API call."""
+    request_started = asyncio.Event()
+    release_request = asyncio.Event()
+
+    async def get_smp_open_episodes():
+        request_started.set()
+        await release_request.wait()
+        return []
+
+    coordinator.api.get_smp_open_episodes = AsyncMock(
+        side_effect=get_smp_open_episodes
+    )
+    coordinator.data = {"forecast": {"revision": "before-alert-request"}}
+    coordinator.async_set_updated_data = lambda data: setattr(
+        coordinator, "data", data
+    )
+
+    refresh = asyncio.create_task(coordinator.async_refresh_alerts())
+    await request_started.wait()
+    coordinator.data = {"forecast": {"revision": "updated-during-request"}}
+    release_request.set()
+    await refresh
+
+    assert coordinator.data["forecast"] == {
+        "revision": "updated-during-request"
+    }
+    assert coordinator.data["smp_alerts"] == []
 
 
 def test_alert_scheduler_targets_next_local_seven_am(coordinator):

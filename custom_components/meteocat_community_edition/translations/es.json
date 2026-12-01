@@ -342,16 +342,32 @@
         }
       },
       "freezing": {
-        "name": "Está helando"
+        "name": "Está helando",
+        "state": {
+          "on": "Sí",
+          "off": "No"
+        }
       },
       "raining": {
-        "name": "Está lloviendo"
+        "name": "Está lloviendo",
+        "state": {
+          "on": "Sí",
+          "off": "No"
+        }
       },
       "windy": {
-        "name": "Hace viento"
+        "name": "Hace viento",
+        "state": {
+          "on": "Sí",
+          "off": "No"
+        }
       },
       "muggy": {
-        "name": "Hace bochorno"
+        "name": "Hace bochorno",
+        "state": {
+          "on": "Sí",
+          "off": "No"
+        }
       },
       "smp_alert": {
         "name": "Avisos activos"
@@ -400,6 +416,9 @@
       },
       "refresh_forecast": {
         "name": "Actualizar Predicción"
+      },
+      "refresh_alerts": {
+        "name": "Actualizar avisos"
       }
     }
   }

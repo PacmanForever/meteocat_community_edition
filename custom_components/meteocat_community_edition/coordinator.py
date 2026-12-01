@@ -519,10 +519,8 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if not self.enable_smp_alerts:
             return
 
-        data = self.data.copy() if isinstance(self.data, dict) else {}
-        data["smp_alerts_error"] = None
-
         if not self.comarca_code:
+            data = self.data.copy() if isinstance(self.data, dict) else {}
             data["smp_alerts_error"] = "No comarca is configured"
             self.async_set_updated_data(data)
             return
@@ -531,15 +529,18 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             episodes = await self.api.get_smp_open_episodes()
         except MeteocatAuthError as err:
             _LOGGER.error("Authentication failed while fetching SMP alerts: %s", err)
+            data = self.data.copy() if isinstance(self.data, dict) else {}
             data["smp_alerts_error"] = str(err)
             self.async_set_updated_data(data)
             return
         except (MeteocatAPIError, ClientError, ServerTimeoutError, asyncio.TimeoutError) as err:
             _LOGGER.warning("Error fetching SMP alerts: %s", err)
+            data = self.data.copy() if isinstance(self.data, dict) else {}
             data["smp_alerts_error"] = str(err)
             self.async_set_updated_data(data)
             return
 
+        data = self.data.copy() if isinstance(self.data, dict) else {}
         updated_at = dt_util.utcnow()
         data["smp_alerts"] = filter_smp_warnings(
             episodes,
