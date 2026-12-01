@@ -76,7 +76,7 @@ def test_days_remaining_sensor_init(mock_coordinator, mock_entry):
         "YM"
     )
     
-    assert sensor.name == "Dies disponibles predicció"
+    assert sensor.name == "Dies disponibles predicció/avisos"
     assert sensor.unique_id == "test_entry_id_quota_dies_estimats_prediccio"
     assert sensor.entity_id == (
         "sensor.granollers_ym_estimated_days_remaining_forecast"
@@ -137,6 +137,7 @@ def test_days_remaining_prediction_includes_smp_request(
     # One daily forecast twice a day, plus one SMP request.
     assert sensor._get_daily_consumption() == 3
     assert sensor.native_value == 30.0
+    assert sensor.extra_state_attributes["avisos_smp_activats"] is True
 
 
 def test_days_remaining_calculation_prediccio_3_updates(mock_coordinator, mock_entry):

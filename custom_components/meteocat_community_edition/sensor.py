@@ -2107,7 +2107,10 @@ class MeteocatEstimatedDaysRemainingSensor(MeteocatQuotaSensor):
         
         display_name, plan_id = self._normalize_plan_name(self._plan_name)
         self._attr_unique_id = f"{entry.entry_id}_quota_dies_estimats_{plan_id}"
-        self._attr_name = f"Dies disponibles {display_name}"
+        if "predicci" in self._plan_name.lower():
+            self._attr_name = "Dies disponibles predicció/avisos"
+        else:
+            self._attr_name = f"Dies disponibles {display_name}"
         
         if mode == MODE_EXTERNAL and station_code:
             base_name = entity_name.replace(f" {station_code}", "").lower().replace(" ", "_")
@@ -2181,6 +2184,8 @@ class MeteocatEstimatedDaysRemainingSensor(MeteocatQuotaSensor):
         """Return additional state attributes."""
         attrs = super().extra_state_attributes
         attrs["consum_diari_estimat"] = self._get_daily_consumption()
+        if "predicci" in self._plan_name.lower():
+            attrs["avisos_smp_activats"] = self.coordinator.enable_smp_alerts
         return attrs
 
     @property

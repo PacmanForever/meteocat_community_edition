@@ -21,6 +21,7 @@ from custom_components.meteocat_community_edition.coordinator import (
     MeteocatCoordinator,
 )
 from custom_components.meteocat_community_edition.const import (
+    CONF_ENABLE_SMP_ALERTS,
     MODE_EXTERNAL,
     MODE_LOCAL,
 )
@@ -90,6 +91,18 @@ def mock_entry():
     }
     entry.options = {}
     return entry
+
+
+@pytest.mark.parametrize("config_location", ["data", "options"])
+def test_coordinator_reads_smp_alert_setting(mock_hass, mock_entry, config_location):
+    """Load the SMP alerts setting from its stored config location."""
+    config = mock_entry.data if config_location == "data" else mock_entry.options
+    config[CONF_ENABLE_SMP_ALERTS] = True
+
+    coordinator = MeteocatCoordinator(mock_hass, mock_entry)
+
+    assert coordinator.enable_smp_alerts is True
+
 
 @pytest.mark.asyncio
 async def test_quotes_updated_when_fetching_measurements(mock_hass, mock_api, mock_entry):
