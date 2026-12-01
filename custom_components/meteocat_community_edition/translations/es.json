@@ -38,7 +38,7 @@
         }
       },
       "update_times": {
-        "title": "Configuración de la predicción Meteocat",
+        "title": "Actualizaciones automáticas de predicciones",
         "description": "Indica a qué horas quieres que se actualice.\n\nATENCIÓN: Cuantas más horas de actualización y más tipos de predicción actives, más cuota se consumirá. Si el consumo es demasiado alto, es posible que la cuota mensual no llegue a final de mes. Los avisos SMP realizan una consulta adicional diaria a las 07:00 si se activan.",
         "data": {
           "update_time_1": "Primera hora de actualización (Formato 24h: HH:MM)",
@@ -141,7 +141,7 @@
     },
     "step": {
       "init": {
-        "title": "Configuración de la estación externa",
+        "title": "Actualizaciones automáticas de predicciones",
         "description": "Indica a qué horas quieres que se actualice.\n\nATENCIÓN: Cuantas más horas de actualización y más tipos de predicción actives, más cuota se consumirá. Si el consumo es demasiado alto, es posible que la cuota mensual no llegue a final de mes. Los avisos SMP realizan una consulta adicional diaria a las 07:00 si se activan.",
         "data": {
           "update_time_1": "Primera hora de actualización (Formato 24h: HH:MM)",

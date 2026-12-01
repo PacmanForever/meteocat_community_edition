@@ -38,7 +38,7 @@
         }
       },
       "update_times": {
-        "title": "Configure Meteocat Forecast",
+        "title": "Automatic Forecast Updates",
         "description": "Indicate at what times you want it to update:\n\nATTENTION: The more update times and forecast types you enable, the more quota will be consumed. If consumption is too high, your monthly quota may run out before the end of the month. SMP alerts make one additional request daily at 07:00 when enabled.",
         "data": {
           "update_time_1": "First update time (24h format: HH:MM)",
@@ -141,7 +141,7 @@
     },
     "step": {
       "init": {
-        "title": "Configure Meteocat Forecast",
+        "title": "Automatic Forecast Updates",
         "description": "Indicate at what times you want it to update:\n\nATTENTION: The more update times and forecast types you enable, the more quota will be consumed. If consumption is too high, your monthly quota may run out before the end of the month. SMP alerts make one additional request daily at 07:00 when enabled.",
         "data": {
           "update_time_1": "First update time (24h format: HH:MM)",

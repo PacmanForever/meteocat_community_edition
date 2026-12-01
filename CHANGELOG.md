@@ -5,6 +5,11 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.129] - 2026-12-01
+
+### Canviat
+- S'actualitza el títol de la configuració d'actualitzacions automàtiques de prediccions en català, castellà i anglès.
+
 ## [1.2.128] - 2026-12-01
 
 ### Canviat
