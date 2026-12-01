@@ -5,6 +5,16 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.124] - 2026-12-01
+
+### Afegit
+- Sensor visible de l'última consulta de quotes i atributs per consultar-ne l'hora o l'error.
+- Restauració de l'estat dels avisos SMP després de reiniciar Home Assistant.
+
+### Canviat
+- L'entity ID de l'estat d'actualització acaba en `_update`; els IDs anteriors es migren automàticament.
+- Les icones dels avisos SMP reflecteixen si hi ha un avís actiu.
+
 ## [1.2.123] - 2026-12-01
 
 ### Afegit

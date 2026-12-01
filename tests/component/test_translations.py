@@ -262,6 +262,28 @@ def test_last_alerts_update_sensor_translations():
     )
 
 
+def test_last_quotes_update_sensor_translations():
+    """The quota update timestamp has a localized sensor name."""
+    expected_names = {
+        "ca": "Última actualització de quotes",
+        "en": "Last quotes update",
+        "es": "Última actualización de cuotas",
+    }
+
+    for language, expected_name in expected_names.items():
+        assert (
+            load_translation(language)["entity"]["sensor"]["last_quotes_update"][
+                "name"
+            ]
+            == expected_name
+        )
+
+    assert (
+        load_strings()["entity"]["sensor"]["last_quotes_update"]["name"]
+        == expected_names["en"]
+    )
+
+
 def test_station_rule_translations_cover_every_options_field():
     """Ensure every supported language translates the complete rules flow."""
     strings = load_strings()["options"]

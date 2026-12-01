@@ -37,6 +37,7 @@ from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers import entity_registry as er
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback, State, Event
+from homeassistant.util import dt as dt_util
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.helpers.event import async_track_state_change_event
@@ -307,6 +308,14 @@ async def async_setup_entry(
             mode,
             station_code if mode == MODE_EXTERNAL else None,
         ),
+        MeteocatLastQuotesUpdateSensor(
+            coordinator,
+            entry,
+            entity_name,
+            entity_name_with_code,
+            mode,
+            station_code if mode == MODE_EXTERNAL else None,
+        ),
         MeteocatUpdateTimeSensor(coordinator, entry, entity_name, entity_name_with_code, mode, 1, station_code if mode == MODE_EXTERNAL else None),
         MeteocatUpdateTimeSensor(coordinator, entry, entity_name, entity_name_with_code, mode, 2, station_code if mode == MODE_EXTERNAL else None),
     ])
@@ -497,6 +506,12 @@ class MeteocatQuotaSensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):
                     "consultes_restants": plan.get("consultesRestants", 0),
                     "periode": plan.get("periode", ""),
                     "plan": self._plan_name,
+                    "ultima_actualitzacio_quotes": self.coordinator.data.get(
+                        "quotes_updated_at"
+                    ),
+                    "error_consulta_quotes": self.coordinator.data.get(
+                        "quotes_error"
+                    ),
                 }
         
         return {}
@@ -1119,6 +1134,69 @@ class MeteocatLastAlertsUpdateSensor(CoordinatorEntity[MeteocatCoordinator], Sen
     def icon(self) -> str:
         """Return the icon."""
         return "mdi:alert-circle"
+
+
+class MeteocatLastQuotesUpdateSensor(
+    CoordinatorEntity[MeteocatCoordinator], SensorEntity
+):
+    """Sensor showing the last successful API quota query timestamp."""
+
+    _attr_attribution = ATTRIBUTION
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(
+        self,
+        coordinator: MeteocatCoordinator,
+        entry: ConfigEntry,
+        entity_name: str,
+        device_name: str,
+        mode: str,
+        station_code: str | None = None,
+    ) -> None:
+        """Initialize the last quotes update sensor."""
+        super().__init__(coordinator)
+
+        self._attr_unique_id = f"{entry.entry_id}_last_quotes_update"
+        self._attr_has_entity_name = True
+        self._attr_translation_key = "last_quotes_update"
+
+        if mode == MODE_EXTERNAL and station_code:
+            base_name = entity_name.replace(
+                f" {station_code}", ""
+            ).lower().replace(" ", "_")
+            self.entity_id = (
+                f"sensor.{base_name}_{station_code.lower()}_last_quotes_update"
+            )
+        else:
+            base_name = entity_name.lower().replace(" ", "_")
+            self.entity_id = f"sensor.{base_name}_last_quotes_update"
+
+        self._attr_device_info = {
+            "identifiers": {(DOMAIN, entry.entry_id)},
+            "name": device_name,
+            "manufacturer": MANUFACTURER,
+            "sw_version": None,
+            "model": "Estació XEMA" if mode == MODE_EXTERNAL else "Predicció Municipi",
+        }
+        self._attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    @property
+    def native_value(self) -> datetime | None:
+        """Return the last successful quota query timestamp."""
+        updated_at = self.coordinator.data.get("quotes_updated_at")
+        if not isinstance(updated_at, str):
+            return None
+        return dt_util.parse_datetime(updated_at)
+
+    @property
+    def available(self) -> bool:
+        """Return True if entity is available."""
+        return True
+
+    @property
+    def icon(self) -> str:
+        """Return the icon."""
+        return "mdi:clock-check"
 
 
 class MeteocatNextUpdateSensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):

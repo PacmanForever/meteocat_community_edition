@@ -9,7 +9,11 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..',
 import pytest
 from homeassistant.util import dt as dt_util
 
-from custom_components.meteocat_community_edition.coordinator import MeteocatCoordinator, MeteocatAuthError
+from custom_components.meteocat_community_edition.coordinator import (
+    MeteocatAPIError,
+    MeteocatAuthError,
+    MeteocatCoordinator,
+)
 from custom_components.meteocat_community_edition.const import (
     MODE_EXTERNAL,
     MODE_LOCAL,
@@ -188,5 +192,32 @@ async def test_manual_quotes_refresh_updates_only_quotes(
     mock_api.get_station_measurements.assert_not_awaited()
     updated_data = set_updated_data.call_args.args[0]
     assert updated_data["quotes"] == new_quotes
+    assert updated_data["quotes_updated_at"] is not None
+    assert updated_data["quotes_error"] is None
     assert updated_data["forecast"] == {"existing": "forecast"}
     assert updated_data["smp_alerts"] == previous_alerts
+
+
+@pytest.mark.asyncio
+async def test_manual_quotes_refresh_exposes_api_failure(
+    mock_hass, mock_api, mock_entry
+):
+    """Keep the last quota values and expose the refresh error."""
+    coordinator = MeteocatCoordinator(mock_hass, mock_entry)
+    coordinator.api = mock_api
+    old_quotes = {"plans": [{"nom": "Predicció", "consultesRestants": 93}]}
+    old_timestamp = "2026-12-01T10:00:00+00:00"
+    coordinator.data = {
+        "quotes": old_quotes,
+        "quotes_updated_at": old_timestamp,
+    }
+    mock_api.get_quotes.side_effect = MeteocatAPIError("Quota request failed")
+
+    with patch.object(coordinator, "async_set_updated_data") as set_updated_data:
+        await coordinator.async_refresh_quotes()
+
+    mock_api.get_quotes.assert_awaited_once_with()
+    updated_data = set_updated_data.call_args.args[0]
+    assert updated_data["quotes"] == old_quotes
+    assert updated_data["quotes_updated_at"] == old_timestamp
+    assert updated_data["quotes_error"] == "Quota request failed"

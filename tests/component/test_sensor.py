@@ -184,6 +184,42 @@ def test_quota_sensor_device_info(mock_coordinator, mock_entry):
     assert (DOMAIN, "test_entry_id") in device_info["identifiers"]
 
 
+def test_quota_sensor_exposes_quote_refresh_status(mock_coordinator, mock_entry):
+    """Expose the last successful quote query and any current query error."""
+    updated_at = "2026-12-01T11:00:00+00:00"
+    mock_coordinator.data.update(
+        {
+            "quotes": {
+                "plans": [
+                    {
+                        "nom": "Prediccio_100",
+                        "consultesRestants": 93,
+                        "maxConsultes": 100,
+                        "consultesRealitzades": 7,
+                        "periode": "monthly",
+                    }
+                ]
+            },
+            "quotes_updated_at": updated_at,
+            "quotes_error": None,
+        }
+    )
+    sensor = MeteocatQuotaSensor(
+        mock_coordinator,
+        mock_entry,
+        {"nom": "Prediccio_100"},
+        "Granollers",
+        "Granollers YM",
+        MODE_EXTERNAL,
+        "YM",
+    )
+
+    attributes = sensor.extra_state_attributes
+
+    assert attributes["ultima_actualitzacio_quotes"] == updated_at
+    assert attributes["error_consulta_quotes"] is None
+
+
 @pytest.mark.parametrize(
     ("remaining_values", "expected_state"),
     [

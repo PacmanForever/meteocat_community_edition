@@ -7,6 +7,7 @@ from homeassistant.util import dt as dt_util
 from custom_components.meteocat_community_edition.coordinator import MeteocatLegacyCoordinator
 from custom_components.meteocat_community_edition.sensor import (
     MeteocatLastAlertsUpdateSensor,
+    MeteocatLastQuotesUpdateSensor,
     MeteocatNextForecastUpdateSensor,
     MeteocatLastForecastUpdateSensor,
 )
@@ -203,6 +204,52 @@ class TestMeteocatLastAlertsUpdateSensor:
 
         assert sensor.native_value == expected_time
         assert sensor.icon == "mdi:alert-circle"
+
+
+class TestMeteocatLastQuotesUpdateSensor:
+    """Tests for the API quota update timestamp sensor."""
+
+    def test_sensor_initialization(self, mock_coordinator, mock_entry):
+        sensor = MeteocatLastQuotesUpdateSensor(
+            mock_coordinator,
+            mock_entry,
+            "Test Station",
+            "Test Station YM",
+            MODE_EXTERNAL,
+            "YM",
+        )
+
+        assert sensor._attr_unique_id == "test_entry_id_last_quotes_update"
+        assert sensor._attr_translation_key == "last_quotes_update"
+        assert sensor.entity_id == "sensor.test_station_ym_last_quotes_update"
+
+    def test_sensor_returns_last_quotes_query(self, mock_coordinator, mock_entry):
+        expected_time = dt_util.now() - timedelta(minutes=5)
+        mock_coordinator.data["quotes_updated_at"] = expected_time.isoformat()
+        sensor = MeteocatLastQuotesUpdateSensor(
+            mock_coordinator,
+            mock_entry,
+            "Test Station",
+            "Test Station YM",
+            MODE_EXTERNAL,
+            "YM",
+        )
+
+        assert sensor.native_value == expected_time
+
+    def test_sensor_returns_none_when_no_quotes_query(
+        self, mock_coordinator, mock_entry
+    ):
+        sensor = MeteocatLastQuotesUpdateSensor(
+            mock_coordinator,
+            mock_entry,
+            "Test Station",
+            "Test Station YM",
+            MODE_EXTERNAL,
+            "YM",
+        )
+
+        assert sensor.native_value is None
 
 
 class TestCoordinatorForecastTracking:

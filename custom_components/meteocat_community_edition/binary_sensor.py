@@ -17,6 +17,7 @@ from homeassistant.components.binary_sensor import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_state_change_event
@@ -126,15 +127,34 @@ async def async_setup_entry(
         )
         entity_name_with_code = entity_name
 
+    update_status_sensor = MeteocatUpdateStatusBinarySensor(
+        coordinator,
+        entry,
+        entity_name,
+        entity_name_with_code,
+        mode,
+        station_code if mode == MODE_EXTERNAL else None,
+    )
+    registry = er.async_get(hass)
+    current_entity_id = registry.async_get_entity_id(
+        "binary_sensor", DOMAIN, update_status_sensor.unique_id
+    )
+    if current_entity_id and current_entity_id != update_status_sensor.entity_id:
+        if registry.async_get(update_status_sensor.entity_id) is None:
+            registry.async_update_entity(
+                current_entity_id,
+                new_entity_id=update_status_sensor.entity_id,
+            )
+        else:
+            _LOGGER.warning(
+                "Could not rename update status entity %s to %s because the "
+                "target entity ID is already registered",
+                current_entity_id,
+                update_status_sensor.entity_id,
+            )
+
     entities: list[BinarySensorEntity] = [
-        MeteocatUpdateStatusBinarySensor(
-            coordinator,
-            entry,
-            entity_name,
-            entity_name_with_code,
-            mode,
-            station_code if mode == MODE_EXTERNAL else None,
-        ),
+        update_status_sensor,
         MeteocatSmpAlertsEnabledBinarySensor(coordinator, entry, entity_name),
         MeteocatForecastConfigurationBinarySensor(
             coordinator, entry, entity_name_with_code, "daily"
@@ -261,6 +281,11 @@ class MeteocatSmpAlertBinarySensor(
     def is_on(self) -> bool:
         """Return whether there are active warnings for this sensor."""
         return bool(self._get_alerts())
+
+    @property
+    def icon(self) -> str:
+        """Return an alert icon when active and a check icon otherwise."""
+        return "mdi:alert" if self.is_on else "mdi:check-circle"
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -591,10 +616,10 @@ class MeteocatUpdateStatusBinarySensor(CoordinatorEntity[MeteocatCoordinator], B
         if mode == MODE_EXTERNAL and station_code:
             base_name = entity_name.replace(f" {station_code}", "").lower().replace(" ", "_")
             code_lower = station_code.lower()
-            self.entity_id = f"binary_sensor.{base_name}_{code_lower}_update_state"
+            self.entity_id = f"binary_sensor.{base_name}_{code_lower}_update"
         else:
             base_name = entity_name.lower().replace(" ", "_")
-            self.entity_id = f"binary_sensor.{base_name}_update_state"
+            self.entity_id = f"binary_sensor.{base_name}_update"
         
         # Set device info to group with other entities
         if mode == MODE_EXTERNAL:

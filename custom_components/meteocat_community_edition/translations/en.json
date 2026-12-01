@@ -312,6 +312,9 @@
       "last_alerts_update": {
         "name": "Last alerts update"
       },
+      "last_quotes_update": {
+        "name": "Last quotes update"
+      },
       "quota_summary": {
         "name": "API quota summary",
         "state": {

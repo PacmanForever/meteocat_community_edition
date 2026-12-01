@@ -309,6 +309,9 @@
       "last_alerts_update": {
         "name": "Última actualització avisos"
       },
+      "last_quotes_update": {
+        "name": "Última actualització de quotes"
+      },
       "quota_summary": {
         "name": "Resum de quotes API",
         "state": {

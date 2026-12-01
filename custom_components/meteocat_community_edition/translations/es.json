@@ -311,6 +311,9 @@
       "last_alerts_update": {
         "name": "Última actualización de avisos"
       },
+      "last_quotes_update": {
+        "name": "Última actualización de cuotas"
+      },
       "quota_summary": {
         "name": "Resumen de cuotas API",
         "state": {

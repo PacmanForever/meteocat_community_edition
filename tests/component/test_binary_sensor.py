@@ -93,6 +93,7 @@ def test_binary_sensor_initialization_external_mode(mock_coordinator_success, mo
     assert sensor.has_entity_name is False
     assert sensor.translation_key == "update_state"
     assert sensor.name == "Última actualització correcte"
+    assert sensor.entity_id == "binary_sensor.granollers_ym_update"
 
 
 def test_binary_sensor_initialization_local_mode(mock_coordinator_success, mock_entry_locality):
@@ -111,6 +112,7 @@ def test_binary_sensor_initialization_local_mode(mock_coordinator_success, mock_
     assert sensor.has_entity_name is False
     assert sensor.translation_key == "update_state"
     assert sensor.name == "Última actualització correcte"
+    assert sensor.entity_id == "binary_sensor.barcelona_update"
 
 
 def test_calculated_external_conditions(mock_coordinator_success, mock_entry_external):

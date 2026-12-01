@@ -126,8 +126,10 @@ async def test_alert_refresh_updates_quotes_without_refreshing_forecasts(coordin
     assert updated_data["smp_alerts"] == []
     assert updated_data["smp_alerts_error"] is None
     assert updated_data["quotes"] == quotes
+    assert updated_data["quotes_updated_at"] is not None
+    assert updated_data["quotes_error"] is None
     assert coordinator.last_alert_update is not None
-    coordinator.async_save_smp_state.assert_awaited_once_with()
+    coordinator.async_save_smp_state.assert_awaited_once_with([])
 
     coordinator.data = updated_data
     with patch.object(coordinator, "async_set_updated_data") as set_updated_data:
@@ -213,19 +215,47 @@ async def test_alert_refresh_preserves_data_updated_during_request(coordinator):
 
 @pytest.mark.asyncio
 async def test_smp_state_restores_last_alert_timestamp(coordinator):
-    """The last successful SMP timestamp survives a coordinator restart."""
+    """Cached current SMP alerts and timestamp survive a coordinator restart."""
+    now = datetime(2026, 11, 30, 7, tzinfo=timezone.utc)
+    episodes = [
+        {
+            "estat": {"nom": "Obert"},
+            "meteor": {"nom": "Vent"},
+            "avisos": [
+                {
+                    "tipus": "Avís",
+                    "estat": "Vigent",
+                    "dataInici": "2026-11-30T06:00Z",
+                    "dataFi": "2026-11-30T08:00Z",
+                    "evolucions": [
+                        {"afectacions": [{"idComarca": 31, "perill": 3}]}
+                    ],
+                }
+            ],
+        }
+    ]
     coordinator._smp_state_store = MagicMock()
     coordinator._smp_state_store.async_load = AsyncMock(
         return_value={
             "last_alert_update": "2026-11-30T07:00:00+00:00",
+            "comarca_code": "31",
+            "episodes": episodes,
         }
     )
+    coordinator.data = {"forecast": {"cached": True}}
 
-    await coordinator.async_load_smp_state()
+    with patch(
+        "custom_components.meteocat_community_edition.coordinator.dt_util.utcnow",
+        return_value=now,
+    ):
+        await coordinator.async_load_smp_state()
 
     assert coordinator.last_alert_update == datetime(
         2026, 11, 30, 7, tzinfo=timezone.utc
     )
+    assert coordinator.data["forecast"] == {"cached": True}
+    assert coordinator.data["smp_alerts"][0]["meteor"] == "Vent"
+    assert coordinator.data["smp_alerts_updated_at"] == "2026-11-30T07:00:00+00:00"
 
 
 def test_alert_scheduler_targets_next_local_seven_am(coordinator):

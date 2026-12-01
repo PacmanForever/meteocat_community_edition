@@ -326,7 +326,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return self._smp_state_store
 
     async def async_load_smp_state(self) -> None:
-        """Restore the last successful SMP alerts update timestamp."""
+        """Restore the last successful SMP alert query and its current results."""
         state = await self._get_smp_state_store().async_load()
         if not isinstance(state, dict):
             return
@@ -335,8 +335,34 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if isinstance(updated_at_value, str):
             self.last_alert_update = dt_util.parse_datetime(updated_at_value)
 
-    async def async_save_smp_state(self) -> None:
-        """Persist the last successful SMP alerts update timestamp."""
+        episodes = state.get("episodes")
+        if (
+            state.get("comarca_code") != self.comarca_code
+            or not self.comarca_code
+            or not isinstance(episodes, list)
+            or not all(isinstance(episode, dict) for episode in episodes)
+        ):
+            return
+
+        updated_at = self.last_alert_update
+        if updated_at is None:
+            _LOGGER.warning("Ignoring SMP cache with an invalid timestamp")
+            return
+
+        data = self.data.copy() if isinstance(self.data, dict) else {}
+        data["smp_alerts"] = filter_smp_warnings(
+            episodes,
+            self.comarca_code,
+            dt_util.utcnow(),
+        )
+        data["smp_alerts_updated_at"] = updated_at.isoformat()
+        data["smp_alerts_error"] = None
+        self.data = data
+
+    async def async_save_smp_state(
+        self, episodes: list[dict[str, Any]]
+    ) -> None:
+        """Persist the last successful SMP query and its source episodes."""
         await self._get_smp_state_store().async_save(
             {
                 "last_alert_update": (
@@ -344,6 +370,8 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     if self.last_alert_update
                     else None
                 ),
+                "comarca_code": self.comarca_code,
+                "episodes": episodes,
             }
         )
 
@@ -591,13 +619,16 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         try:
             data["quotes"] = await self.api.get_quotes()
+            data["quotes_updated_at"] = dt_util.utcnow().isoformat()
+            data["quotes_error"] = None
         except Exception as err:
             _LOGGER.warning(
                 "Error fetching quotes after SMP alert refresh: %s",
                 err,
             )
+            data["quotes_error"] = str(err)
         if alert_query_succeeded:
-            await self.async_save_smp_state()
+            await self.async_save_smp_state(episodes)
         self.async_set_updated_data(data)
 
     async def async_refresh_quotes(self) -> None:
@@ -620,6 +651,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         else:
             data = self.data.copy() if isinstance(self.data, dict) else {}
             data["quotes"] = quotes
+            data["quotes_updated_at"] = dt_util.utcnow().isoformat()
             data["quotes_error"] = None
 
         self.async_set_updated_data(data)
@@ -947,8 +979,11 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if should_fetch_quotes:
                 try:
                     data["quotes"] = await self.api.get_quotes()
+                    data["quotes_updated_at"] = dt_util.utcnow().isoformat()
+                    data["quotes_error"] = None
                 except MeteocatAPIError as err:
                     self.last_update_errors.add("quotes")
+                    data["quotes_error"] = str(err)
                     if "429" in str(err) or "Rate limit exceeded" in str(err):
                         _LOGGER.warning("Quota exceeded (429). Setting remaining requests to 0.")
                         # If we have previous quotes, use them as a template but set remaining to 0
@@ -974,6 +1009,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                             data["quotes"] = None
                 except Exception as err:
                     self.last_update_errors.add("quotes")
+                    data["quotes_error"] = str(err)
                     _LOGGER.warning("Error fetching quotes: %s", err)
                     # Keep old quotes if available
                     if "quotes" not in data:
