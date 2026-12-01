@@ -132,7 +132,13 @@ def test_update_status_name_uses_home_assistant_translation(
         },
         component_translations={},
     )
-    sensor.platform = SimpleNamespace(platform_data=platform_data)
+    sensor.platform = SimpleNamespace(
+        platform_data=platform_data,
+        platform_name=DOMAIN,
+        domain="binary_sensor",
+        platform_translations=platform_data.platform_translations,
+        component_translations={},
+    )
     sensor.platform_data = platform_data
 
     assert sensor.name == "Última actualització"
