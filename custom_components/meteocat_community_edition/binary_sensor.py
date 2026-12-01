@@ -197,7 +197,6 @@ class MeteocatSmpAlertBinarySensor(
     """Binary sensor for active SMP warnings affecting the configured comarca."""
 
     _attr_attribution = ATTRIBUTION
-    _attr_device_class = BinarySensorDeviceClass.SAFETY
     _attr_has_entity_name = True
 
     def __init__(

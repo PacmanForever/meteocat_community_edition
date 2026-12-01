@@ -12,6 +12,7 @@ from custom_components.meteocat_community_edition.button import (
     MeteocatRefreshMeasurementsButton,
     MeteocatRefreshForecastButton,
     MeteocatRefreshAlertsButton,
+    MeteocatRefreshQuotesButton,
 )
 from custom_components.meteocat_community_edition.const import DOMAIN, MODE_EXTERNAL, MODE_LOCAL
 
@@ -24,6 +25,7 @@ def mock_coordinator():
     coordinator.async_refresh_measurements = AsyncMock()
     coordinator.async_refresh_forecast = AsyncMock()
     coordinator.async_refresh_alerts = AsyncMock()
+    coordinator.async_refresh_quotes = AsyncMock()
     return coordinator
 
 
@@ -83,6 +85,15 @@ def test_button_entity_id_xema_mode(mock_coordinator, mock_entry_xema):
         MODE_EXTERNAL,
     )
     assert button_alerts.entity_id == "button.granollers_ym_refresh_alerts"
+
+    button_quotes = MeteocatRefreshQuotesButton(
+        mock_coordinator,
+        mock_entry_xema,
+        "Granollers",
+        "Granollers YM",
+        MODE_EXTERNAL,
+    )
+    assert button_quotes.entity_id == "button.granollers_ym_refresh_quotes"
 
 
 def test_measurements_button_fallback_entity_id_local_mode(mock_coordinator, mock_entry_local):
@@ -152,6 +163,15 @@ def test_button_entity_id_local_mode(mock_coordinator, mock_entry_local):
     )
     assert alerts_button.entity_id == "button.granollers_refresh_alerts"
 
+    quotes_button = MeteocatRefreshQuotesButton(
+        mock_coordinator,
+        mock_entry_local,
+        "Granollers",
+        "Granollers",
+        MODE_LOCAL,
+    )
+    assert quotes_button.entity_id == "button.granollers_refresh_quotes"
+
 
 def test_button_device_info_xema(mock_coordinator, mock_entry_xema):
     """Test button device_info uses device_name with code in XEMA mode."""
@@ -216,6 +236,14 @@ def test_button_icon(mock_coordinator, mock_entry_xema):
         MODE_EXTERNAL,
     )
     assert alerts_button.icon == "mdi:refresh"
+    quotes_button = MeteocatRefreshQuotesButton(
+        mock_coordinator,
+        mock_entry_xema,
+        "Granollers",
+        "Granollers YM",
+        MODE_EXTERNAL,
+    )
+    assert quotes_button.icon == "mdi:refresh"
 
 
 def test_button_available_always_true(mock_coordinator, mock_entry_xema):
@@ -307,6 +335,27 @@ async def test_alerts_button_press_refreshes_only_alerts(
     await button.async_press()
 
     mock_coordinator.async_refresh_alerts.assert_awaited_once_with(force=True)
+    mock_coordinator.async_refresh_forecast.assert_not_awaited()
+    mock_coordinator.async_refresh_measurements.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_quotes_button_press_refreshes_only_quotes(
+    mock_coordinator, mock_entry_xema
+):
+    """The quotes button requests quota data without other refreshes."""
+    button = MeteocatRefreshQuotesButton(
+        mock_coordinator,
+        mock_entry_xema,
+        "Granollers",
+        "Granollers YM",
+        MODE_EXTERNAL,
+    )
+
+    await button.async_press()
+
+    mock_coordinator.async_refresh_quotes.assert_awaited_once_with()
+    mock_coordinator.async_refresh_alerts.assert_not_awaited()
     mock_coordinator.async_refresh_forecast.assert_not_awaited()
     mock_coordinator.async_refresh_measurements.assert_not_awaited()
 

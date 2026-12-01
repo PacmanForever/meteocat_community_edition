@@ -306,6 +306,9 @@
       "last_forecast_update": {
         "name": "Última actualització predicció"
       },
+      "last_alerts_update": {
+        "name": "Última actualització avisos"
+      },
       "quota_summary": {
         "name": "Resum de quotes API",
         "state": {
@@ -368,34 +371,74 @@
         }
       },
       "smp_alert": {
-        "name": "Avisos actius"
+        "name": "Avisos actius",
+        "state": {
+          "on": "Activat",
+          "off": "Desactivat"
+        }
       },
       "smp_alert_rain_accumulation": {
-        "name": "Avís per acumulació de pluja"
+        "name": "Avís per acumulació de pluja",
+        "state": {
+          "on": "Activat",
+          "off": "Desactivat"
+        }
       },
       "smp_alert_rain_intensity": {
-        "name": "Avís per intensitat de pluja"
+        "name": "Avís per intensitat de pluja",
+        "state": {
+          "on": "Activat",
+          "off": "Desactivat"
+        }
       },
       "smp_alert_wind": {
-        "name": "Avís per vent"
+        "name": "Avís per vent",
+        "state": {
+          "on": "Activat",
+          "off": "Desactivat"
+        }
       },
       "smp_alert_heat": {
-        "name": "Avís per calor"
+        "name": "Avís per calor",
+        "state": {
+          "on": "Activat",
+          "off": "Desactivat"
+        }
       },
       "smp_alert_cold": {
-        "name": "Avís per fred"
+        "name": "Avís per fred",
+        "state": {
+          "on": "Activat",
+          "off": "Desactivat"
+        }
       },
       "smp_alert_sea_state": {
-        "name": "Avís per estat de la mar"
+        "name": "Avís per estat de la mar",
+        "state": {
+          "on": "Activat",
+          "off": "Desactivat"
+        }
       },
       "smp_alert_snow": {
-        "name": "Avís per neu"
+        "name": "Avís per neu",
+        "state": {
+          "on": "Activat",
+          "off": "Desactivat"
+        }
       },
       "smp_alert_night_heat": {
-        "name": "Avís per calor nocturna"
+        "name": "Avís per calor nocturna",
+        "state": {
+          "on": "Activat",
+          "off": "Desactivat"
+        }
       },
       "smp_alert_violent_weather": {
-        "name": "Avís per temps violent"
+        "name": "Avís per temps violent",
+        "state": {
+          "on": "Activat",
+          "off": "Desactivat"
+        }
       },
       "smp_alerts_config": {
         "name": "Avisos de perill",
@@ -417,6 +460,9 @@
       },
       "refresh_alerts": {
         "name": "Actualitzar avisos"
+      },
+      "refresh_quotes": {
+        "name": "Actualitzar quotes"
       }
     }
   }

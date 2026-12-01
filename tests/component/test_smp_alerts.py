@@ -44,6 +44,7 @@ def coordinator():
     instance.api = MagicMock()
     instance.api.get_smp_open_episodes = AsyncMock(return_value=[])
     instance.station_rule_manager = MagicMock()
+    instance.async_save_smp_state = AsyncMock()
     return instance
 
 
@@ -125,6 +126,14 @@ async def test_alert_refresh_updates_quotes_without_refreshing_forecasts(coordin
     assert updated_data["smp_alerts"] == []
     assert updated_data["smp_alerts_error"] is None
     assert updated_data["quotes"] == quotes
+    assert coordinator.last_alert_update is not None
+    coordinator.async_save_smp_state.assert_awaited_once_with()
+
+    coordinator.data = updated_data
+    with patch.object(coordinator, "async_set_updated_data") as set_updated_data:
+        await coordinator.async_refresh_alerts()
+    second_update = set_updated_data.call_args.args[0]
+    assert second_update["quotes"] == quotes
 
 
 @pytest.mark.asyncio
@@ -200,6 +209,23 @@ async def test_alert_refresh_preserves_data_updated_during_request(coordinator):
         "revision": "updated-during-request"
     }
     assert coordinator.data["smp_alerts"] == []
+
+
+@pytest.mark.asyncio
+async def test_smp_state_restores_last_alert_timestamp(coordinator):
+    """The last successful SMP timestamp survives a coordinator restart."""
+    coordinator._smp_state_store = MagicMock()
+    coordinator._smp_state_store.async_load = AsyncMock(
+        return_value={
+            "last_alert_update": "2026-11-30T07:00:00+00:00",
+        }
+    )
+
+    await coordinator.async_load_smp_state()
+
+    assert coordinator.last_alert_update == datetime(
+        2026, 11, 30, 7, tzinfo=timezone.utc
+    )
 
 
 def test_alert_scheduler_targets_next_local_seven_am(coordinator):

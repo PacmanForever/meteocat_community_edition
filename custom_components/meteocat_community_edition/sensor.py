@@ -16,6 +16,7 @@ Last updated: 2025-11-27
 """
 from __future__ import annotations
 
+from datetime import datetime
 import logging
 from typing import Any
 
@@ -298,6 +299,14 @@ async def async_setup_entry(
     entities.extend([
         MeteocatLastUpdateSensor(coordinator, entry, entity_name, entity_name_with_code, mode, station_code if mode == MODE_EXTERNAL else None),
         MeteocatNextUpdateSensor(coordinator, entry, entity_name, entity_name_with_code, mode, station_code if mode == MODE_EXTERNAL else None),
+        MeteocatLastAlertsUpdateSensor(
+            coordinator,
+            entry,
+            entity_name,
+            entity_name_with_code,
+            mode,
+            station_code if mode == MODE_EXTERNAL else None,
+        ),
         MeteocatUpdateTimeSensor(coordinator, entry, entity_name, entity_name_with_code, mode, 1, station_code if mode == MODE_EXTERNAL else None),
         MeteocatUpdateTimeSensor(coordinator, entry, entity_name, entity_name_with_code, mode, 2, station_code if mode == MODE_EXTERNAL else None),
     ])
@@ -1052,6 +1061,64 @@ class MeteocatLastForecastUpdateSensor(CoordinatorEntity[MeteocatCoordinator], S
     def icon(self) -> str:
         """Return the icon."""
         return "mdi:calendar-check"
+
+
+class MeteocatLastAlertsUpdateSensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):
+    """Sensor showing the last successful SMP alerts update timestamp."""
+
+    _attr_attribution = ATTRIBUTION
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(
+        self,
+        coordinator: MeteocatCoordinator,
+        entry: ConfigEntry,
+        entity_name: str,
+        device_name: str,
+        mode: str,
+        station_code: str | None = None,
+    ) -> None:
+        """Initialize the last alerts update sensor."""
+        super().__init__(coordinator)
+
+        self._attr_unique_id = f"{entry.entry_id}_last_alerts_update"
+        self._attr_has_entity_name = True
+        self._attr_translation_key = "last_alerts_update"
+
+        if mode == MODE_EXTERNAL and station_code:
+            base_name = entity_name.replace(
+                f" {station_code}", ""
+            ).lower().replace(" ", "_")
+            self.entity_id = (
+                f"sensor.{base_name}_{station_code.lower()}_last_alerts_update"
+            )
+        else:
+            base_name = entity_name.lower().replace(" ", "_")
+            self.entity_id = f"sensor.{base_name}_last_alerts_update"
+
+        self._attr_device_info = {
+            "identifiers": {(DOMAIN, entry.entry_id)},
+            "name": device_name,
+            "manufacturer": MANUFACTURER,
+            "sw_version": None,
+            "model": "Estació XEMA" if mode == MODE_EXTERNAL else "Predicció Municipi",
+        }
+        self._attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    @property
+    def native_value(self) -> datetime | None:
+        """Return the last successful SMP alerts update time."""
+        return self.coordinator.last_alert_update
+
+    @property
+    def available(self) -> bool:
+        """Return True if entity is available."""
+        return True
+
+    @property
+    def icon(self) -> str:
+        """Return the icon."""
+        return "mdi:alert-circle"
 
 
 class MeteocatNextUpdateSensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):

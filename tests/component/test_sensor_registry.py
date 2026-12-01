@@ -3,6 +3,7 @@ import pytest
 from unittest.mock import MagicMock, patch, call
 from homeassistant.helpers.entity_registry import async_get
 from custom_components.meteocat_community_edition.sensor import (
+    MeteocatLastAlertsUpdateSensor,
     MeteocatLastUpdateSensor,
     MeteocatNextUpdateSensor,
     MeteocatQuotaSummarySensor,
@@ -53,11 +54,22 @@ async def test_async_setup_entry_local_mode_coverage(hass):
         local_timestamps = [
             entity
             for entity in entities
-            if isinstance(entity, (MeteocatLastUpdateSensor, MeteocatNextUpdateSensor))
+            if isinstance(
+                entity,
+                (
+                    MeteocatLastAlertsUpdateSensor,
+                    MeteocatLastUpdateSensor,
+                    MeteocatNextUpdateSensor,
+                ),
+            )
         ]
         assert {
             entity._attr_translation_key for entity in local_timestamps
-        } == {"last_forecast_update", "next_forecast_update"}
+        } == {
+            "last_alerts_update",
+            "last_forecast_update",
+            "next_forecast_update",
+        }
         assert sum(
             isinstance(entity, MeteocatQuotaSummarySensor) for entity in entities
         ) == 1

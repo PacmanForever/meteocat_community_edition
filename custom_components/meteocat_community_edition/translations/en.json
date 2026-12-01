@@ -309,6 +309,9 @@
       "last_forecast_update": {
         "name": "Last forecast update"
       },
+      "last_alerts_update": {
+        "name": "Last alerts update"
+      },
       "quota_summary": {
         "name": "API quota summary",
         "state": {
@@ -371,34 +374,74 @@
         }
       },
       "smp_alert": {
-        "name": "Active alerts"
+        "name": "Active alerts",
+        "state": {
+          "on": "Active",
+          "off": "Inactive"
+        }
       },
       "smp_alert_rain_accumulation": {
-        "name": "Warning for rain accumulation"
+        "name": "Warning for rain accumulation",
+        "state": {
+          "on": "Active",
+          "off": "Inactive"
+        }
       },
       "smp_alert_rain_intensity": {
-        "name": "Warning for rain intensity"
+        "name": "Warning for rain intensity",
+        "state": {
+          "on": "Active",
+          "off": "Inactive"
+        }
       },
       "smp_alert_wind": {
-        "name": "Warning for wind"
+        "name": "Warning for wind",
+        "state": {
+          "on": "Active",
+          "off": "Inactive"
+        }
       },
       "smp_alert_heat": {
-        "name": "Warning for heat"
+        "name": "Warning for heat",
+        "state": {
+          "on": "Active",
+          "off": "Inactive"
+        }
       },
       "smp_alert_cold": {
-        "name": "Warning for cold"
+        "name": "Warning for cold",
+        "state": {
+          "on": "Active",
+          "off": "Inactive"
+        }
       },
       "smp_alert_sea_state": {
-        "name": "Warning for sea state"
+        "name": "Warning for sea state",
+        "state": {
+          "on": "Active",
+          "off": "Inactive"
+        }
       },
       "smp_alert_snow": {
-        "name": "Warning for snow"
+        "name": "Warning for snow",
+        "state": {
+          "on": "Active",
+          "off": "Inactive"
+        }
       },
       "smp_alert_night_heat": {
-        "name": "Warning for night heat"
+        "name": "Warning for night heat",
+        "state": {
+          "on": "Active",
+          "off": "Inactive"
+        }
       },
       "smp_alert_violent_weather": {
-        "name": "Warning for violent weather"
+        "name": "Warning for violent weather",
+        "state": {
+          "on": "Active",
+          "off": "Inactive"
+        }
       },
       "smp_alerts_config": {
         "name": "Hazard alerts",
@@ -420,6 +463,9 @@
       },
       "refresh_alerts": {
         "name": "Refresh Alerts"
+      },
+      "refresh_quotes": {
+        "name": "Refresh Quotes"
       }
     }
   }

@@ -89,6 +89,7 @@ async def test_binary_sensor_setup_external(hass: HomeAssistant, mock_coordinato
         entity for entity in args if isinstance(entity, MeteocatSmpAlertBinarySensor)
     ]
     assert len(alert_entities) == 10
+    assert all(entity.device_class is None for entity in alert_entities)
     assert sum(entity._meteor_key is None for entity in alert_entities) == 1
     meteor_entities = [
         entity for entity in alert_entities if entity._meteor_key is not None

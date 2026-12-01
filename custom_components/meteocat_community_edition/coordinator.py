@@ -83,6 +83,7 @@ from .station_rules import StationRuleManager
 _LOGGER = logging.getLogger(__name__)
 FORECAST_CACHE_VERSION = 1
 FORECAST_CACHE_MAX_AGE = timedelta(hours=8)
+SMP_STATE_VERSION = 1
 SMP_ALERT_UPDATE_TIME = time(7, 0)
 
 
@@ -174,6 +175,11 @@ def filter_smp_warnings(
 def forecast_cache_store_key(entry_id: str) -> str:
     """Return the Home Assistant storage key for an entry's forecast cache."""
     return f"{DOMAIN}_{entry_id}_forecast_cache"
+
+
+def smp_state_store_key(entry_id: str) -> str:
+    """Return the Home Assistant storage key for an entry's SMP state."""
+    return f"{DOMAIN}_{entry_id}_smp_state"
 
 
 def _get_device_for_entry(
@@ -271,12 +277,14 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             else None
         )
         self.last_forecast_update: datetime | None = None
+        self.last_alert_update: datetime | None = None
         self.last_measurements_update: datetime | None = None
         self.next_forecast_update: datetime | None = None
         self.next_alert_update: datetime | None = None
         self._scheduled_alert_update_remover = None
         self._last_successful_forecast_data_update: datetime | None = None
         self._forecast_store: Store[dict[str, Any]] | None = None
+        self._smp_state_store: Store[dict[str, Any]] | None = None
         
         name = f"{DOMAIN}_{entry.entry_id}"
         if self.mode == MODE_EXTERNAL and self.station_code:
@@ -306,6 +314,38 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 forecast_cache_store_key(self.entry.entry_id),
             )
         return self._forecast_store
+
+    def _get_smp_state_store(self) -> Store[dict[str, Any]]:
+        """Create the SMP state store only when persistence is needed."""
+        if self._smp_state_store is None:
+            self._smp_state_store = Store(
+                self.hass,
+                SMP_STATE_VERSION,
+                smp_state_store_key(self.entry.entry_id),
+            )
+        return self._smp_state_store
+
+    async def async_load_smp_state(self) -> None:
+        """Restore the last successful SMP alerts update timestamp."""
+        state = await self._get_smp_state_store().async_load()
+        if not isinstance(state, dict):
+            return
+
+        updated_at_value = state.get("last_alert_update")
+        if isinstance(updated_at_value, str):
+            self.last_alert_update = dt_util.parse_datetime(updated_at_value)
+
+    async def async_save_smp_state(self) -> None:
+        """Persist the last successful SMP alerts update timestamp."""
+        await self._get_smp_state_store().async_save(
+            {
+                "last_alert_update": (
+                    self.last_alert_update.isoformat()
+                    if self.last_alert_update
+                    else None
+                ),
+            }
+        )
 
     @staticmethod
     def _get_api_configuration_snapshot(entry: ConfigEntry) -> dict[str, Any]:
@@ -525,6 +565,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self.async_set_updated_data(data)
             return
 
+        alert_query_succeeded = False
         try:
             episodes = await self.api.get_smp_open_episodes()
         except MeteocatAuthError as err:
@@ -538,6 +579,8 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         else:
             data = self.data.copy() if isinstance(self.data, dict) else {}
             updated_at = dt_util.utcnow()
+            self.last_alert_update = updated_at
+            alert_query_succeeded = True
             data["smp_alerts"] = filter_smp_warnings(
                 episodes,
                 self.comarca_code,
@@ -553,6 +596,32 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "Error fetching quotes after SMP alert refresh: %s",
                 err,
             )
+        if alert_query_succeeded:
+            await self.async_save_smp_state()
+        self.async_set_updated_data(data)
+
+    async def async_refresh_quotes(self) -> None:
+        """Fetch API quotas and publish them without refreshing other data."""
+        try:
+            quotes = await self.api.get_quotes()
+        except MeteocatAuthError as err:
+            _LOGGER.error("Authentication failed while fetching quotes: %s", err)
+            data = self.data.copy() if isinstance(self.data, dict) else {}
+            data["quotes_error"] = str(err)
+        except (
+            MeteocatAPIError,
+            ClientError,
+            ServerTimeoutError,
+            asyncio.TimeoutError,
+        ) as err:
+            _LOGGER.warning("Error fetching quotes: %s", err)
+            data = self.data.copy() if isinstance(self.data, dict) else {}
+            data["quotes_error"] = str(err)
+        else:
+            data = self.data.copy() if isinstance(self.data, dict) else {}
+            data["quotes"] = quotes
+            data["quotes_error"] = None
+
         self.async_set_updated_data(data)
 
     def _get_next_scheduled_time(self, now: datetime) -> datetime | None:

@@ -308,6 +308,9 @@
       "last_forecast_update": {
         "name": "Última actualización predicción"
       },
+      "last_alerts_update": {
+        "name": "Última actualización de avisos"
+      },
       "quota_summary": {
         "name": "Resumen de cuotas API",
         "state": {
@@ -370,34 +373,74 @@
         }
       },
       "smp_alert": {
-        "name": "Avisos activos"
+        "name": "Avisos activos",
+        "state": {
+          "on": "Activado",
+          "off": "Desactivado"
+        }
       },
       "smp_alert_rain_accumulation": {
-        "name": "Aviso por acumulación de lluvia"
+        "name": "Aviso por acumulación de lluvia",
+        "state": {
+          "on": "Activado",
+          "off": "Desactivado"
+        }
       },
       "smp_alert_rain_intensity": {
-        "name": "Aviso por intensidad de lluvia"
+        "name": "Aviso por intensidad de lluvia",
+        "state": {
+          "on": "Activado",
+          "off": "Desactivado"
+        }
       },
       "smp_alert_wind": {
-        "name": "Aviso por viento"
+        "name": "Aviso por viento",
+        "state": {
+          "on": "Activado",
+          "off": "Desactivado"
+        }
       },
       "smp_alert_heat": {
-        "name": "Aviso por calor"
+        "name": "Aviso por calor",
+        "state": {
+          "on": "Activado",
+          "off": "Desactivado"
+        }
       },
       "smp_alert_cold": {
-        "name": "Aviso por frío"
+        "name": "Aviso por frío",
+        "state": {
+          "on": "Activado",
+          "off": "Desactivado"
+        }
       },
       "smp_alert_sea_state": {
-        "name": "Aviso por estado del mar"
+        "name": "Aviso por estado del mar",
+        "state": {
+          "on": "Activado",
+          "off": "Desactivado"
+        }
       },
       "smp_alert_snow": {
-        "name": "Aviso por nieve"
+        "name": "Aviso por nieve",
+        "state": {
+          "on": "Activado",
+          "off": "Desactivado"
+        }
       },
       "smp_alert_night_heat": {
-        "name": "Aviso por calor nocturno"
+        "name": "Aviso por calor nocturno",
+        "state": {
+          "on": "Activado",
+          "off": "Desactivado"
+        }
       },
       "smp_alert_violent_weather": {
-        "name": "Aviso por tiempo violento"
+        "name": "Aviso por tiempo violento",
+        "state": {
+          "on": "Activado",
+          "off": "Desactivado"
+        }
       },
       "smp_alerts_config": {
         "name": "Avisos de peligro",
@@ -419,6 +462,9 @@
       },
       "refresh_alerts": {
         "name": "Actualizar avisos"
+      },
+      "refresh_quotes": {
+        "name": "Actualizar cuotas"
       }
     }
   }

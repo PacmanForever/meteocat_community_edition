@@ -23,9 +23,11 @@ from homeassistant.helpers.storage import Store
 from .const import DOMAIN
 from .coordinator import (
     FORECAST_CACHE_VERSION,
+    SMP_STATE_VERSION,
     MeteocatConfigEntry,
     MeteocatCoordinator,
     forecast_cache_store_key,
+    smp_state_store_key,
 )
 
 if TYPE_CHECKING:
@@ -78,6 +80,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: MeteocatConfigEntry) -> 
 
     if reload_state is None:
         await coordinator.async_load_forecast_cache()
+        await coordinator.async_load_smp_state()
         # Initial setup and Home Assistant restarts refresh forecasts only when
         # no recent cached forecast is available.
         await coordinator.async_config_entry_first_refresh()
@@ -90,6 +93,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: MeteocatConfigEntry) -> 
         coordinator.last_measurements_update = reload_state[
             "last_measurements_update"
         ]
+        coordinator.last_alert_update = reload_state["last_alert_update"]
         coordinator.last_update_errors = set(
             reload_state.get("last_update_errors", ())
         )
@@ -123,6 +127,7 @@ async def async_update_options(hass: HomeAssistant, entry: MeteocatConfigEntry) 
             "last_successful_update_time": coordinator.last_successful_update_time,
             "last_forecast_update": coordinator.last_forecast_update,
             "last_measurements_update": coordinator.last_measurements_update,
+            "last_alert_update": coordinator.last_alert_update,
             "last_update_errors": coordinator.last_update_errors.copy(),
         }
 
@@ -160,3 +165,10 @@ async def async_remove_entry(hass: HomeAssistant, entry: MeteocatConfigEntry) ->
         forecast_cache_store_key(entry.entry_id),
     )
     await store.async_remove()
+
+    smp_store = Store(
+        hass,
+        SMP_STATE_VERSION,
+        smp_state_store_key(entry.entry_id),
+    )
+    await smp_store.async_remove()

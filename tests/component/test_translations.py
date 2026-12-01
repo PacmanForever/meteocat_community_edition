@@ -120,6 +120,28 @@ def test_refresh_forecast_button_uses_sentence_case_in_ca_and_es():
         assert translation["entity"]["button"]["refresh_forecast"]["name"] == expected_name
 
 
+def test_refresh_quotes_button_translations():
+    """The manual quotes button is translated in all supported languages."""
+    expected_names = {
+        "ca": "Actualitzar quotes",
+        "en": "Refresh Quotes",
+        "es": "Actualizar cuotas",
+    }
+
+    for language, expected_name in expected_names.items():
+        assert (
+            load_translation(language)["entity"]["button"]["refresh_quotes"][
+                "name"
+            ]
+            == expected_name
+        )
+
+    assert (
+        load_strings()["entity"]["button"]["refresh_quotes"]["name"]
+        == expected_names["en"]
+    )
+
+
 def test_smp_alerts_configuration_sensor_translations():
     """Test the diagnostic alert configuration labels and states."""
     expected = {
@@ -184,6 +206,58 @@ def test_smp_active_alert_sensor_names():
 
     assert (
         load_strings()["entity"]["binary_sensor"]["smp_alert"]["name"]
+        == expected_names["en"]
+    )
+
+
+def test_smp_alert_sensor_states_are_activated_or_deactivated():
+    """SMP alert sensors use ordinary localized on/off states."""
+    alert_keys = (
+        "smp_alert",
+        "smp_alert_rain_accumulation",
+        "smp_alert_rain_intensity",
+        "smp_alert_wind",
+        "smp_alert_heat",
+        "smp_alert_cold",
+        "smp_alert_sea_state",
+        "smp_alert_snow",
+        "smp_alert_night_heat",
+        "smp_alert_violent_weather",
+    )
+    expected_states = {
+        "ca": {"on": "Activat", "off": "Desactivat"},
+        "en": {"on": "Active", "off": "Inactive"},
+        "es": {"on": "Activado", "off": "Desactivado"},
+    }
+
+    for language, states in expected_states.items():
+        binary_sensors = load_translation(language)["entity"]["binary_sensor"]
+        for key in alert_keys:
+            assert binary_sensors[key]["state"] == states
+
+    binary_sensors = load_strings()["entity"]["binary_sensor"]
+    for key in alert_keys:
+        assert binary_sensors[key]["state"] == expected_states["en"]
+
+
+def test_last_alerts_update_sensor_translations():
+    """The alerts update timestamp has a localized sensor name."""
+    expected_names = {
+        "ca": "Última actualització avisos",
+        "en": "Last alerts update",
+        "es": "Última actualización de avisos",
+    }
+
+    for language, expected_name in expected_names.items():
+        assert (
+            load_translation(language)["entity"]["sensor"]["last_alerts_update"][
+                "name"
+            ]
+            == expected_name
+        )
+
+    assert (
+        load_strings()["entity"]["sensor"]["last_alerts_update"]["name"]
         == expected_names["en"]
     )
 

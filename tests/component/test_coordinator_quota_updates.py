@@ -106,6 +106,10 @@ async def test_quotes_updated_when_fetching_forecast(mock_hass, mock_api, mock_e
     """Test that quotes are fetched when forecast is fetched."""
     coordinator = MeteocatCoordinator(mock_hass, mock_entry)
     coordinator.api = mock_api
+    mock_api.get_quotes.return_value = {
+        "client": {"nom": "Test"},
+        "plans": [{"nom": "Predicció_100", "consultesRestants": 100}],
+    }
     
     # Pre-load data with existing quotes
     coordinator.data = {
@@ -119,10 +123,11 @@ async def test_quotes_updated_when_fetching_forecast(mock_hass, mock_api, mock_e
     coordinator.municipality_code = "081131"
     
     # Execute update
-    await coordinator._async_update_data()
+    data = await coordinator._async_update_data()
     
     # Verify get_quotes was called
     mock_api.get_quotes.assert_called()
+    assert data["quotes"]["plans"][0]["consultesRestants"] == 100
 
 @pytest.mark.asyncio
 async def test_quotes_not_fetched_on_measurement_only_retry(mock_hass, mock_api, mock_entry):
@@ -154,3 +159,34 @@ async def test_quotes_refreshed_on_forecast_retry(mock_hass, mock_api, mock_entr
 
     mock_api.get_municipal_forecast.assert_awaited_once_with("081131")
     mock_api.get_quotes.assert_awaited_once_with()
+
+
+@pytest.mark.asyncio
+async def test_manual_quotes_refresh_updates_only_quotes(
+    mock_hass, mock_api, mock_entry
+):
+    """A manual quote refresh publishes API values without fetching other data."""
+    coordinator = MeteocatCoordinator(mock_hass, mock_entry)
+    coordinator.api = mock_api
+    previous_alerts = [{"meteor": "Vent"}]
+    coordinator.data = {
+        "forecast": {"existing": "forecast"},
+        "smp_alerts": previous_alerts,
+        "quotes": {"plans": [{"nom": "Predicció", "consultesRestants": 99}]},
+    }
+    new_quotes = {
+        "plans": [{"nom": "Predicció", "consultesRestants": 98}]
+    }
+    mock_api.get_quotes.return_value = new_quotes
+
+    with patch.object(coordinator, "async_set_updated_data") as set_updated_data:
+        await coordinator.async_refresh_quotes()
+
+    mock_api.get_quotes.assert_awaited_once_with()
+    mock_api.get_municipal_forecast.assert_not_awaited()
+    mock_api.get_hourly_forecast.assert_not_awaited()
+    mock_api.get_station_measurements.assert_not_awaited()
+    updated_data = set_updated_data.call_args.args[0]
+    assert updated_data["quotes"] == new_quotes
+    assert updated_data["forecast"] == {"existing": "forecast"}
+    assert updated_data["smp_alerts"] == previous_alerts

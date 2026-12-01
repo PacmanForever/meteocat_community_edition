@@ -5,6 +5,15 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.123] - 2026-12-01
+
+### Afegit
+- Botó per actualitzar les quotes manualment sense refrescar altres dades.
+- Sensor de l'última actualització d'avisos SMP, separat del de predicció.
+
+### Canviat
+- Els sensors d'avisos SMP mostren estats activat/desactivat localitzats, en lloc de la classe de seguretat.
+
 ## [1.2.122] - 2026-12-01
 
 ### Canviat

@@ -81,6 +81,7 @@ async def test_async_setup_entry_external_mode(mock_hass, mock_entry_estacio):
         mock_coordinator = MagicMock()
         mock_coordinator.async_config_entry_first_refresh = AsyncMock()
         mock_coordinator.async_load_forecast_cache = AsyncMock(return_value=False)
+        mock_coordinator.async_load_smp_state = AsyncMock()
         mock_coordinator_class.return_value = mock_coordinator
         
         result = await async_setup_entry(mock_hass, mock_entry_estacio)
@@ -117,6 +118,7 @@ async def test_async_setup_entry_local_mode(mock_hass, mock_entry_municipi):
         mock_coordinator = MagicMock()
         mock_coordinator.async_config_entry_first_refresh = AsyncMock()
         mock_coordinator.async_load_forecast_cache = AsyncMock(return_value=False)
+        mock_coordinator.async_load_smp_state = AsyncMock()
         mock_coordinator_class.return_value = mock_coordinator
         
         result = await async_setup_entry(mock_hass, mock_entry_municipi)
@@ -143,6 +145,7 @@ async def test_async_setup_entry_stores_coordinator(mock_hass, mock_entry_estaci
         mock_coordinator = MagicMock()
         mock_coordinator.async_config_entry_first_refresh = AsyncMock()
         mock_coordinator.async_load_forecast_cache = AsyncMock(return_value=False)
+        mock_coordinator.async_load_smp_state = AsyncMock()
         mock_coordinator_class.return_value = mock_coordinator
         
         await async_setup_entry(mock_hass, mock_entry_estacio)
@@ -281,6 +284,7 @@ async def test_async_setup_entry_default_mode(mock_hass):
         mock_coordinator = MagicMock()
         mock_coordinator.async_config_entry_first_refresh = AsyncMock()
         mock_coordinator.async_load_forecast_cache = AsyncMock(return_value=False)
+        mock_coordinator.async_load_smp_state = AsyncMock()
         mock_coordinator_class.return_value = mock_coordinator
         
         result = await async_setup_entry(mock_hass, entry)
@@ -300,10 +304,12 @@ async def test_async_setup_entry_multiple_entries(mock_hass, mock_entry_estacio,
         mock_coordinator_1 = MagicMock()
         mock_coordinator_1.async_config_entry_first_refresh = AsyncMock()
         mock_coordinator_1.async_load_forecast_cache = AsyncMock(return_value=False)
+        mock_coordinator_1.async_load_smp_state = AsyncMock()
         
         mock_coordinator_2 = MagicMock()
         mock_coordinator_2.async_config_entry_first_refresh = AsyncMock()
         mock_coordinator_2.async_load_forecast_cache = AsyncMock(return_value=False)
+        mock_coordinator_2.async_load_smp_state = AsyncMock()
         
         # Return different coordinators for each call
         mock_coordinator_class.side_effect = [mock_coordinator_1, mock_coordinator_2]
@@ -329,6 +335,7 @@ async def test_api_key_migration_from_options_to_data(mock_hass, mock_entry_esta
     mock_coordinator = MagicMock()
     mock_coordinator.async_config_entry_first_refresh = AsyncMock()
     mock_coordinator.async_load_forecast_cache = AsyncMock(return_value=False)
+    mock_coordinator.async_load_smp_state = AsyncMock()
     mock_coordinator._schedule_next_update = MagicMock()
     
     with patch('custom_components.meteocat_community_edition.MeteocatCoordinator', return_value=mock_coordinator) as mock_coordinator_class, \
@@ -368,6 +375,7 @@ async def test_api_key_no_migration_when_already_in_data(mock_hass, mock_entry_e
     mock_coordinator = MagicMock()
     mock_coordinator.async_config_entry_first_refresh = AsyncMock()
     mock_coordinator.async_load_forecast_cache = AsyncMock(return_value=False)
+    mock_coordinator.async_load_smp_state = AsyncMock()
     mock_coordinator._schedule_next_update = MagicMock()
     
     with patch('custom_components.meteocat_community_edition.MeteocatCoordinator', return_value=mock_coordinator) as mock_coordinator_class, \
