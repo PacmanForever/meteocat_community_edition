@@ -22,6 +22,7 @@ from custom_components.meteocat_community_edition.sensor import (
     MeteocatMunicipalityNameSensor,
     MeteocatComarcaNameSensor,
     MeteocatProvinciaNameSensor,
+    MeteocatXemaSensor,
 )
 from custom_components.meteocat_community_edition.const import (
     DOMAIN,
@@ -132,7 +133,7 @@ def test_quota_sensor_entity_id_xema_mode(mock_coordinator, mock_entry):
         "YM"
     )
     
-    assert sensor.entity_id == "sensor.granollers_ym_quota_disponible_prediccio_100"
+    assert sensor.entity_id == "sensor.granollers_ym_available_quota_forecast_100"
 
 
 def test_quota_sensor_entity_id_local_mode(mock_coordinator, mock_entry):
@@ -150,7 +151,18 @@ def test_quota_sensor_entity_id_local_mode(mock_coordinator, mock_entry):
         None
     )
     
-    assert sensor.entity_id == "sensor.granollers_quota_disponible_prediccio_100"
+    assert sensor.entity_id == "sensor.granollers_available_quota_forecast_100"
+
+
+def test_xema_sensor_entity_id_uses_english_translation_key(
+    mock_coordinator, mock_entry
+):
+    """Keep generated XEMA entity IDs English regardless of display language."""
+    sensor = MeteocatXemaSensor(
+        mock_coordinator, mock_entry, "Granollers", 32
+    )
+
+    assert sensor.entity_id == "sensor.granollers_ym_temperature"
 
 
 def test_quota_sensor_device_info(mock_coordinator, mock_entry):
@@ -277,6 +289,7 @@ def test_forecast_sensor_daily(mock_coordinator, mock_entry):
     _mock_platform(sensor)
     
     assert sensor.translation_key == "forecast_daily"
+    assert sensor.entity_id == "sensor.granollers_forecast_daily"
     assert sensor.entity_category is None
     assert sensor.has_entity_name is True
     assert sensor.native_value is not None  # El valor depèn de les dades del coordinator
@@ -294,6 +307,7 @@ def test_forecast_sensor_hourly(mock_coordinator, mock_entry):
     _mock_platform(sensor)
     
     assert sensor.translation_key == "forecast_hourly"
+    assert sensor.entity_id == "sensor.granollers_forecast_hourly"
     assert sensor.entity_category is None
     assert sensor.has_entity_name is True
     # Should return current hour's value

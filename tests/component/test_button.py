@@ -298,7 +298,7 @@ async def test_alerts_button_press_refreshes_only_alerts(
 
     await button.async_press()
 
-    mock_coordinator.async_refresh_alerts.assert_awaited_once_with()
+    mock_coordinator.async_refresh_alerts.assert_awaited_once_with(force=True)
     mock_coordinator.async_refresh_forecast.assert_not_awaited()
     mock_coordinator.async_refresh_measurements.assert_not_awaited()
 

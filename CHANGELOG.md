@@ -5,6 +5,17 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.121] - 2026-12-01
+
+### Canviat
+- Els `entity_id` generats per la integració fan servir sufixos anglesos estables, independentment de l'idioma de la interfície. Els IDs ja desats a Home Assistant no es migren automàticament.
+
+### Afegit
+- El botó per actualitzar avisos SMP està disponible encara que la consulta automàtica estigui desactivada.
+
+### Arreglat
+- L'estimació dels dies de quota de predicció inclou la consulta SMP diària quan està activada.
+
 ## [1.2.120] - 2026-12-01
 
 ### Afegit

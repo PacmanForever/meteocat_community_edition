@@ -43,17 +43,18 @@ async def test_async_setup_entry_external_mode(mock_hass, mock_coordinator, mock
     
     async_add_entities.assert_called_once()
     args = async_add_entities.call_args[0][0]
-    assert len(args) == 2
+    assert len(args) == 3
     assert args[0].unique_id == "test_entry_refresh_measurements"
     assert args[1].unique_id == "test_entry_refresh_forecast"
+    assert args[2].unique_id == "test_entry_refresh_alerts"
 
 @pytest.mark.asyncio
-async def test_async_setup_entry_adds_alert_button_when_enabled(
+async def test_async_setup_entry_adds_alert_button_when_disabled(
     mock_hass, mock_coordinator, mock_entry
 ):
-    """Add the manual alert button only when alert polling is enabled."""
+    """Keep the manual alert button available when automatic polling is disabled."""
     mock_entry.runtime_data = mock_coordinator
-    mock_coordinator.enable_smp_alerts = True
+    mock_coordinator.enable_smp_alerts = False
     async_add_entities = MagicMock()
 
     await async_setup_entry(mock_hass, mock_entry, async_add_entities)
@@ -83,14 +84,15 @@ async def test_async_setup_entry_local_mode(mock_hass, mock_coordinator):
     
     async_add_entities.assert_called_once()
     args = async_add_entities.call_args[0][0]
-    assert len(args) == 1
+    assert len(args) == 2
     assert args[0].unique_id == "test_entry_muni_refresh_forecast"
+    assert args[1].unique_id == "test_entry_muni_refresh_alerts"
 
 @pytest.mark.asyncio
-async def test_async_setup_entry_local_mode_adds_alert_button_when_enabled(
+async def test_async_setup_entry_local_mode_has_alert_button_when_disabled(
     mock_hass, mock_coordinator
 ):
-    """Add manual SMP refresh to local mode when alerts are enabled."""
+    """Add manual SMP refresh to local mode even when automatic alerts are disabled."""
     entry = MagicMock()
     entry.entry_id = "test_entry_muni"
     entry.data = {
@@ -99,7 +101,7 @@ async def test_async_setup_entry_local_mode_adds_alert_button_when_enabled(
         "municipality_name": "Granollers",
     }
     entry.runtime_data = mock_coordinator
-    mock_coordinator.enable_smp_alerts = True
+    mock_coordinator.enable_smp_alerts = False
     async_add_entities = MagicMock()
 
     await async_setup_entry(mock_hass, entry, async_add_entities)

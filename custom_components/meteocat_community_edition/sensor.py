@@ -144,7 +144,7 @@ async def async_setup_entry(
     municipality_code = entry.data.get(CONF_MUNICIPALITY_CODE, "")
     
     if mode == MODE_EXTERNAL:
-        station_name = entry.data.get(CONF_STATION_NAME, f"Estaci\u00f3 {station_code}")
+        station_name = entry.data.get(CONF_STATION_NAME, f"Station {station_code}")
         entity_name = station_name  # Visual name without code (for forecast sensors)
         entity_name_with_code = f"{station_name} {station_code}"  # For device grouping
         
@@ -177,7 +177,9 @@ async def async_setup_entry(
             entities.append(MeteocatBeaufortSensor(coordinator, entry, entity_name_with_code))
             entities.append(MeteocatBeaufortDescriptionSensor(coordinator, entry, entity_name_with_code))
     else:
-        entity_name = entry.data.get(CONF_MUNICIPALITY_NAME, f"Municipi {municipality_code}")
+        entity_name = entry.data.get(
+            CONF_MUNICIPALITY_NAME, f"Municipality {municipality_code}"
+        )
         entity_name_with_code = entity_name  # For device grouping
 
         # Add UTCI Sensor (Local)
@@ -378,11 +380,15 @@ class MeteocatQuotaSensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):
             # XEMA: include station code in entity_id
             base_name = entity_name.replace(f" {station_code}", "").lower().replace(" ", "_")
             code_lower = station_code.lower()
-            self.entity_id = f"sensor.{base_name}_{code_lower}_quota_disponible_{plan_id}"
+            entity_plan_id = plan_id.replace("prediccio", "forecast")
+            self.entity_id = (
+                f"sensor.{base_name}_{code_lower}_available_quota_{entity_plan_id}"
+            )
         else:
             # Municipal: no code in entity_id
             base_name = entity_name.lower().replace(" ", "_")
-            self.entity_id = f"sensor.{base_name}_quota_disponible_{plan_id}"
+            entity_plan_id = plan_id.replace("prediccio", "forecast")
+            self.entity_id = f"sensor.{base_name}_available_quota_{entity_plan_id}"
         
         # Set device info to group with weather entity
         self._attr_device_info = {
@@ -609,6 +615,9 @@ class MeteocatXemaSensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_has_entity_name = True
         self._attr_translation_key = key
+        base_name = entity_name.lower().replace(" ", "_")
+        code_lower = station_code.lower().replace(" ", "_")
+        self.entity_id = f"sensor.{base_name}_{code_lower}_{key}"
         
         self._attr_device_class = self._sensor_config["device_class"]
         self._attr_native_unit_of_measurement = self._sensor_config["unit"]
@@ -685,6 +694,8 @@ class MeteocatForecastSensor(CoordinatorEntity[MeteocatCoordinator], SensorEntit
             self._attr_translation_key = "forecast_hourly"
         else:
             self._attr_translation_key = "forecast_daily"
+        base_name = entity_name.lower().replace(" ", "_")
+        self.entity_id = f"sensor.{base_name}_forecast_{forecast_type}"
         
         # Set device info
         self._attr_device_info = {
@@ -1518,7 +1529,7 @@ class MeteocatComarcaNameSensor(SensorEntity):
         
         # Set explicit entity_id
         base_name = entity_name.lower().replace(" ", "_")
-        self.entity_id = f"sensor.{base_name}_comarca_name"
+        self.entity_id = f"sensor.{base_name}_county_name"
         
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
@@ -1708,7 +1719,7 @@ class MeteocatProvinciaNameSensor(SensorEntity):
         
         # Set explicit entity_id
         base_name = entity_name.lower().replace(" ", "_")
-        self.entity_id = f"sensor.{base_name}_provincia_name"
+        self.entity_id = f"sensor.{base_name}_province_name"
         
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
@@ -1771,7 +1782,7 @@ class MeteocatStationComarcaNameSensor(SensorEntity):
         # Set explicit entity_id
         base_name = entity_name.replace(f" {station_code}", "").lower().replace(" ", "_")
         code_lower = station_code.lower()
-        self.entity_id = f"sensor.{base_name}_{code_lower}_comarca_name"
+        self.entity_id = f"sensor.{base_name}_{code_lower}_county_name"
         
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
@@ -1896,7 +1907,7 @@ class MeteocatStationProvinciaNameSensor(SensorEntity):
         # Set explicit entity_id
         base_name = entity_name.replace(f" {station_code}", "").lower().replace(" ", "_")
         code_lower = station_code.lower()
-        self.entity_id = f"sensor.{base_name}_{code_lower}_provincia_name"
+        self.entity_id = f"sensor.{base_name}_{code_lower}_province_name"
         
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
@@ -1956,10 +1967,16 @@ class MeteocatEstimatedDaysRemainingSensor(MeteocatQuotaSensor):
         if mode == MODE_EXTERNAL and station_code:
             base_name = entity_name.replace(f" {station_code}", "").lower().replace(" ", "_")
             code_lower = station_code.lower()
-            self.entity_id = f"sensor.{base_name}_{code_lower}_quota_dies_estimats_{plan_id}"
+            entity_plan_id = plan_id.replace("prediccio", "forecast")
+            self.entity_id = (
+                f"sensor.{base_name}_{code_lower}_estimated_days_remaining_{entity_plan_id}"
+            )
         else:
             base_name = entity_name.lower().replace(" ", "_")
-            self.entity_id = f"sensor.{base_name}_quota_dies_estimats_{plan_id}"
+            entity_plan_id = plan_id.replace("prediccio", "forecast")
+            self.entity_id = (
+                f"sensor.{base_name}_estimated_days_remaining_{entity_plan_id}"
+            )
 
     def _get_daily_consumption(self) -> int:
         """Calculate estimated daily consumption."""
@@ -1983,6 +2000,10 @@ class MeteocatEstimatedDaysRemainingSensor(MeteocatQuotaSensor):
                 calls_per_update += 1
             if self.coordinator.enable_forecast_hourly:
                 calls_per_update += 1
+            daily_consumption = updates_per_day * calls_per_update
+            if self.coordinator.enable_smp_alerts:
+                daily_consumption += 1
+            return daily_consumption
         elif "quota" in plan_name_lower:
             calls_per_update = 1
             
@@ -2047,6 +2068,17 @@ class MeteocatUTCISensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):
         self._mode = entry.data.get(CONF_MODE)
         self._device_name = device_name
         self._attr_unique_id = f"{entry.entry_id}_utci"
+        station_code = entry.data.get(CONF_STATION_CODE, "")
+        base_name = device_name.replace(f" {station_code}", "").lower().replace(
+            " ", "_"
+        )
+        if self._mode == MODE_EXTERNAL and station_code:
+            code_lower = station_code.lower().replace(" ", "_")
+            self.entity_id = (
+                f"sensor.{base_name}_{code_lower}_{self._attr_translation_key}"
+            )
+        else:
+            self.entity_id = f"sensor.{base_name}_{self._attr_translation_key}"
         
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},

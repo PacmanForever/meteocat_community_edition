@@ -570,7 +570,9 @@ class MeteocatLocalWeather(MeteocatWeather):
         if enable_hourly:
             self._attr_supported_features |= WeatherEntityFeature.FORECAST_HOURLY
         self._entry = entry
-        municipality_name = entry.data.get(CONF_MUNICIPALITY_NAME, "Estació Local")
+        municipality_name = entry.data.get(
+            CONF_MUNICIPALITY_NAME, "Local Municipality"
+        )
         self._attr_attribution = f"Estació {municipality_name} (local) + Predicció Meteocat"
         self._attr_name = municipality_name
         self._attr_unique_id = f"{entry.entry_id}_weather_local"

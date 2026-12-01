@@ -82,14 +82,25 @@ _SMP_METEORS = {
     "night_heat": "calor nocturna",
     "violent_weather": "temps violent",
 }
+_SMP_METEOR_ENTITY_ID_SLUGS = {
+    "rain_accumulation": "rain_accumulation",
+    "rain_intensity": "rain_intensity",
+    "wind": "wind",
+    "heat": "heat",
+    "cold": "cold",
+    "sea_state": "sea_state",
+    "snow": "snow",
+    "night_heat": "night_heat",
+    "violent_weather": "violent_weather",
+}
 
 
 def _smp_alert_entity_id(entity_name: str, meteor_key: str | None) -> str:
     """Return a stable entity ID based on the configured station and meteor."""
     meteor_slug = (
-        "meteor" if meteor_key is None else slugify(_SMP_METEORS[meteor_key])
+        "all" if meteor_key is None else _SMP_METEOR_ENTITY_ID_SLUGS[meteor_key]
     )
-    return f"binary_sensor.{slugify(entity_name)}_avis_{meteor_slug}"
+    return f"binary_sensor.{slugify(entity_name)}_alert_{meteor_slug}"
 
 
 async def async_setup_entry(
@@ -105,12 +116,14 @@ async def async_setup_entry(
     station_code = entry.data.get(CONF_STATION_CODE, "")
     
     if mode == MODE_EXTERNAL:
-        station_name = entry.data.get(CONF_STATION_NAME, f"Estació {station_code}")
+        station_name = entry.data.get(CONF_STATION_NAME, f"Station {station_code}")
         entity_name = station_name
         entity_name_with_code = f"{station_name} {station_code}"
     else:
         municipality_code = entry.data.get(CONF_MUNICIPALITY_CODE, "")
-        entity_name = entry.data.get(CONF_MUNICIPALITY_NAME, f"Municipi {municipality_code}")
+        entity_name = entry.data.get(
+            CONF_MUNICIPALITY_NAME, f"Municipality {municipality_code}"
+        )
         entity_name_with_code = entity_name
 
     entities: list[BinarySensorEntity] = [
@@ -287,7 +300,7 @@ class MeteocatSmpAlertsEnabledBinarySensor(BinarySensorEntity):
         self._coordinator = coordinator
         self._attr_unique_id = f"{entry.entry_id}_smp_alerts_enabled"
         self.entity_id = (
-            f"binary_sensor.{slugify(entity_name)}_avisos_de_perill"
+            f"binary_sensor.{slugify(entity_name)}_hazard_alerts_enabled"
         )
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
@@ -330,6 +343,9 @@ class MeteocatForecastConfigurationBinarySensor(BinarySensorEntity):
         self._forecast_type = forecast_type
         self._attr_unique_id = f"{entry.entry_id}_forecast_{forecast_type}_enabled"
         self._attr_translation_key = f"forecast_{forecast_type}_config"
+        self.entity_id = (
+            f"binary_sensor.{slugify(device_name)}_forecast_{forecast_type}_enabled"
+        )
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
             "name": device_name,

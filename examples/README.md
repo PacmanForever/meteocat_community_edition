@@ -41,10 +41,10 @@ Targetes per al dashboard de Home Assistant organitzades en 10 seccions:
 Exemple:
 ```yaml
 # Canvia això:
-entity_id: sensor.granollers_prediccio_diaria
+entity_id: sensor.granollers_forecast_daily
 
 # Pel teu sensor:
-entity_id: sensor.barcelona_prediccio_diaria
+entity_id: sensor.barcelona_forecast_daily
 ```
 
 ### Targetes Lovelace
@@ -71,15 +71,15 @@ entity: weather.sabadell_x4
 - Sensors: `sensor.{estacio}_{codi}_*`
 - Botó: `button.{estacio}_{codi}_refresh`
 
-Exemple: `weather.granollers_ym`, `sensor.granollers_ym_quota_prediccio`
+Exemple: `weather.granollers_ym`, `sensor.granollers_ym_available_quota_forecast_100`
 
 ### Entity IDs de Mode Municipal
-- Predicció horària: `sensor.{municipi}_prediccio_horaria`
-- Predicció diària: `sensor.{municipi}_prediccio_diaria`
+- Predicció horària: `sensor.{municipi}_forecast_hourly`
+- Predicció diària: `sensor.{municipi}_forecast_daily`
 - Sensors: `sensor.{municipi}_*`
 - Botó: `button.{municipi}_refresh`
 
-Exemple: `sensor.granollers_prediccio_diaria`, `button.granollers_refresh`
+Exemple: `sensor.granollers_forecast_daily`, `button.granollers_refresh`
 
 ### Targetes personalitzades recomanades
 

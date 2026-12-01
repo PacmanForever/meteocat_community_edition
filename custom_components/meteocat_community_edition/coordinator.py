@@ -514,9 +514,9 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._schedule_next_alert_update()
         await self.async_refresh_alerts()
 
-    async def async_refresh_alerts(self) -> None:
+    async def async_refresh_alerts(self, *, force: bool = False) -> None:
         """Fetch current SMP warnings without refreshing forecasts or quotas."""
-        if not self.enable_smp_alerts:
+        if not self.enable_smp_alerts and not force:
             return
 
         if not self.comarca_code:

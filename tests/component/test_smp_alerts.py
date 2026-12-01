@@ -203,6 +203,20 @@ async def test_alert_updates_are_disabled_without_opt_in(coordinator):
 
 
 @pytest.mark.asyncio
+async def test_manual_alert_refresh_can_run_without_daily_opt_in(coordinator):
+    """An explicit manual request works even when daily alert polling is disabled."""
+    coordinator.enable_smp_alerts = False
+    coordinator.api.get_smp_open_episodes = AsyncMock(return_value=[])
+    coordinator.async_set_updated_data = MagicMock()
+
+    await coordinator.async_refresh_alerts(force=True)
+
+    coordinator.api.get_smp_open_episodes.assert_awaited_once_with()
+    updated_data = coordinator.async_set_updated_data.call_args.args[0]
+    assert updated_data["smp_alerts"] == []
+
+
+@pytest.mark.asyncio
 async def test_smp_api_method_uses_open_episodes_endpoint():
     """The SMP client uses the documented current open-episodes endpoint."""
     session = MagicMock()

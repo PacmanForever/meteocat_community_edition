@@ -38,6 +38,7 @@ def mock_entry():
 def test_beaufort_sensor_init(mock_coordinator, mock_entry):
     sensor = MeteocatBeaufortSensor(mock_coordinator, mock_entry, "Test Station YM")
     assert sensor.unique_id == "test_entry_beaufort_index"
+    assert sensor.entity_id == "sensor.test_station_ym_beaufort_index"
     assert sensor.translation_key == "beaufort_index"
     assert sensor.device_class is None # Integer
     assert sensor.state_class == SensorStateClass.MEASUREMENT

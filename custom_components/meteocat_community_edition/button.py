@@ -51,12 +51,11 @@ async def async_setup_entry(
             MeteocatRefreshForecastButton(coordinator, entry, entity_name, device_name, mode)
         )
 
-    if coordinator.enable_smp_alerts is True:
-        buttons.append(
-            MeteocatRefreshAlertsButton(
-                coordinator, entry, entity_name, device_name, mode
-            )
+    buttons.append(
+        MeteocatRefreshAlertsButton(
+            coordinator, entry, entity_name, device_name, mode
         )
+    )
     
     async_add_entities(buttons)
 
@@ -226,4 +225,4 @@ class MeteocatRefreshAlertsButton(
 
     async def async_press(self) -> None:
         """Fetch SMP alerts without refreshing forecasts or measurements."""
-        await self.coordinator.async_refresh_alerts()
+        await self.coordinator.async_refresh_alerts(force=True)

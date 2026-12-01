@@ -33,6 +33,7 @@ def mock_entry():
 def test_sensor_init(mock_coordinator, mock_entry):
     sensor = MeteocatUTCISensor(mock_coordinator, mock_entry, "Test Station YM")
     assert sensor.unique_id == "test_entry_utci"
+    assert sensor.entity_id == "sensor.test_station_ym_utci_index"
     assert sensor.translation_key == "utci_index"
     assert sensor.device_class == SensorDeviceClass.TEMPERATURE
     assert sensor.native_unit_of_measurement == UnitOfTemperature.CELSIUS

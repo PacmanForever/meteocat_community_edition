@@ -60,6 +60,7 @@ This document outlines the specific requirements for the Meteocat Community Edit
 - **Buttons**: Manual refresh buttons for measurements and forecasts
 - **Weather**: Main weather entity with current conditions and forecasts
 - **Device Classes**: Various HA device classes for sensors
+- **Entity IDs**: Use stable English identifiers across UI languages; entity names remain localized
 - **Events**: meteocat_community_edition_data_updated, meteocat_community_edition_next_update_changed
 - **Device Triggers**: data_updated, next_update_changed triggers for automations
 

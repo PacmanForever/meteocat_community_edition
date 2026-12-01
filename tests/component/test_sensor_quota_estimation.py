@@ -45,6 +45,7 @@ def mock_coordinator():
     # Default forecast configuration
     coordinator.enable_forecast_daily = True
     coordinator.enable_forecast_hourly = True
+    coordinator.enable_smp_alerts = False
     
     return coordinator
 
@@ -77,7 +78,9 @@ def test_days_remaining_sensor_init(mock_coordinator, mock_entry):
     
     assert sensor.name == "Dies disponibles predicció"
     assert sensor.unique_id == "test_entry_id_quota_dies_estimats_prediccio"
-    assert sensor.entity_id == "sensor.granollers_ym_quota_dies_estimats_prediccio"
+    assert sensor.entity_id == (
+        "sensor.granollers_ym_estimated_days_remaining_forecast"
+    )
     assert sensor.native_unit_of_measurement == "dies"
     assert sensor.icon == "mdi:calendar-clock"
 
@@ -108,6 +111,32 @@ def test_days_remaining_calculation_prediccio_2_updates(mock_coordinator, mock_e
     )
     
     assert sensor.native_value == 250.0
+
+
+def test_days_remaining_includes_daily_smp_request_when_enabled(
+    mock_coordinator, mock_entry
+):
+    """Include the separate daily SMP call in the shared forecast quota."""
+    mock_coordinator.enable_smp_alerts = True
+    plan_data = {"nom": "Predicció", "peticions_disponibles": 1000}
+    mock_coordinator.data = {
+        "quotes": {"plans": [{"nom": "Predicció", "consultesRestants": 1000}]}
+    }
+
+    sensor = MeteocatEstimatedDaysRemainingSensor(
+        mock_coordinator,
+        mock_entry,
+        plan_data,
+        "Granollers",
+        "Granollers YM",
+        MODE_EXTERNAL,
+        "YM",
+    )
+
+    # Two forecast calls per update, twice daily, plus one SMP call per day.
+    assert sensor._get_daily_consumption() == 5
+    assert sensor.native_value == 200.0
+
 
 def test_days_remaining_calculation_prediccio_3_updates(mock_coordinator, mock_entry):
     """Test calculation for Predicció plan with 3 updates/day."""
