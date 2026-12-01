@@ -54,6 +54,7 @@ async def test_forecast_coordinator_update_success(hass, mock_api, mock_entry):
     """Test forecast coordinator successful update."""
     with patch("custom_components.meteocat_community_edition.coordinator.MeteocatAPI", return_value=mock_api):
         coordinator = MeteocatForecastCoordinator(hass, mock_entry)
+        coordinator._is_first_refresh = False
         # Mock async_get_clientsession to avoid errors
         with patch("custom_components.meteocat_community_edition.coordinator.async_get_clientsession"):
              data = await coordinator._async_update_data()
@@ -74,6 +75,7 @@ async def test_forecast_coordinator_update_daily_only(hass, mock_api, mock_entry
     
     with patch("custom_components.meteocat_community_edition.coordinator.MeteocatAPI", return_value=mock_api):
         coordinator = MeteocatForecastCoordinator(hass, mock_entry)
+        coordinator._is_first_refresh = False
         with patch("custom_components.meteocat_community_edition.coordinator.async_get_clientsession"):
              data = await coordinator._async_update_data()
         
@@ -90,6 +92,7 @@ async def test_forecast_coordinator_update_hourly_only(hass, mock_api, mock_entr
     
     with patch("custom_components.meteocat_community_edition.coordinator.MeteocatAPI", return_value=mock_api):
         coordinator = MeteocatForecastCoordinator(hass, mock_entry)
+        coordinator._is_first_refresh = False
         with patch("custom_components.meteocat_community_edition.coordinator.async_get_clientsession"):
              data = await coordinator._async_update_data()
         
@@ -181,6 +184,7 @@ async def test_forecast_coordinator_retryable_error(hass, mock_api, mock_entry):
     
     with patch("custom_components.meteocat_community_edition.coordinator.MeteocatAPI", return_value=mock_api):
         coordinator = MeteocatForecastCoordinator(hass, mock_entry)
+        coordinator._is_first_refresh = False
         coordinator._schedule_retry_update = AsyncMock()
         
         with patch("custom_components.meteocat_community_edition.coordinator.async_get_clientsession"):

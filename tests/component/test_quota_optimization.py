@@ -66,16 +66,10 @@ async def test_quota_optimization_call_counts(mock_hass, mock_entry, mock_api):
         coordinator.enable_forecast_daily = True
         coordinator.enable_forecast_hourly = True
         
-        # --- First Update (Cold Cache) ---
+        # --- Startup: no forecast cache exists, so all required data is queried ---
         await coordinator._async_update_data()
         
-        # Verify calls for first update (should be 6)
-        # 1. Measurements
-        # 2. Stations (cache miss)
-        # 3. Municipality (cache miss)
-        # 4. Forecast Daily
-        # 5. Forecast Hourly
-        # 6. Quotes
+        # Measurements, station metadata, municipality mapping, forecasts, and quotes.
         assert mock_api.get_station_measurements.call_count == 1
         assert mock_api.get_stations.call_count == 1
         assert mock_api.find_municipality_for_station.call_count == 1
@@ -98,6 +92,8 @@ async def test_quota_optimization_call_counts(mock_hass, mock_entry, mock_api):
         # But crucially, the coordinator reads from self.entry.data or self.station_data
         # The fix ensures self.entry.data is updated via the mock side_effect
         
+        coordinator._force_measurements = True
+        coordinator._force_forecast = True
         await coordinator._async_update_data()
         
         # Verify calls for second update (should be 4)
@@ -161,6 +157,7 @@ async def test_local_mode_stability(mock_hass, mock_api):
         # Enable both forecasts
         coordinator.enable_forecast_daily = True
         coordinator.enable_forecast_hourly = True
+        coordinator._is_first_refresh = False
         
         # Reset mocks
         mock_api.reset_mock()

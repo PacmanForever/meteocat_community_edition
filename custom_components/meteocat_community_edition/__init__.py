@@ -49,15 +49,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: MeteocatConfigEntry) -> 
     The order of operations is CRITICAL to prevent API quota exhaustion:
     
     1. async_config_entry_first_refresh() - Performs the initial data update
-    2. async_ensure_quotes_initialized() - Fetches quotas only if no quote query
+    2. async_ensure_smp_alerts_initialized() - Fetches enabled SMP alerts only
+       if their persisted state could not be restored
+    3. async_ensure_quotes_initialized() - Fetches quotas only if no quote query
        was attempted and no successful quote timestamp is available
-    3. _schedule_next_update() - Schedules future updates at configured times
+    4. _schedule_next_update() - Schedules future updates at configured times
     
     Do not add extra measurement or forecast refreshes here. The quota-only
     fallback is skipped if the initial update already queried quotes.
     Measurements and forecasts update at configured times (default 06:00 and 14:00).
-    SMP alerts update separately once daily at 07:00 local time, without an initial
-    alert request on setup.
+    SMP alerts update separately once daily at 07:00 local time, or at setup if
+    enabled and no persisted alert state is available.
     
     Test Coverage: test_no_duplicate_updates_on_ha_restart in test_scheduled_updates.py
     """
@@ -84,8 +86,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: MeteocatConfigEntry) -> 
     if reload_state is None:
         await coordinator.async_load_forecast_cache()
         await coordinator.async_load_smp_state()
-        # Initial setup and Home Assistant restarts refresh forecasts only when
-        # no recent cached forecast is available.
         await coordinator.async_config_entry_first_refresh()
     else:
         coordinator.data = reload_state["data"]
@@ -103,6 +103,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: MeteocatConfigEntry) -> 
         coordinator._skip_initial_api_update = True
         await coordinator.async_config_entry_first_refresh()
 
+    await coordinator.async_ensure_smp_alerts_initialized()
     await coordinator.async_ensure_quotes_initialized()
     
     entry.runtime_data = coordinator

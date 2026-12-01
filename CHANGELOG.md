@@ -5,6 +5,13 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.126] - 2026-12-01
+
+### Canviat
+- El sensor d'estat de l'última actualització utilitza un nom traduït sense «correcte»; el sensor de quotes segueix el mateix format que els altres timestamps.
+- A l'arrencada, es consulten els avisos SMP activats si no se'n poden restaurar les dades anteriors.
+- S'afegeixen missatges de diagnòstic per a la restauració de les dades de predicció i avisos.
+
 ## [1.2.125] - 2026-12-01
 
 ### Canviat

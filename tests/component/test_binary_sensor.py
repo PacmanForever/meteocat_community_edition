@@ -90,9 +90,9 @@ def test_binary_sensor_initialization_external_mode(mock_coordinator_success, mo
     assert sensor.unique_id == "test_entry_update_state"
     assert sensor.device_class == "problem"
     assert sensor.entity_category == "diagnostic"
-    assert sensor.has_entity_name is False
+    assert sensor.has_entity_name is True
     assert sensor.translation_key == "update_state"
-    assert sensor.name == "Última actualització correcte"
+    assert not hasattr(sensor, "_attr_name")
     assert sensor.entity_id == "binary_sensor.granollers_ym_update"
 
 
@@ -109,10 +109,30 @@ def test_binary_sensor_initialization_local_mode(mock_coordinator_success, mock_
     
     assert sensor.unique_id == "test_entry_update_state"
     assert sensor.entity_category == "diagnostic"
-    assert sensor.has_entity_name is False
+    assert sensor.has_entity_name is True
     assert sensor.translation_key == "update_state"
-    assert sensor.name == "Última actualització correcte"
+    assert not hasattr(sensor, "_attr_name")
     assert sensor.entity_id == "binary_sensor.barcelona_update"
+
+
+def test_update_status_name_uses_home_assistant_translation(
+    mock_coordinator_success, mock_entry_locality
+):
+    """The sensor exposes its translated name through Home Assistant."""
+    sensor = MeteocatUpdateStatusBinarySensor(
+        mock_coordinator_success, mock_entry_locality, "Barcelona", "Barcelona",
+        MODE_LOCAL,
+    )
+    sensor.platform_data = MagicMock(
+        platform_name=DOMAIN, domain="binary_sensor",
+        platform_translations={
+            f"component.{DOMAIN}.entity.binary_sensor.update_state.name":
+            "Última actualització"
+        },
+        component_translations={},
+    )
+
+    assert sensor.name == "Última actualització"
 
 
 def test_calculated_external_conditions(mock_coordinator_success, mock_entry_external):

@@ -114,6 +114,9 @@ async def test_coordinator_xema_mode_update(mock_hass, mock_api, mock_entry_xema
     """Test coordinator update in XEMA mode."""
     coordinator = MeteocatCoordinator(mock_hass, mock_entry_xema)
     coordinator.api = mock_api
+    coordinator._is_first_refresh = False
+    coordinator._force_measurements = True
+    coordinator._force_forecast = True
     
     data = await coordinator._async_update_data()
     
@@ -130,6 +133,7 @@ async def test_coordinator_local_mode_update(mock_hass, mock_api, mock_entry_loc
     """Test coordinator update in Municipal mode."""
     coordinator = MeteocatCoordinator(mock_hass, mock_entry_local)
     coordinator.api = mock_api
+    coordinator._is_first_refresh = False
     
     data = await coordinator._async_update_data()
     

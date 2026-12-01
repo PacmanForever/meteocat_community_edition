@@ -47,6 +47,7 @@ async def test_coordinator_calls_both_when_enabled(hass, mock_api, mock_entry):
     """Test coordinator calls both forecast APIs when both are enabled."""
     with patch("custom_components.meteocat_community_edition.coordinator.MeteocatAPI", return_value=mock_api):
         coordinator = MeteocatCoordinator(hass, mock_entry)
+        coordinator._is_first_refresh = False
         # Mock async_get_clientsession to avoid errors
         with patch("custom_components.meteocat_community_edition.coordinator.async_get_clientsession"):
              await coordinator._async_update_data()
@@ -61,6 +62,7 @@ async def test_coordinator_skips_daily_when_disabled(hass, mock_api, mock_entry)
     
     with patch("custom_components.meteocat_community_edition.coordinator.MeteocatAPI", return_value=mock_api):
         coordinator = MeteocatCoordinator(hass, mock_entry)
+        coordinator._is_first_refresh = False
         with patch("custom_components.meteocat_community_edition.coordinator.async_get_clientsession"):
             await coordinator._async_update_data()
         
@@ -74,6 +76,7 @@ async def test_coordinator_skips_hourly_when_disabled(hass, mock_api, mock_entry
     
     with patch("custom_components.meteocat_community_edition.coordinator.MeteocatAPI", return_value=mock_api):
         coordinator = MeteocatCoordinator(hass, mock_entry)
+        coordinator._is_first_refresh = False
         with patch("custom_components.meteocat_community_edition.coordinator.async_get_clientsession"):
             await coordinator._async_update_data()
         

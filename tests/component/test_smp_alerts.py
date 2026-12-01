@@ -1,6 +1,6 @@
 """Tests for daily SMP alert updates."""
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -139,6 +139,29 @@ async def test_alert_refresh_updates_quotes_without_refreshing_forecasts(coordin
 
 
 @pytest.mark.asyncio
+async def test_startup_fetches_alerts_when_no_restored_state_exists(coordinator):
+    """Startup queries SMP when there is no persisted alert result."""
+    coordinator.api.get_smp_open_episodes.return_value = []
+    coordinator.api.get_quotes = AsyncMock(return_value={"plans": []})
+    with patch.object(coordinator, "async_set_updated_data") as set_updated_data:
+        await coordinator.async_ensure_smp_alerts_initialized()
+
+    coordinator.api.get_smp_open_episodes.assert_awaited_once_with()
+    coordinator.api.get_quotes.assert_awaited_once_with()
+    assert set_updated_data.call_args.args[0]["smp_alerts"] == []
+
+
+@pytest.mark.asyncio
+async def test_startup_reuses_restored_alert_state(coordinator):
+    """Startup does not repeat the SMP request when restored alerts exist."""
+    coordinator.data = {"smp_alerts": []}
+
+    await coordinator.async_ensure_smp_alerts_initialized()
+
+    coordinator.api.get_smp_open_episodes.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_alert_refresh_keeps_alerts_when_quote_refresh_fails(
     coordinator, caplog
 ):
@@ -256,6 +279,73 @@ async def test_smp_state_restores_last_alert_timestamp(coordinator):
     assert coordinator.data["forecast"] == {"cached": True}
     assert coordinator.data["smp_alerts"][0]["meteor"] == "Vent"
     assert coordinator.data["smp_alerts_updated_at"] == "2026-11-30T07:00:00+00:00"
+
+
+@pytest.mark.asyncio
+async def test_smp_alert_refresh_survives_coordinator_restart(hass):
+    """Persist a successful alert refresh and restore it through HA storage."""
+    now = dt_util.utcnow()
+    episodes = [
+        {
+            "estat": {"nom": "Obert"},
+            "meteor": {"nom": "Vent"},
+            "avisos": [
+                {
+                    "tipus": "Avís",
+                    "estat": "Vigent",
+                    "dataInici": (now - timedelta(hours=1)).isoformat(),
+                    "dataFi": (now + timedelta(hours=1)).isoformat(),
+                    "evolucions": [
+                        {
+                            "periodes": [
+                                {
+                                    "nom": "06-12",
+                                    "afectacions": [
+                                        {"idComarca": 31, "perill": 3}
+                                    ],
+                                }
+                            ]
+                        }
+                    ],
+                }
+            ],
+        }
+    ]
+    entry = MagicMock()
+    entry.data = {
+        CONF_API_KEY: "test-key",
+        CONF_COMARCA_CODE: "31",
+        CONF_ENABLE_SMP_ALERTS: True,
+        CONF_MODE: MODE_LOCAL,
+    }
+    entry.options = {}
+    entry.entry_id = "persistent-smp-entry"
+
+    with patch(
+        "custom_components.meteocat_community_edition.coordinator.async_get_clientsession"
+    ):
+        coordinator = MeteocatCoordinator(hass, entry)
+    coordinator.api.get_smp_open_episodes = AsyncMock(return_value=episodes)
+    coordinator.api.get_quotes = AsyncMock(return_value={"plans": []})
+    with patch.object(coordinator, "async_set_updated_data"):
+        await coordinator.async_refresh_alerts()
+
+    with patch(
+        "custom_components.meteocat_community_edition.coordinator.async_get_clientsession"
+    ):
+        restarted_coordinator = MeteocatCoordinator(hass, entry)
+    await restarted_coordinator.async_load_smp_state()
+
+    assert restarted_coordinator.data["smp_alerts"][0]["meteor"] == "Vent"
+    assert restarted_coordinator.data["smp_alerts_updated_at"] == (
+        coordinator.last_alert_update.isoformat()
+    )
+
+    restarted_coordinator.api.get_quotes = AsyncMock(return_value={"plans": []})
+    restarted_coordinator._fire_events = MagicMock()
+    refreshed_data = await restarted_coordinator._async_update_data()
+
+    assert refreshed_data["smp_alerts"][0]["meteor"] == "Vent"
 
 
 def test_alert_scheduler_targets_next_local_seven_am(coordinator):

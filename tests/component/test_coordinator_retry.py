@@ -420,7 +420,7 @@ async def test_full_retry_cycle_success(mock_hass, mock_api, mock_entry_xema, mo
         assert data is not None
         assert data.get("measurements") is not None
         
-        # Forecast retries refresh the quota data after the forecast request.
+        # The retry refreshes quotas after the forecast request.
         assert mock_api.get_quotes.call_count == 1
 
 

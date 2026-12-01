@@ -97,14 +97,9 @@ async def test_coordinator_recovery_from_failure(hass: HomeAssistant, mock_api):
         mock_api.get_station_measurements.side_effect = None
         mock_api.get_quotes.side_effect = None
         
-        # Force manual update (not update hour)
-        # _should_fetch_forecast should return False because forecast is present (it succeeded in first run)
-        
-        # Verify data has forecast (it succeeded in first run)
-        assert data.get("forecast") is not None
-        
         # Set coordinator.data to the result of first run
         coordinator.async_set_updated_data(data)
+        assert data.get("forecast") is not None
         
         # Run update again
         data2 = await coordinator._async_update_data()
@@ -113,9 +108,7 @@ async def test_coordinator_recovery_from_failure(hass: HomeAssistant, mock_api):
         assert data2["quotes"] is not None
         assert data2["quotes"]["plans"][0]["consultesRestants"] == 100
         
-        # Verify forecast is NOT fetched (because it was present)
-        # We can check if get_municipal_forecast was called again
-        # It was called once in first run. Should not be called in second run.
-        assert mock_api.get_municipal_forecast.call_count == 1
+        # Forecast is retained; an off-schedule refresh does not fetch it again.
+        assert mock_api.get_municipal_forecast.await_count == 1
         
         assert mock_api.get_quotes.call_count == 2 # Called in first run (failed) and second run (success)

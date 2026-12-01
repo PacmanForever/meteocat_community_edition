@@ -265,7 +265,7 @@ def test_last_alerts_update_sensor_translations():
 def test_last_quotes_update_sensor_translations():
     """The quota update timestamp has a localized sensor name."""
     expected_names = {
-        "ca": "Última actualització de quotes",
+        "ca": "Última actualització quotes",
         "en": "Last quotes update",
         "es": "Última actualización de cuotas",
     }
@@ -280,6 +280,28 @@ def test_last_quotes_update_sensor_translations():
 
     assert (
         load_strings()["entity"]["sensor"]["last_quotes_update"]["name"]
+        == expected_names["en"]
+    )
+
+
+def test_update_state_binary_sensor_translations():
+    """The update status binary sensor has a localized name without success wording."""
+    expected_names = {
+        "ca": "Última actualització",
+        "en": "Last update",
+        "es": "Última actualización",
+    }
+
+    for language, expected_name in expected_names.items():
+        assert (
+            load_translation(language)["entity"]["binary_sensor"]["update_state"][
+                "name"
+            ]
+            == expected_name
+        )
+
+    assert (
+        load_strings()["entity"]["binary_sensor"]["update_state"]["name"]
         == expected_names["en"]
     )
 

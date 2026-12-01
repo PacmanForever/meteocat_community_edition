@@ -244,6 +244,7 @@ async def test_municipi_forecast_rate_limit_does_not_fail_coordinator(
     ):
         coordinator = MeteocatCoordinator(mock_hass, mock_entry_municipi)
         coordinator.api = mock_api_quota_exhausted
+        coordinator._is_first_refresh = False
 
         data = await coordinator._async_update_data()
 

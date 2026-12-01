@@ -310,7 +310,7 @@
         "name": "Última actualització avisos"
       },
       "last_quotes_update": {
-        "name": "Última actualització de quotes"
+        "name": "Última actualització quotes"
       },
       "quota_summary": {
         "name": "Resum de quotes API",
@@ -451,7 +451,7 @@
         }
       },
       "update_state": {
-        "name": "Última actualització correcte"
+        "name": "Última actualització"
       }
     },
     "button": {

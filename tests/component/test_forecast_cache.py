@@ -60,6 +60,7 @@ def make_api() -> MagicMock:
     )
     api.get_stations = AsyncMock(return_value=[])
     api.get_quotes = AsyncMock(return_value={"plans": []})
+    api.get_smp_open_episodes = AsyncMock(return_value=[])
     api.find_municipality_for_station = AsyncMock(return_value=None)
     return api
 
@@ -100,6 +101,7 @@ async def test_successful_forecast_is_persisted_and_restored(hass):
     entry = make_entry()
     coordinator = MeteocatCoordinator(hass, entry)
     coordinator.api = make_api()
+    coordinator._is_first_refresh = False
 
     await coordinator._async_update_data()
 
@@ -138,6 +140,23 @@ async def test_fresh_local_cache_skips_forecast_api_on_startup(hass):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("mode", [MODE_LOCAL, MODE_EXTERNAL])
+async def test_first_refresh_fetches_missing_forecast_but_not_smp_alerts(hass, mode):
+    """Startup fetches missing forecasts, while SMP alerts are initialized separately."""
+    entry = make_entry(mode)
+    coordinator = MeteocatCoordinator(hass, entry)
+    api = make_api()
+    coordinator.api = api
+
+    await coordinator._async_update_data()
+
+    api.get_municipal_forecast.assert_awaited_once_with("080193")
+    api.get_hourly_forecast.assert_not_awaited()
+    api.get_smp_open_episodes.assert_not_awaited()
+    assert coordinator.last_forecast_update is not None
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("cache_age", "cache_municipality"),
     [
@@ -150,7 +169,7 @@ async def test_fresh_local_cache_skips_forecast_api_on_startup(hass):
 async def test_missing_stale_or_mismatched_cache_fetches_forecast(
     hass, cache_age, cache_municipality
 ):
-    """Missing, expired, or wrong-municipality data must be refreshed."""
+    """A scheduled update refreshes missing, expired, or mismatched cache data."""
     entry = make_entry()
     coordinator = MeteocatCoordinator(hass, entry)
     api = make_api()
@@ -164,6 +183,7 @@ async def test_missing_stale_or_mismatched_cache_fetches_forecast(
         )
 
     assert await coordinator.async_load_forecast_cache() is False
+    coordinator._is_first_refresh = False
     await coordinator._async_update_data()
 
     api.get_municipal_forecast.assert_awaited_once_with("080193")
@@ -226,6 +246,7 @@ async def test_cache_missing_an_enabled_forecast_is_rejected(hass):
     )
 
     assert await coordinator.async_load_forecast_cache() is False
+    coordinator._is_first_refresh = False
     await coordinator._async_update_data()
 
     api.get_municipal_forecast.assert_awaited_once_with("080193")
@@ -261,6 +282,7 @@ async def test_empty_forecast_response_is_not_persisted(hass):
     api = make_api()
     api.get_municipal_forecast.return_value = None
     coordinator.api = api
+    coordinator._is_first_refresh = False
 
     await coordinator._async_update_data()
 
@@ -281,6 +303,7 @@ async def test_partial_forecast_response_is_not_persisted(hass):
     api = make_api()
     api.get_hourly_forecast.return_value = None
     coordinator.api = api
+    coordinator._is_first_refresh = False
 
     await coordinator._async_update_data()
 

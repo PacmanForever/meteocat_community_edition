@@ -189,7 +189,7 @@ async def test_binary_sensor_setup_local(hass: HomeAssistant, mock_coordinator):
     )
     assert entity._mode == MODE_LOCAL
     # Check that for local, name is just municipality name
-    assert entity._attr_name == "Última actualització correcte"
+    assert not hasattr(entity, "_attr_name")
     assert entity.entity_id == "binary_sensor.barcelona_update"
     assert registry.async_get_entity_id(
         "binary_sensor", DOMAIN, f"{entry.entry_id}_update_state"

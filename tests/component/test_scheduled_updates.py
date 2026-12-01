@@ -210,7 +210,7 @@ async def test_api_calls_external_mode(mock_hass, mock_entry_estacio, mock_api):
     """Test API calls in ESTACIO mode to verify quota usage.
     
     Verifies:
-    1. First update calls ALL APIs.
+    1. First update calls ALL APIs when no forecast data exists.
     2. Hourly update (not forecast time) calls ONLY measurements.
     3. Forecast update time calls ALL APIs.
     """
@@ -220,12 +220,11 @@ async def test_api_calls_external_mode(mock_hass, mock_entry_estacio, mock_api):
         
         from homeassistant.util import dt as dt_util
         
-        # 1. Perform first update (initial setup)
-        # Should fetch everything regardless of time
+        # 1. Initial setup has no forecast data, so it fetches it.
         data = await coordinator._async_update_data()
         coordinator.data = data
         
-        # Verify API calls for ESTACIO mode (first time)
+        # Verify API calls for ESTACIO mode (first time).
         assert mock_api.get_stations.call_count == 1
         assert mock_api.get_station_measurements.call_count == 1
         assert mock_api.get_municipal_forecast.call_count == 1
@@ -265,7 +264,7 @@ async def test_api_calls_external_mode(mock_hass, mock_entry_estacio, mock_api):
 
 @pytest.mark.asyncio
 async def test_api_calls_local_mode(mock_hass, mock_entry_municipi, mock_api):
-    """Test API calls in MUNICIPI mode to verify quota usage."""
+    """Local mode fetches startup data when no forecast is available."""
     with patch('custom_components.meteocat_community_edition.coordinator.async_get_clientsession'):
         coordinator = MeteocatCoordinator(mock_hass, mock_entry_municipi)
         coordinator.api = mock_api
@@ -278,12 +277,12 @@ async def test_api_calls_local_mode(mock_hass, mock_entry_municipi, mock_api):
         assert mock_api.get_stations.call_count == 0
         assert mock_api.get_station_measurements.call_count == 0
         
-        # Should call: get_municipal_forecast, get_hourly_forecast, get_quotes
+        # No initial forecast data exists, so both forecast endpoints are queried.
         assert mock_api.get_municipal_forecast.call_count == 1
         assert mock_api.get_hourly_forecast.call_count == 1
         assert mock_api.get_quotes.call_count == 1
         
-        # Total: 3 API calls per update in MUNICIPI mode
+        # Total: 3 API calls on initial local setup.
         total_calls = (
             mock_api.get_municipal_forecast.call_count +
             mock_api.get_hourly_forecast.call_count +
@@ -466,11 +465,8 @@ async def test_multiple_manual_updates_allowed(mock_hass, mock_entry_estacio, mo
         # Third update: measurements (1) = 1
         assert mock_api.get_station_measurements.call_count == 3
         
-        # Total calls for all 3 updates:
-        # First: 5 calls (stations + measurements + forecast + hourly + quotes)
-        # Second: 4 calls (measurements + forecast + hourly + quotes)
-        # Third: 4 calls (measurements + forecast + hourly + quotes)
-        # Total: 13 calls
+        # First call fetches station data, measurements, forecasts and quotes.
+        # Subsequent requests at 10:00 fetch measurements and quotes only.
         total_calls = (
             mock_api.get_stations.call_count +
             mock_api.get_station_measurements.call_count +
@@ -626,7 +622,7 @@ async def test_no_duplicate_updates_on_ha_restart(mock_hass, mock_entry_estacio,
     """Test that HA restart does not cause duplicate scheduled updates.
     
     CRITICAL: When HA restarts, async_setup_entry calls:
-    1. async_config_entry_first_refresh() - triggers ONE update
+    1. async_config_entry_first_refresh() - fetches missing data once
     2. _schedule_next_update() - schedules future updates
     
     This should NOT cause duplicate updates.
@@ -647,7 +643,7 @@ async def test_no_duplicate_updates_on_ha_restart(mock_hass, mock_entry_estacio,
             assert mock_track.call_count == 1
         
         # Verify only 1 update happened (the first refresh)
-        # Should be 5 calls total (first update in ESTACIO mode)
+        # Startup makes stations, measurements, forecasts, and quota requests.
         total_calls = (
             mock_api.get_stations.call_count +
             mock_api.get_station_measurements.call_count +
@@ -719,12 +715,12 @@ async def test_should_fetch_forecast_logic(mock_hass, mock_entry_estacio, mock_a
         
         from homeassistant.util import dt as dt_util
         
-        # Case 1: First refresh (data is None)
+        # Case 1: First refresh fetches because forecast data is missing.
         coordinator.data = None
         coordinator._is_first_refresh = True
         assert coordinator._should_fetch_forecast() is True
-        
-        # Case 2: Data exists (including forecast), but time is NOT an update time
+
+        # Case 3: Data exists (including forecast), but time is NOT an update time
         coordinator.data = {
             "forecast": {"dies": [{"data": "today"}]},
             "forecast_hourly": {"dies": [{"data": "today"}]},
@@ -736,17 +732,17 @@ async def test_should_fetch_forecast_logic(mock_hass, mock_entry_estacio, mock_a
         with patch('custom_components.meteocat_community_edition.coordinator.dt_util.now', return_value=dt_util.as_local(mock_time)):
             assert coordinator._should_fetch_forecast() is False
             
-        # Case 3: Data exists, and time IS an update time (06:00)
+        # Case 4: Data exists, and time IS an update time (06:00)
         mock_time = datetime(2025, 11, 26, 6, 0, 0)
         with patch('custom_components.meteocat_community_edition.coordinator.dt_util.now', return_value=dt_util.as_local(mock_time)):
             assert coordinator._should_fetch_forecast() is True
             
-        # Case 4: Data exists, and time IS an update time (14:00)
+        # Case 5: Data exists, and time IS an update time (14:00)
         mock_time = datetime(2025, 11, 26, 14, 0, 0)
         with patch('custom_components.meteocat_community_edition.coordinator.dt_util.now', return_value=dt_util.as_local(mock_time)):
             assert coordinator._should_fetch_forecast() is True
             
-        # Case 5: Custom update times
+        # Case 6: Custom update times
         coordinator.update_time_1 = "08:30"
         
         # A configured minute is matched exactly.

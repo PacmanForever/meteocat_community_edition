@@ -329,7 +329,18 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def async_load_smp_state(self) -> None:
         """Restore the last successful SMP alert query and its current results."""
         state = await self._get_smp_state_store().async_load()
+        if state is None:
+            _LOGGER.info(
+                "No persisted SMP alert state found for entry %s; "
+                "startup will query alerts if they are enabled",
+                self.entry.entry_id,
+            )
+            return
         if not isinstance(state, dict):
+            _LOGGER.warning(
+                "Ignoring invalid persisted SMP alert state for entry %s",
+                self.entry.entry_id,
+            )
             return
 
         updated_at_value = state.get("last_alert_update")
@@ -337,17 +348,33 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self.last_alert_update = dt_util.parse_datetime(updated_at_value)
 
         episodes = state.get("episodes")
-        if (
-            state.get("comarca_code") != self.comarca_code
-            or not self.comarca_code
-            or not isinstance(episodes, list)
-            or not all(isinstance(episode, dict) for episode in episodes)
+        if not self.comarca_code:
+            _LOGGER.warning(
+                "Ignoring persisted SMP alert state for entry %s: no comarca is configured",
+                self.entry.entry_id,
+            )
+            return
+        if state.get("comarca_code") != self.comarca_code:
+            _LOGGER.warning(
+                "Ignoring persisted SMP alert state for entry %s: comarca does not match",
+                self.entry.entry_id,
+            )
+            return
+        if not isinstance(episodes, list) or not all(
+            isinstance(episode, dict) for episode in episodes
         ):
+            _LOGGER.warning(
+                "Ignoring invalid persisted SMP episode data for entry %s",
+                self.entry.entry_id,
+            )
             return
 
         updated_at = self.last_alert_update
         if updated_at is None:
-            _LOGGER.warning("Ignoring SMP cache with an invalid timestamp")
+            _LOGGER.warning(
+                "Ignoring persisted SMP alert state for entry %s: invalid timestamp",
+                self.entry.entry_id,
+            )
             return
 
         data = self.data.copy() if isinstance(self.data, dict) else {}
@@ -359,6 +386,11 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         data["smp_alerts_updated_at"] = updated_at.isoformat()
         data["smp_alerts_error"] = None
         self.data = data
+        _LOGGER.info(
+            "Restored persisted SMP alert state for entry %s (%d episodes)",
+            self.entry.entry_id,
+            len(episodes),
+        )
 
     async def async_save_smp_state(
         self, episodes: list[dict[str, Any]]
@@ -375,6 +407,22 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "episodes": episodes,
             }
         )
+        _LOGGER.info(
+            "Persisted SMP alert state for entry %s",
+            self.entry.entry_id,
+        )
+
+    async def async_ensure_smp_alerts_initialized(self) -> None:
+        """Fetch SMP alerts on startup only when no restored result is available."""
+        if not self.enable_smp_alerts:
+            return
+        if (
+            isinstance(self.data, dict)
+            and isinstance(self.data.get("smp_alerts"), list)
+        ):
+            return
+
+        await self.async_refresh_alerts()
 
     @staticmethod
     def _get_api_configuration_snapshot(entry: ConfigEntry) -> dict[str, Any]:
@@ -415,9 +463,17 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Load a recent forecast cache for the configured municipality."""
         cached = await self._get_forecast_store().async_load()
         if not isinstance(cached, dict):
+            _LOGGER.info(
+                "No persisted forecast cache found for entry %s",
+                self.entry.entry_id,
+            )
             return False
 
         if cached.get("municipality_code") != self.municipality_code:
+            _LOGGER.info(
+                "Ignoring forecast cache for entry %s: municipality does not match",
+                self.entry.entry_id,
+            )
             return False
 
         updated_at_value = cached.get("updated_at")
@@ -433,6 +489,10 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         updated_at = dt_util.as_utc(updated_at)
         age = dt_util.utcnow() - updated_at
         if age < timedelta(0) or age > FORECAST_CACHE_MAX_AGE:
+            _LOGGER.info(
+                "Ignoring forecast cache for entry %s: cache is outside its valid age",
+                self.entry.entry_id,
+            )
             return False
 
         forecast = cached.get("forecast")
@@ -440,10 +500,18 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self.enable_forecast_daily and (
             not isinstance(forecast, dict) or not forecast
         ):
+            _LOGGER.info(
+                "Ignoring forecast cache for entry %s: daily forecast is missing",
+                self.entry.entry_id,
+            )
             return False
         if self.enable_forecast_hourly and (
             not isinstance(forecast_hourly, dict) or not forecast_hourly
         ):
+            _LOGGER.info(
+                "Ignoring forecast cache for entry %s: hourly forecast is missing",
+                self.entry.entry_id,
+            )
             return False
 
         self.data = {
@@ -457,6 +525,10 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         self.last_forecast_update = updated_at
         self._last_successful_forecast_data_update = updated_at
+        _LOGGER.info(
+            "Restored persisted forecast cache for entry %s",
+            self.entry.entry_id,
+        )
         return True
 
     def _has_fresh_forecast_cache(self) -> bool:
@@ -901,10 +973,19 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     fetch_measurements = True
                     fetch_forecast = self._should_fetch_forecast()
             else:
-                # Local mode refreshes forecasts on schedule, but can reuse a recent
-                # persisted forecast during the initial refresh after a restart.
-                fetch_forecast = not (
-                    self._is_first_refresh and self._has_fresh_forecast_cache()
+                missing_daily = self.enable_forecast_daily and not (
+                    self.data and isinstance(self.data.get("forecast"), dict)
+                    and self.data.get("forecast")
+                )
+                missing_hourly = self.enable_forecast_hourly and not (
+                    self.data and isinstance(self.data.get("forecast_hourly"), dict)
+                    and self.data.get("forecast_hourly")
+                )
+                fetch_forecast = (
+                    force_forecast
+                    or not self._is_first_refresh
+                    or missing_daily
+                    or missing_hourly
                 )
                 fetch_measurements = False
             
@@ -1052,13 +1133,11 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             critical_fields = []
             if self.mode == MODE_EXTERNAL and fetch_measurements:
                 critical_fields.append("measurements")
-            if self.municipality_code and self.mode != MODE_LOCAL:
-                # Only check forecast if we tried to fetch it or if it's missing
-                if fetch_forecast or not data.get("forecast"):
-                    if self.enable_forecast_daily:
-                        critical_fields.append("forecast")
-                    if self.enable_forecast_hourly:
-                        critical_fields.append("forecast_hourly")
+            if fetch_forecast and self.municipality_code and self.mode != MODE_LOCAL:
+                if self.enable_forecast_daily:
+                    critical_fields.append("forecast")
+                if self.enable_forecast_hourly:
+                    critical_fields.append("forecast_hourly")
             
             missing_data = [field for field in critical_fields if data.get(field) is None]
             if missing_data:
