@@ -104,19 +104,47 @@ def test_filter_smp_warnings_keeps_only_current_comarca_warnings():
 
 
 @pytest.mark.asyncio
-async def test_alert_refresh_does_not_call_forecast_or_quotes(coordinator):
-    """The daily alert refresh consumes only the SMP endpoint."""
+async def test_alert_refresh_updates_quotes_without_refreshing_forecasts(coordinator):
+    """The alert refresh updates quotas but does not refresh forecast data."""
     coordinator.api.get_smp_open_episodes.return_value = []
+    quotes = {
+        "plans": [
+            {"nom": "Predicció_100", "consultesRestants": 99},
+            {"nom": "Quota", "consultesRestants": 49},
+        ]
+    }
+    coordinator.api.get_quotes = AsyncMock(return_value=quotes)
     with patch.object(coordinator, "async_set_updated_data") as set_updated_data:
         await coordinator.async_refresh_alerts()
 
     coordinator.api.get_smp_open_episodes.assert_awaited_once_with()
     coordinator.api.get_municipal_forecast.assert_not_called()
     coordinator.api.get_hourly_forecast.assert_not_called()
-    coordinator.api.get_quotes.assert_not_called()
+    coordinator.api.get_quotes.assert_awaited_once_with()
     updated_data = set_updated_data.call_args.args[0]
     assert updated_data["smp_alerts"] == []
     assert updated_data["smp_alerts_error"] is None
+    assert updated_data["quotes"] == quotes
+
+
+@pytest.mark.asyncio
+async def test_alert_refresh_keeps_alerts_when_quote_refresh_fails(
+    coordinator, caplog
+):
+    """A quote API failure does not discard successfully refreshed alerts."""
+    coordinator.api.get_smp_open_episodes.return_value = []
+    coordinator.api.get_quotes = AsyncMock(
+        side_effect=MeteocatAPIError("Quota request failed")
+    )
+    existing_quotes = {"plans": [{"remaining": 10}]}
+    coordinator.data = {"quotes": existing_quotes}
+    with patch.object(coordinator, "async_set_updated_data") as set_updated_data:
+        await coordinator.async_refresh_alerts()
+
+    updated_data = set_updated_data.call_args.args[0]
+    assert updated_data["smp_alerts"] == []
+    assert updated_data["quotes"] == existing_quotes
+    assert "Error fetching quotes after SMP alert refresh" in caplog.text
 
 
 @pytest.mark.asyncio
@@ -125,12 +153,21 @@ async def test_alert_refresh_failure_does_not_report_no_warnings(coordinator):
     coordinator.api.get_smp_open_episodes.side_effect = MeteocatAPIError(
         "SMP request failed"
     )
+    quotes = {
+        "plans": [
+            {"nom": "Predicció_100", "consultesRestants": 99},
+            {"nom": "Quota", "consultesRestants": 49},
+        ]
+    }
+    coordinator.api.get_quotes = AsyncMock(return_value=quotes)
     with patch.object(coordinator, "async_set_updated_data") as set_updated_data:
         await coordinator.async_refresh_alerts()
 
+    coordinator.api.get_quotes.assert_awaited_once_with()
     updated_data = set_updated_data.call_args.args[0]
     assert "smp_alerts" not in updated_data
     assert updated_data["smp_alerts_error"] == "SMP request failed"
+    assert updated_data["quotes"] == quotes
 
 
 @pytest.mark.asyncio
@@ -147,6 +184,7 @@ async def test_alert_refresh_preserves_data_updated_during_request(coordinator):
     coordinator.api.get_smp_open_episodes = AsyncMock(
         side_effect=get_smp_open_episodes
     )
+    coordinator.api.get_quotes = AsyncMock(return_value={"plans": []})
     coordinator.data = {"forecast": {"revision": "before-alert-request"}}
     coordinator.async_set_updated_data = lambda data: setattr(
         coordinator, "data", data
@@ -207,13 +245,17 @@ async def test_manual_alert_refresh_can_run_without_daily_opt_in(coordinator):
     """An explicit manual request works even when daily alert polling is disabled."""
     coordinator.enable_smp_alerts = False
     coordinator.api.get_smp_open_episodes = AsyncMock(return_value=[])
+    quotes = {"plans": [{"nom": "Predicció", "consultesRestants": 99}]}
+    coordinator.api.get_quotes = AsyncMock(return_value=quotes)
     coordinator.async_set_updated_data = MagicMock()
 
     await coordinator.async_refresh_alerts(force=True)
 
     coordinator.api.get_smp_open_episodes.assert_awaited_once_with()
+    coordinator.api.get_quotes.assert_awaited_once_with()
     updated_data = coordinator.async_set_updated_data.call_args.args[0]
     assert updated_data["smp_alerts"] == []
+    assert updated_data["quotes"] == quotes
 
 
 @pytest.mark.asyncio

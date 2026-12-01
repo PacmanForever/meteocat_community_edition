@@ -11,6 +11,7 @@ import pytest
 
 from custom_components.meteocat_community_edition.binary_sensor import (
     MeteocatCalculatedConditionBinarySensor,
+    MeteocatSmpAlertBinarySensor,
     MeteocatUpdateStatusBinarySensor,
 )
 from custom_components.meteocat_community_edition.const import (
@@ -601,6 +602,23 @@ def test_binary_sensor_always_available(mock_coordinator_failure, mock_entry_ext
     )
     
     # Should be available even though coordinator failed
+    assert sensor.available is True
+
+
+def test_smp_alert_sensor_available_after_manual_refresh_without_daily_opt_in(
+    mock_coordinator_success, mock_entry_locality
+):
+    """Manual alert results remain visible when scheduled polling is disabled."""
+    mock_coordinator_success.enable_smp_alerts = False
+    mock_coordinator_success.comarca_code = "13"
+    mock_coordinator_success.data = {"smp_alerts": []}
+    sensor = MeteocatSmpAlertBinarySensor(
+        mock_coordinator_success,
+        mock_entry_locality,
+        "Barcelona",
+        None,
+    )
+
     assert sensor.available is True
 
 

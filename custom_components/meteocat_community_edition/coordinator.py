@@ -515,7 +515,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self.async_refresh_alerts()
 
     async def async_refresh_alerts(self, *, force: bool = False) -> None:
-        """Fetch current SMP warnings without refreshing forecasts or quotas."""
+        """Fetch SMP warnings and refresh quotas without refreshing forecasts."""
         if not self.enable_smp_alerts and not force:
             return
 
@@ -531,24 +531,28 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _LOGGER.error("Authentication failed while fetching SMP alerts: %s", err)
             data = self.data.copy() if isinstance(self.data, dict) else {}
             data["smp_alerts_error"] = str(err)
-            self.async_set_updated_data(data)
-            return
         except (MeteocatAPIError, ClientError, ServerTimeoutError, asyncio.TimeoutError) as err:
             _LOGGER.warning("Error fetching SMP alerts: %s", err)
             data = self.data.copy() if isinstance(self.data, dict) else {}
             data["smp_alerts_error"] = str(err)
-            self.async_set_updated_data(data)
-            return
+        else:
+            data = self.data.copy() if isinstance(self.data, dict) else {}
+            updated_at = dt_util.utcnow()
+            data["smp_alerts"] = filter_smp_warnings(
+                episodes,
+                self.comarca_code,
+                updated_at,
+            )
+            data["smp_alerts_updated_at"] = updated_at.isoformat()
+            data["smp_alerts_error"] = None
 
-        data = self.data.copy() if isinstance(self.data, dict) else {}
-        updated_at = dt_util.utcnow()
-        data["smp_alerts"] = filter_smp_warnings(
-            episodes,
-            self.comarca_code,
-            updated_at,
-        )
-        data["smp_alerts_updated_at"] = updated_at.isoformat()
-        data["smp_alerts_error"] = None
+        try:
+            data["quotes"] = await self.api.get_quotes()
+        except Exception as err:
+            _LOGGER.warning(
+                "Error fetching quotes after SMP alert refresh: %s",
+                err,
+            )
         self.async_set_updated_data(data)
 
     def _get_next_scheduled_time(self, now: datetime) -> datetime | None:
@@ -863,49 +867,50 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         self.last_measurements_update = dt_util.utcnow()
                         measurements_updated = True
             
-            if not self._is_retry_update:
-                # Only fetch quotes when fetching forecast or measurements to save quota
-                # OR if quotes are missing (e.g. failed previously)
-                should_fetch_quotes = fetch_forecast or fetch_measurements or not data.get("quotes")
-                
-                if should_fetch_quotes:
-                    try:
-                        data["quotes"] = await self.api.get_quotes()
-                    except MeteocatAPIError as err:
-                        self.last_update_errors.add("quotes")
-                        if "429" in str(err) or "Rate limit exceeded" in str(err):
-                            _LOGGER.warning("Quota exceeded (429). Setting remaining requests to 0.")
-                            # If we have previous quotes, use them as a template but set remaining to 0
-                            old_quotes = data.get("quotes")
-                            if old_quotes and isinstance(old_quotes, dict) and "plans" in old_quotes:
-                                new_plans = []
-                                for plan in old_quotes.get("plans", []):
-                                    new_plan = plan.copy()
-                                    new_plan["consultesRestants"] = 0
-                                    new_plans.append(new_plan)
-                                data["quotes"] = {
-                                    "client": old_quotes.get("client", {}),
-                                    "plans": new_plans
-                                }
-                            else:
-                                _LOGGER.warning("Quota exceeded and no previous data available to construct zero-quota state.")
-                                if "quotes" not in data:
-                                    data["quotes"] = None
+            forecast_was_queried = any(
+                key in tasks for key in ("forecast", "forecast_hourly")
+            )
+            should_fetch_quotes = forecast_was_queried or (
+                not self._is_retry_update
+                and (fetch_measurements or not data.get("quotes"))
+            )
+
+            if should_fetch_quotes:
+                try:
+                    data["quotes"] = await self.api.get_quotes()
+                except MeteocatAPIError as err:
+                    self.last_update_errors.add("quotes")
+                    if "429" in str(err) or "Rate limit exceeded" in str(err):
+                        _LOGGER.warning("Quota exceeded (429). Setting remaining requests to 0.")
+                        # If we have previous quotes, use them as a template but set remaining to 0
+                        old_quotes = data.get("quotes")
+                        if old_quotes and isinstance(old_quotes, dict) and "plans" in old_quotes:
+                            new_plans = []
+                            for plan in old_quotes.get("plans", []):
+                                new_plan = plan.copy()
+                                new_plan["consultesRestants"] = 0
+                                new_plans.append(new_plan)
+                            data["quotes"] = {
+                                "client": old_quotes.get("client", {}),
+                                "plans": new_plans
+                            }
                         else:
-                            _LOGGER.warning("Error fetching quotes: %s", err)
-                            # Keep old quotes if available
+                            _LOGGER.warning("Quota exceeded and no previous data available to construct zero-quota state.")
                             if "quotes" not in data:
                                 data["quotes"] = None
-                    except Exception as err:
-                        self.last_update_errors.add("quotes")
+                    else:
                         _LOGGER.warning("Error fetching quotes: %s", err)
                         # Keep old quotes if available
                         if "quotes" not in data:
                             data["quotes"] = None
-            else:
-                # On retry, don't fetch quotes to save calls, keep old
-                if "quotes" not in data:
-                    data["quotes"] = None
+                except Exception as err:
+                    self.last_update_errors.add("quotes")
+                    _LOGGER.warning("Error fetching quotes: %s", err)
+                    # Keep old quotes if available
+                    if "quotes" not in data:
+                        data["quotes"] = None
+            elif "quotes" not in data:
+                data["quotes"] = None
 
             forecast_results = {
                 key: result

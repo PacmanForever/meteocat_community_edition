@@ -233,9 +233,7 @@ class MeteocatSmpAlertBinarySensor(
         """Return whether an alert query has produced usable data."""
         data = self.coordinator.data
         return (
-            self.coordinator.enable_smp_alerts
-            and isinstance(data, dict)
-            and isinstance(data.get("smp_alerts"), list)
+            isinstance(data, dict) and isinstance(data.get("smp_alerts"), list)
         )
 
     def _get_alerts(self) -> list[dict[str, Any]]:

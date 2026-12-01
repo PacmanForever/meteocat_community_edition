@@ -116,6 +116,7 @@ async def test_quotes_updated_when_fetching_forecast(mock_hass, mock_api, mock_e
     # Configure to fetch forecast BUT skip measurements (e.g. manual forecast refresh)
     coordinator._force_measurements = False
     coordinator._force_forecast = True
+    coordinator.municipality_code = "081131"
     
     # Execute update
     await coordinator._async_update_data()
@@ -124,8 +125,8 @@ async def test_quotes_updated_when_fetching_forecast(mock_hass, mock_api, mock_e
     mock_api.get_quotes.assert_called()
 
 @pytest.mark.asyncio
-async def test_quotes_not_fetched_on_retry(mock_hass, mock_api, mock_entry):
-    """Test that quotes are NOT fetched during a retry to verify existing logic is preserved."""
+async def test_quotes_not_fetched_on_measurement_only_retry(mock_hass, mock_api, mock_entry):
+    """Skip quota refresh on measurement-only retries."""
     coordinator = MeteocatCoordinator(mock_hass, mock_entry)
     coordinator.api = mock_api
     
@@ -133,7 +134,23 @@ async def test_quotes_not_fetched_on_retry(mock_hass, mock_api, mock_entry):
     coordinator._is_retry_update = True
     
     # Execute update
-    await coordinator._async_update_data()
+    with patch.object(coordinator, "_should_fetch_forecast", return_value=False):
+        await coordinator._async_update_data()
     
     # Verify get_quotes was NOT called
     mock_api.get_quotes.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_quotes_refreshed_on_forecast_retry(mock_hass, mock_api, mock_entry):
+    """Refresh quotas when a forecast request is retried."""
+    coordinator = MeteocatCoordinator(mock_hass, mock_entry)
+    coordinator.api = mock_api
+    coordinator.municipality_code = "081131"
+    coordinator._is_retry_update = True
+    coordinator._force_forecast = True
+
+    await coordinator._async_update_data()
+
+    mock_api.get_municipal_forecast.assert_awaited_once_with("081131")
+    mock_api.get_quotes.assert_awaited_once_with()

@@ -6,7 +6,7 @@ temporary API failures while preserving quota consumption.
 Key behaviors tested:
 1. Retryable errors (network, server) trigger 60s retry
 2. Non-retryable errors (auth, not found) do NOT trigger retry
-3. Quotes API skipped on retry to avoid double-counting
+3. Quota API refreshed on forecast retries, skipped on measurement-only retries
 4. Only 1 retry attempt (no infinite loops)
 5. Retry cancellation on shutdown
 6. Events only fire on complete success
@@ -225,8 +225,8 @@ async def test_not_found_404_no_retry(mock_hass, mock_api, mock_entry_xema, mock
 # ============================================================================
 
 @pytest.mark.asyncio
-async def test_quotes_skipped_on_retry(mock_hass, mock_api, mock_entry_xema, mock_device_registry):
-    """Test that quotes API is NOT called during retry to preserve quota accuracy."""
+async def test_quotes_skipped_on_measurement_only_retry(mock_hass, mock_api, mock_entry_xema, mock_device_registry):
+    """Skip quota refresh on measurement-only retries."""
     with patch('custom_components.meteocat_community_edition.coordinator.async_get_clientsession'), \
          patch('custom_components.meteocat_community_edition.coordinator.dr.async_get', return_value=mock_device_registry):
         
@@ -237,7 +237,8 @@ async def test_quotes_skipped_on_retry(mock_hass, mock_api, mock_entry_xema, moc
         coordinator._is_retry_update = True
         
         # Do update
-        data = await coordinator._async_update_data()
+        with patch.object(coordinator, "_should_fetch_forecast", return_value=False):
+            data = await coordinator._async_update_data()
         
         # Verify quotes was NOT called
         mock_api.get_quotes.assert_not_called()
@@ -408,7 +409,7 @@ async def test_full_retry_cycle_success(mock_hass, mock_api, mock_entry_xema, mo
         # Verify retry scheduled
         assert mock_track.called
         
-        # Reset quotes mock to verify it's not called on retry
+        # Reset quotes mock to verify quota refresh after the retried forecast.
         mock_api.get_quotes.reset_mock()
         
         # Simulate retry execution
@@ -419,8 +420,8 @@ async def test_full_retry_cycle_success(mock_hass, mock_api, mock_entry_xema, mo
         assert data is not None
         assert data.get("measurements") is not None
         
-        # Quotes should NOT be called on retry
-        assert mock_api.get_quotes.call_count == 0
+        # Forecast retries refresh the quota data after the forecast request.
+        assert mock_api.get_quotes.call_count == 1
 
 
 @pytest.mark.asyncio

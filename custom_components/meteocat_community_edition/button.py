@@ -200,7 +200,7 @@ class MeteocatRefreshAlertsButton(
         self._attr_translation_key = "refresh_alerts"
         self._attr_unique_id = f"{entry.entry_id}_refresh_alerts"
         self._attr_has_entity_name = True
-        self._attr_icon = "mdi:alert-refresh"
+        self._attr_icon = "mdi:refresh"
 
         base_name = entity_name.lower().replace(" ", "_")
         if mode == MODE_EXTERNAL:

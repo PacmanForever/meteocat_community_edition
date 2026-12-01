@@ -198,7 +198,7 @@ def test_button_name(mock_coordinator, mock_entry_xema):
 
 
 def test_button_icon(mock_coordinator, mock_entry_xema):
-    """Test button has refresh icon."""
+    """Test refresh buttons use the refresh icon."""
     button = MeteocatRefreshMeasurementsButton(
         mock_coordinator,
         mock_entry_xema,
@@ -208,6 +208,14 @@ def test_button_icon(mock_coordinator, mock_entry_xema):
     )
     
     assert button.icon == "mdi:refresh"
+    alerts_button = MeteocatRefreshAlertsButton(
+        mock_coordinator,
+        mock_entry_xema,
+        "Granollers",
+        "Granollers YM",
+        MODE_EXTERNAL,
+    )
+    assert alerts_button.icon == "mdi:refresh"
 
 
 def test_button_available_always_true(mock_coordinator, mock_entry_xema):

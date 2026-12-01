@@ -5,6 +5,16 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.122] - 2026-12-01
+
+### Canviat
+- Les quotes es refresquen després de consultar prediccions o avisos SMP.
+- Afegida la icona d'actualització als avisos i normalitzada la minúscula de «predicció» als botons.
+
+### Arreglat
+- Els sensors binaris d'avisos continuen disponibles després d'una consulta manual quan la consulta automàtica està desactivada.
+- Els errors en refrescar les quotes no descarten els avisos SMP obtinguts correctament.
+
 ## [1.2.121] - 2026-12-01
 
 ### Canviat

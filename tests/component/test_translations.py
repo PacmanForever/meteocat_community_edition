@@ -108,6 +108,18 @@ def test_smp_alert_label_says_only_at_0700_in_all_languages():
     )
 
 
+def test_refresh_forecast_button_uses_sentence_case_in_ca_and_es():
+    """Keep translated forecast button names in sentence case."""
+    expected_names = {
+        "ca": "Actualitzar predicció",
+        "es": "Actualizar predicción",
+    }
+
+    for language, expected_name in expected_names.items():
+        translation = load_translation(language)
+        assert translation["entity"]["button"]["refresh_forecast"]["name"] == expected_name
+
+
 def test_smp_alerts_configuration_sensor_translations():
     """Test the diagnostic alert configuration labels and states."""
     expected = {

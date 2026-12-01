@@ -415,7 +415,7 @@
         "name": "Actualizar Medidas"
       },
       "refresh_forecast": {
-        "name": "Actualizar Predicción"
+        "name": "Actualizar predicción"
       },
       "refresh_alerts": {
         "name": "Actualizar avisos"
