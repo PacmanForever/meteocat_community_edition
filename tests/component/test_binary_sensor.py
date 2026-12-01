@@ -123,7 +123,7 @@ def test_update_status_name_uses_home_assistant_translation(
         mock_coordinator_success, mock_entry_locality, "Barcelona", "Barcelona",
         MODE_LOCAL,
     )
-    sensor.platform_data = MagicMock(
+    platform_data = MagicMock(
         platform_name=DOMAIN, domain="binary_sensor",
         platform_translations={
             f"component.{DOMAIN}.entity.binary_sensor.update_state.name":
@@ -131,6 +131,8 @@ def test_update_status_name_uses_home_assistant_translation(
         },
         component_translations={},
     )
+    sensor.platform_data = platform_data
+    sensor.platform = MagicMock(platform_data=platform_data)
 
     assert sensor.name == "Última actualització"
 
