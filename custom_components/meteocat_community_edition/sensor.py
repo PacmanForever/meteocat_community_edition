@@ -955,7 +955,7 @@ class MeteocatLastUpdateSensor(CoordinatorEntity[MeteocatCoordinator], SensorEnt
         """Return the last update timestamp."""
         if self._mode == MODE_EXTERNAL:
             return self.coordinator.last_measurements_update
-        return self.coordinator.last_successful_update_time
+        return self.coordinator.last_forecast_update
 
     @property
     def available(self) -> bool:
@@ -2151,7 +2151,7 @@ class MeteocatEstimatedDaysRemainingSensor(MeteocatQuotaSensor):
             return daily_consumption
         elif "quota" in plan_name_lower:
             calls_per_update = 1
-            
+
         return updates_per_day * calls_per_update
 
     @property

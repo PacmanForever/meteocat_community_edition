@@ -143,7 +143,7 @@ El càlcul de Magnus és `γ = ln(HR / 100) + 17,625 × T / (243,04 + T)` i `pun
 
 ## Versionat
 
-- La versió actual del manifest és `1.2.126` i coincideix amb l'últim tag de git.
+- La versió actual del manifest és `1.2.127` i coincideix amb l'últim tag de git.
 
 ## Tests
 
@@ -463,6 +463,8 @@ Les dades s'actualitzen de la següent manera:
 **Mode Estació Local**:
 - **A les hores de predicció**: 3 crides (forecast + hourly + quotes)
 - **Mitjana diària**: ~6 crides (2 programades × 3)
+
+L'estimació de dies del pla `Predicció` inclou una consulta diària addicional quan els avisos SMP estan activats.
 
 #### Càlcul mensual (30 dies)
 

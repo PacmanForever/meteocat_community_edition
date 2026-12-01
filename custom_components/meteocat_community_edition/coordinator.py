@@ -973,19 +973,10 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     fetch_measurements = True
                     fetch_forecast = self._should_fetch_forecast()
             else:
-                missing_daily = self.enable_forecast_daily and not (
-                    self.data and isinstance(self.data.get("forecast"), dict)
-                    and self.data.get("forecast")
-                )
-                missing_hourly = self.enable_forecast_hourly and not (
-                    self.data and isinstance(self.data.get("forecast_hourly"), dict)
-                    and self.data.get("forecast_hourly")
-                )
                 fetch_forecast = (
                     force_forecast
                     or not self._is_first_refresh
-                    or missing_daily
-                    or missing_hourly
+                    or self._should_fetch_forecast()
                 )
                 fetch_measurements = False
             
@@ -1027,8 +1018,8 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         self.municipality_code
                     )
                 
-                # Update last forecast update time if we are attempting to fetch
-                self.last_forecast_update = dt_util.utcnow()
+                if self.enable_forecast_daily or self.enable_forecast_hourly:
+                    self.last_forecast_update = dt_util.utcnow()
             
             results = await asyncio.gather(*tasks.values(), return_exceptions=True)
             

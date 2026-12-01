@@ -27,6 +27,7 @@ from custom_components.meteocat_community_edition.coordinator import (
     MeteocatCoordinator,
     forecast_cache_store_key,
 )
+from custom_components.meteocat_community_edition.sensor import MeteocatLastUpdateSensor
 from homeassistant.helpers.storage import Store
 
 _UNSET = object()
@@ -137,6 +138,28 @@ async def test_fresh_local_cache_skips_forecast_api_on_startup(hass):
     api.get_municipal_forecast.assert_not_called()
     api.get_hourly_forecast.assert_not_called()
     api.get_quotes.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_local_forecast_timestamp_survives_restart_without_forecast_query(hass):
+    """The local forecast sensor retains the cached time after startup."""
+    entry = make_entry()
+    cached_at = dt_util.utcnow() - timedelta(minutes=20)
+    await store_forecast_cache(hass, entry, updated_at=cached_at)
+    coordinator = MeteocatCoordinator(hass, entry)
+    coordinator.api = make_api()
+    assert await coordinator.async_load_forecast_cache()
+    sensor = MeteocatLastUpdateSensor(
+        coordinator, entry, "Barcelona", "Barcelona", MODE_LOCAL
+    )
+
+    await coordinator._async_update_data()
+
+    coordinator.api.get_municipal_forecast.assert_not_awaited()
+    coordinator.api.get_hourly_forecast.assert_not_awaited()
+    coordinator.api.get_quotes.assert_awaited_once()
+    assert coordinator.last_successful_update_time != cached_at
+    assert sensor.native_value == cached_at
 
 
 @pytest.mark.asyncio
@@ -331,6 +354,23 @@ async def test_external_startup_refreshes_measurements_but_reuses_forecast(hass)
     api.get_municipal_forecast.assert_not_called()
     api.get_hourly_forecast.assert_not_called()
     api.get_quotes.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_local_startup_reuses_fresh_forecast_cache(hass):
+    """Local mode reuses recent forecast data during startup."""
+    entry = make_entry()
+    coordinator = MeteocatCoordinator(hass, entry)
+    api = make_api()
+    coordinator.api = api
+    await store_forecast_cache(hass, entry)
+
+    assert await coordinator.async_load_forecast_cache() is True
+    await coordinator._async_update_data()
+
+    api.get_municipal_forecast.assert_not_awaited()
+    api.get_hourly_forecast.assert_not_awaited()
+    api.get_quotes.assert_awaited_once_with()
 
 
 @pytest.mark.asyncio

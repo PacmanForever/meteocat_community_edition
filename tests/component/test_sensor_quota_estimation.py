@@ -113,14 +113,15 @@ def test_days_remaining_calculation_prediccio_2_updates(mock_coordinator, mock_e
     assert sensor.native_value == 250.0
 
 
-def test_days_remaining_includes_daily_smp_request_when_enabled(
+def test_days_remaining_prediction_includes_smp_request(
     mock_coordinator, mock_entry
 ):
-    """Include the separate daily SMP call in the shared forecast quota."""
+    """Include the daily SMP request in the forecast quota estimate."""
     mock_coordinator.enable_smp_alerts = True
-    plan_data = {"nom": "Predicció", "peticions_disponibles": 1000}
+    mock_coordinator.enable_forecast_hourly = False
+    plan_data = {"nom": "Predicció_100", "peticions_disponibles": 90}
     mock_coordinator.data = {
-        "quotes": {"plans": [{"nom": "Predicció", "consultesRestants": 1000}]}
+        "quotes": {"plans": [{"nom": "Predicció_100", "consultesRestants": 90}]}
     }
 
     sensor = MeteocatEstimatedDaysRemainingSensor(
@@ -133,9 +134,9 @@ def test_days_remaining_includes_daily_smp_request_when_enabled(
         "YM",
     )
 
-    # Two forecast calls per update, twice daily, plus one SMP call per day.
-    assert sensor._get_daily_consumption() == 5
-    assert sensor.native_value == 200.0
+    # One daily forecast twice a day, plus one SMP request.
+    assert sensor._get_daily_consumption() == 3
+    assert sensor.native_value == 30.0
 
 
 def test_days_remaining_calculation_prediccio_3_updates(mock_coordinator, mock_entry):
@@ -230,6 +231,30 @@ def test_days_remaining_calculation_quota_generic(mock_coordinator, mock_entry):
     
     assert sensor.name == "Dies disponibles quota"
     assert sensor.native_value == 100.0
+
+
+def test_days_remaining_general_quota_does_not_add_smp_request(
+    mock_coordinator, mock_entry
+):
+    """Do not add the SMP request to the general quota estimate."""
+    mock_coordinator.enable_smp_alerts = True
+    plan_data = {"nom": "Quota", "peticions_disponibles": 90}
+    mock_coordinator.data = {
+        "quotes": {"plans": [{"nom": "Quota", "consultesRestants": 90}]}
+    }
+
+    sensor = MeteocatEstimatedDaysRemainingSensor(
+        mock_coordinator,
+        mock_entry,
+        plan_data,
+        "Granollers",
+        "Granollers YM",
+        MODE_EXTERNAL,
+        "YM",
+    )
+
+    assert sensor._get_daily_consumption() == 2
+    assert sensor.native_value == 45.0
 
 def test_days_remaining_infinite(mock_coordinator, mock_entry):
     """Test calculation when consumption is 0 (infinite days)."""

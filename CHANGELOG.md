@@ -5,6 +5,11 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.127] - 2026-12-01
+
+### Arreglat
+- En mode local, la cache de predicció recent també s'utilitza durant la primera actualització després de reiniciar Home Assistant.
+
 ## [1.2.126] - 2026-12-01
 
 ### Canviat

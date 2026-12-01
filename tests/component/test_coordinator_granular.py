@@ -91,8 +91,10 @@ async def test_coordinator_skips_both_when_disabled(hass, mock_api, mock_entry):
     
     with patch("custom_components.meteocat_community_edition.coordinator.MeteocatAPI", return_value=mock_api):
         coordinator = MeteocatCoordinator(hass, mock_entry)
+        coordinator._is_first_refresh = False
         with patch("custom_components.meteocat_community_edition.coordinator.async_get_clientsession"):
             await coordinator._async_update_data()
         
         mock_api.get_municipal_forecast.assert_not_called()
         mock_api.get_hourly_forecast.assert_not_called()
+        assert coordinator.last_forecast_update is None

@@ -1,14 +1,20 @@
 """Tests for quota update logic in coordinator."""
 import sys
 import os
+import logging
 from unittest.mock import AsyncMock, MagicMock, patch
 
 # Add parent directory to path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 
 import pytest
+from homeassistant.helpers.entity_component import EntityComponent
 from homeassistant.util import dt as dt_util
 
+from custom_components.meteocat_community_edition.button import (
+    MeteocatRefreshAlertsButton,
+    MeteocatRefreshQuotesButton,
+)
 from custom_components.meteocat_community_edition.coordinator import (
     MeteocatAPIError,
     MeteocatAuthError,
@@ -17,6 +23,12 @@ from custom_components.meteocat_community_edition.coordinator import (
 from custom_components.meteocat_community_edition.const import (
     MODE_EXTERNAL,
     MODE_LOCAL,
+)
+from custom_components.meteocat_community_edition.sensor import (
+    MeteocatEstimatedDaysRemainingSensor,
+    MeteocatLastQuotesUpdateSensor,
+    MeteocatQuotaSensor,
+    MeteocatQuotaSummarySensor,
 )
 
 # Patch device_registry globally for all tests in this file
@@ -197,6 +209,70 @@ async def test_manual_quotes_refresh_updates_only_quotes(
     assert updated_data["forecast"] == {"existing": "forecast"}
     assert updated_data["smp_alerts"] == previous_alerts
     assert coordinator._quotes_query_attempted is True
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", [MODE_LOCAL, MODE_EXTERNAL])
+@pytest.mark.parametrize("refresh_alerts", [False, True])
+async def test_manual_refresh_publishes_quota_entity_states(
+    hass, mock_api, mock_entry, mode, refresh_alerts
+):
+    """Publish returned quota values to HA after either manual refresh."""
+    mock_entry.data["mode"] = mode
+    coordinator = MeteocatCoordinator(hass, mock_entry)
+    coordinator.api = mock_api
+    coordinator.comarca_code = "01"
+    coordinator.enable_smp_alerts = True
+    coordinator.async_save_smp_state = AsyncMock()
+    initial_plans = [
+        {"nom": "Predicció_100", "consultesRestants": 90},
+        {"nom": "Quota", "consultesRestants": 284},
+    ]
+    updated_plans = [
+        {"nom": "Predicció_100", "consultesRestants": 89},
+        {"nom": "Quota", "consultesRestants": 283},
+    ]
+    coordinator.data = {"quotes": {"plans": initial_plans}}
+    mock_api.get_quotes.return_value = {"plans": updated_plans}
+    mock_api.get_smp_open_episodes = AsyncMock(return_value=[])
+    station_code = "YM" if mode == MODE_EXTERNAL else None
+    args = (coordinator, mock_entry)
+    location = ("Granollers", "Granollers YM", mode, station_code)
+    prediction = MeteocatQuotaSensor(*args, initial_plans[0], *location)
+    quota = MeteocatQuotaSensor(*args, initial_plans[1], *location)
+    days = MeteocatEstimatedDaysRemainingSensor(*args, initial_plans[0], *location)
+    summary = MeteocatQuotaSummarySensor(*args, *location)
+    timestamp = MeteocatLastQuotesUpdateSensor(*args, *location)
+    component = EntityComponent(logging.getLogger(__name__), "sensor", hass)
+    await component.async_add_entities([prediction, quota, days, summary, timestamp])
+
+    assert hass.states.get(prediction.entity_id).state == "90"
+    assert hass.states.get(quota.entity_id).state == "284"
+    initial_days = hass.states.get(days.entity_id).state
+    button_class = (
+        MeteocatRefreshAlertsButton if refresh_alerts else MeteocatRefreshQuotesButton
+    )
+    button = button_class(coordinator, mock_entry, "Granollers", "Granollers YM", mode)
+    await button.async_press()
+    await hass.async_block_till_done()
+
+    assert hass.states.get(prediction.entity_id).state == "89"
+    assert hass.states.get(quota.entity_id).state == "283"
+    assert hass.states.get(days.entity_id).state != initial_days
+    assert hass.states.get(summary.entity_id).attributes["plans"][0][
+        "consultes_restants"
+    ] == 89
+    assert hass.states.get(timestamp.entity_id).state not in ("unknown", "unavailable")
+    mock_api.get_quotes.assert_awaited_once_with()
+    if refresh_alerts:
+        mock_api.get_smp_open_episodes.assert_awaited_once_with()
+    else:
+        mock_api.get_smp_open_episodes.assert_not_awaited()
+        await button.async_press()
+        await hass.async_block_till_done()
+        assert mock_api.get_quotes.await_count == 2
+        assert hass.states.get(prediction.entity_id).state == "89"
+        assert hass.states.get(quota.entity_id).state == "283"
 
 
 @pytest.mark.asyncio

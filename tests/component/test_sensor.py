@@ -140,6 +140,7 @@ def test_quota_sensor_entity_id_local_mode(mock_coordinator, mock_entry):
     """Test quota sensor entity_id in Municipal mode."""
     plan_data = {"nom": "Prediccio_100", "requests_left": 950}
     mock_entry.data["mode"] = MODE_LOCAL
+    mock_coordinator.last_forecast_update = datetime(2025, 11, 24, 10, 0, 0)
     
     sensor = MeteocatQuotaSensor(
         mock_coordinator,
@@ -309,7 +310,7 @@ def test_local_update_timestamps_are_labeled_as_forecasts(
 
     assert last_sensor._attr_translation_key == "last_forecast_update"
     assert next_sensor._attr_translation_key == "next_forecast_update"
-    assert last_sensor.native_value == mock_coordinator.last_successful_update_time
+    assert last_sensor.native_value == mock_coordinator.last_forecast_update
     assert next_sensor.native_value == mock_coordinator.next_scheduled_update
 
 
