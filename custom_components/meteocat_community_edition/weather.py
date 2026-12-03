@@ -17,6 +17,7 @@ from homeassistant.components.weather import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
+    UnitOfLength,
     UnitOfPrecipitationDepth,
     UnitOfPressure,
     UnitOfSpeed,
@@ -526,6 +527,8 @@ class MeteocatLocalWeather(MeteocatWeather):
     - Forecasts: hourly (72h) and daily (8 days) from Forecast API
     """
 
+    _attr_native_visibility_unit = UnitOfLength.METERS
+
     @property
     def extra_state_attributes(self) -> dict:
         """Return all configured sensor values as extra state attributes."""
@@ -781,6 +784,11 @@ class MeteocatLocalWeather(MeteocatWeather):
     def native_wind_speed(self) -> float | None:
         """Return the current wind speed from the configured sensor (in km/h)."""
         return self._get_sensor_value("wind_speed")
+
+    @property
+    def native_visibility(self) -> float | None:
+        """Return the current visibility in meters from the configured sensor."""
+        return self._get_sensor_value("visibility")
 
     @property
     def wind_bearing(self) -> float | None:

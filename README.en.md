@@ -85,7 +85,7 @@ On Home Assistant 2026.10 and older, search for **Meteocat** in HACS.
 
 ## Versioning
 
-- The current manifest version is `1.2.121` and matches the latest git tag.
+- The current manifest version is `1.2.130` and matches the latest git tag.
 
 ## Tests
 
@@ -475,7 +475,7 @@ Data is updated as follows:
 
 #### Persistent Forecast Cache
 
-Forecasts are stored on disk and can be reused after a Home Assistant restart if they match the configured municipality and are no more than 8 hours old. If no usable forecast is available or it is older than 8 hours, the API is queried again during the first update after startup. This applies to both **Station XEMA Mode** and **Local Station Mode**; in XEMA mode, station measurements are still refreshed at startup.
+Forecasts are stored on disk and can be reused after a Home Assistant restart if they match the configured municipality and are no more than 24 hours old. If no usable forecast is available or it is older than 24 hours, the API is queried again during the first update after startup. This applies to both **Station XEMA Mode** and **Local Station Mode**; in XEMA mode, station measurements are still refreshed at startup.
 
 The cache does not change the scheduled forecast update times. It is deleted when the corresponding integration entry is removed.
 

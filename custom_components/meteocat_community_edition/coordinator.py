@@ -82,7 +82,7 @@ from .station_rules import StationRuleManager
 
 _LOGGER = logging.getLogger(__name__)
 FORECAST_CACHE_VERSION = 1
-FORECAST_CACHE_MAX_AGE = timedelta(hours=8)
+FORECAST_CACHE_MAX_AGE = timedelta(hours=24)
 SMP_STATE_VERSION = 1
 SMP_ALERT_UPDATE_TIME = time(7, 0)
 

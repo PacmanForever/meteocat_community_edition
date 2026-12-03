@@ -143,7 +143,7 @@ El càlcul de Magnus és `γ = ln(HR / 100) + 17,625 × T / (243,04 + T)` i `pun
 
 ## Versionat
 
-- La versió actual del manifest és `1.2.129` i coincideix amb l'últim tag de git.
+- La versió actual del manifest és `1.2.130` i coincideix amb l'últim tag de git.
 
 ## Tests
 
@@ -479,7 +479,7 @@ El sensor «Dies disponibles predicció/avisos» estima el consum del pla `Predi
 
 #### Memòria cau persistent de prediccions
 
-Les prediccions es desen a disc i es poden reutilitzar després d'un reinici de Home Assistant si corresponen al municipi configurat i tenen com a màxim 8 hores. Si no hi ha una predicció utilitzable o té més de 8 hores, es consulta de nou l'API en la primera actualització després de l'arrencada. Això s'aplica tant al **Mode Estació XEMA** com al **Mode Estació Local**; en mode XEMA, les mesures de l'estació es continuen actualitzant en iniciar-se. Els avisos SMP també es restauren del disc; si estan activats i no hi ha dades restaurables, es consulten en iniciar-se.
+Les prediccions es desen a disc i es poden reutilitzar després d'un reinici de Home Assistant si corresponen al municipi configurat i tenen com a màxim 24 hores. Si no hi ha una predicció utilitzable o té més de 24 hores, es consulta de nou l'API en la primera actualització després de l'arrencada. Això s'aplica tant al **Mode Estació XEMA** com al **Mode Estació Local**; en mode XEMA, les mesures de l'estació es continuen actualitzant en iniciar-se. Els avisos SMP també es restauren del disc; si estan activats i no hi ha dades restaurables, es consulten en iniciar-se.
 
 La memòria cau no canvia els horaris programats de les prediccions. S'esborra quan s'elimina l'entrada corresponent de la integració.
 

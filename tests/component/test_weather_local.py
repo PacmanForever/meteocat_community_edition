@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..',
 import pytest
 from homeassistant.const import (
     CONF_MODE,
+    UnitOfLength,
 )
 
 from custom_components.meteocat_community_edition.weather import MeteocatLocalWeather
@@ -77,6 +78,20 @@ def test_local_weather_initialization(mock_coordinator, mock_entry):
     assert weather.device_info["manufacturer"] == MANUFACTURER
     assert weather.device_info["sw_version"] is None
     assert weather.attribution == "Estació Abrera (local) + Predicció Meteocat"
+
+
+def test_local_weather_visibility_uses_meters(mock_coordinator, mock_entry):
+    """Test local visibility is exposed to Home Assistant in meters."""
+    weather = MeteocatLocalWeather(mock_coordinator, mock_entry)
+    weather.hass = MagicMock()
+    weather._sensors["visibility"] = "sensor.visibility"
+    state = MagicMock()
+    state.state = "4.884"
+    weather.hass.states.get.return_value = state
+
+    assert weather.native_visibility == 4.884
+    assert weather.native_visibility_unit == UnitOfLength.METERS
+
 
 def test_local_weather_sensors(mock_coordinator, mock_entry):
     def test_local_weather_ozone_extra_state(mock_coordinator, mock_entry):

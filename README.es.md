@@ -85,7 +85,7 @@ En Home Assistant 2026.10 o anterior, busca **Meteocat** en HACS.
 
 ## Versionado
 
-- La versión actual del manifest es `1.2.121` y coincide con el último tag de git.
+- La versión actual del manifest es `1.2.130` y coincide con el último tag de git.
 
 ## Tests
 
@@ -477,7 +477,7 @@ Los datos se actualizan de la siguiente manera:
 
 #### Caché persistente de predicciones
 
-Las predicciones se guardan en disco y pueden reutilizarse después de reiniciar Home Assistant si corresponden al municipio configurado y tienen como máximo 8 horas. Si no hay una predicción utilizable o tiene más de 8 horas, se vuelve a consultar la API en la primera actualización tras el inicio. Esto se aplica tanto al **Modo Estación XEMA** como al **Modo Estación Local**; en modo XEMA, las mediciones de la estación se siguen actualizando al iniciar.
+Las predicciones se guardan en disco y pueden reutilizarse después de reiniciar Home Assistant si corresponden al municipio configurado y tienen como máximo 24 horas. Si no hay una predicción utilizable o tiene más de 24 horas, se vuelve a consultar la API en la primera actualización tras el inicio. Esto se aplica tanto al **Modo Estación XEMA** como al **Modo Estación Local**; en modo XEMA, las mediciones de la estación se siguen actualizando al iniciar.
 
 La caché no modifica los horarios programados de las predicciones. Se elimina al borrar la entrada correspondiente de la integración.
 

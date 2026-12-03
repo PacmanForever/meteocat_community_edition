@@ -5,6 +5,15 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.130] - 2026-12-03
+
+### Arreglat
+- L'entitat meteorològica local declara la visibilitat en metres perquè Home Assistant la representi amb les unitats configurades.
+
+### Canviat
+- El selector del sensor d'ozó indica la unitat DU esperada pel camp meteorològic.
+- La memòria cau persistent de prediccions es pot reutilitzar fins a 24 hores després del reinici.
+
 ## [1.2.129] - 2026-12-01
 
 ### Canviat

@@ -62,7 +62,7 @@
           "sensor_wind_gust": "Ràfega de vent màxima (km/h)",
           "sensor_visibility": "Visibilitat (m)",
           "sensor_uv_index": "Índex UV",
-          "sensor_ozone": "Ozó (AQI)",
+          "sensor_ozone": "Ozó (DU)",
           "sensor_cloud_coverage": "Cobertura de núvols (%)",
           "sensor_dew_point": "Punt de rosada (°C)",
           "sensor_apparent_temperature": "Temperatura de sensació (°C)"
@@ -184,7 +184,7 @@
           "sensor_wind_gust": "Ràfega de vent màxima (km/h)",
           "sensor_visibility": "Visibilitat (m)",
           "sensor_uv_index": "Índex UV",
-          "sensor_ozone": "Ozó (AQI)",
+          "sensor_ozone": "Ozó (DU)",
           "sensor_cloud_coverage": "Cobertura de núvols (%)",
           "sensor_dew_point": "Punt de rosada (°C)",
           "sensor_apparent_temperature": "Temperatura de sensació (°C)"

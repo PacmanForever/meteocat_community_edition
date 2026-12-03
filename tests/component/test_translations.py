@@ -62,18 +62,23 @@ def test_options_flow_description_content():
 
 def test_options_flow_sensors_labels():
     """Test that options flow sensors step has correct labels."""
-    from custom_components.meteocat_community_edition.const import CONF_SENSOR_TEMPERATURE
+    from custom_components.meteocat_community_edition.const import (
+        CONF_SENSOR_OZONE,
+        CONF_SENSOR_TEMPERATURE,
+    )
+
+    ozone_labels = {
+        "ca": "Ozó (DU)",
+        "en": "Ozone (DU)",
+        "es": "Ozono (DU)",
+    }
     
-    for lang in ["ca", "es", "en"]:
+    for lang in ("ca", "es", "en"):
         data = load_translation(lang)
-        sensors_data = data["config"]["step"]["local_sensors"]["data"]
-        
-        # Check that the key exists
-        assert CONF_SENSOR_TEMPERATURE in sensors_data
-        
-        # Check that it has a value
-        assert sensors_data[CONF_SENSOR_TEMPERATURE] is not None
-        assert len(sensors_data[CONF_SENSOR_TEMPERATURE]) > 0
+        for flow_name in ("config", "options"):
+            sensors_data = data[flow_name]["step"]["local_sensors"]["data"]
+            assert sensors_data[CONF_SENSOR_TEMPERATURE]
+            assert sensors_data[CONF_SENSOR_OZONE] == ozone_labels[lang]
 
 
 def test_smp_alert_label_says_only_at_0700_in_all_languages():

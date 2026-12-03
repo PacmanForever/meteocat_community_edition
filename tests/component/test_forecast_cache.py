@@ -213,8 +213,8 @@ async def test_missing_stale_or_mismatched_cache_fetches_forecast(
 
 
 @pytest.mark.asyncio
-async def test_cache_exactly_eight_hours_old_is_accepted(hass):
-    """The cache remains valid through the eight-hour boundary."""
+async def test_cache_exactly_24_hours_old_is_accepted(hass):
+    """The cache remains valid through the 24-hour boundary."""
     entry = make_entry()
     coordinator = MeteocatCoordinator(hass, entry)
     now = dt_util.utcnow()
