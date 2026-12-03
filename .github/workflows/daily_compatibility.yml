@@ -37,7 +37,7 @@ jobs:
       - name: Install Home Assistant stable
         run: |
           echo "Installing latest stable Home Assistant..."
-          pip install --upgrade homeassistant pytest-homeassistant-custom-component
+          pip install --upgrade homeassistant
           
           echo "Installed Home Assistant version:"
           pip show homeassistant | grep Version
