@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.14"]
+        python-version: ["3.13"]
 
     steps:
       - name: Checkout code
@@ -37,7 +37,7 @@ jobs:
       - name: Install Home Assistant stable
         run: |
           echo "Installing latest stable Home Assistant..."
-          pip install --upgrade homeassistant
+          pip install --upgrade homeassistant pytest-homeassistant-custom-component
           
           echo "Installed Home Assistant version:"
           pip show homeassistant | grep Version
