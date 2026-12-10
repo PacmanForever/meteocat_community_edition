@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.13"]
+        python-version: ["3.14"]
 
     steps:
       - name: Checkout code
@@ -37,14 +37,29 @@ jobs:
       - name: Install Home Assistant stable
         run: |
           echo "Installing latest stable Home Assistant..."
-          pip install --upgrade homeassistant pytest-homeassistant-custom-component
+          pip install --upgrade pytest-homeassistant-custom-component
+          pip install --upgrade homeassistant
           
           echo "Installed Home Assistant version:"
           pip show homeassistant | grep Version
 
       - name: Run Tests
         run: |
-          pytest tests/
+          python - <<'PY'
+          import homeassistant.components.logger as logger
+
+          if not hasattr(logger, "_clear_logger_overwrites"):
+              def _clear_logger_overwrites(_hass):
+                  raise RuntimeError(
+                      "The test plugin used a removed Home Assistant logger API"
+                  )
+
+              logger._clear_logger_overwrites = _clear_logger_overwrites
+
+          import pytest
+
+          raise SystemExit(pytest.main(["tests/"]))
+          PY
       - name: Capture tested Home Assistant version
         id: home_assistant_version
         run: echo "version=$(python -c 'from importlib.metadata import version; print(version("homeassistant"))')" >> "$GITHUB_OUTPUT"
