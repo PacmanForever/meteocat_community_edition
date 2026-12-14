@@ -64,12 +64,15 @@ On Home Assistant 2026.10 and older, search for **Meteocat** in HACS.
 The following screens use synthetic demo data.
 
 ![Selecting external or local station mode in the setup flow](docs/images/setup-mode.png)
+
 *Choose between Meteocat station measurements and local measurements with Meteocat forecasts.*
 
 ![Update schedule and forecast options with the API quota warning](docs/images/setup-update-schedule.png)
+
 *Configure update times and enable daily and hourly forecasts.*
 
 ![Home Assistant weather card showing the current condition and five-day forecast](docs/images/weather-forecast.png)
+
 *View current conditions and the daily forecast.*
 
 ### New in the configuration flow

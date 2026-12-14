@@ -66,12 +66,15 @@ En Home Assistant 2026.10 o anterior, cerca **Meteocat** a HACS.
 Les pantalles següents utilitzen dades sintètiques de demostració.
 
 ![Selecció entre el mode d'estació externa i local al flux de configuració](docs/images/setup-mode.png)
+
 *Tria entre les mesures d'una estació Meteocat i les mesures locals amb predicció de Meteocat.*
 
 ![Horaris d'actualització i opcions de predicció amb l'avís de consum de quota](docs/images/setup-update-schedule.png)
+
 *Configura els horaris i activa les prediccions diària i horària.*
 
 ![Targeta de temps de Home Assistant amb la condició actual i la predicció de cinc dies](docs/images/weather-forecast.png)
+
 *Visualització de les condicions actuals i del pronòstic diari.*
 
 ### Novetats en el flux de configuració
