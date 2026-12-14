@@ -1,16 +1,16 @@
 ﻿# Meteocat (Community Edition)
 
-[![hacs][hacsbadge]][hacs]
-[![Version](https://img.shields.io/github/v/tag/PacmanForever/meteocat_community_edition?label=version)](https://github.com/PacmanForever/meteocat_community_edition/tags)
+[![HACS][hacsbadge]][hacs]
+[![Version](https://img.shields.io/github/v/tag/PacmanForever/meteocat_community_edition?label=Version)](https://github.com/PacmanForever/meteocat_community_edition/tags)
 [![License](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/PacmanForever/meteocat_community_edition/main/coverage.json)
+![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/PacmanForever/meteocat_community_edition/main/coverage.json&label=Coverage)
 
 [![Unit Tests](https://github.com/PacmanForever/meteocat_community_edition/actions/workflows/tests_unit.yml/badge.svg?branch=main)](https://github.com/PacmanForever/meteocat_community_edition/actions/workflows/tests_unit.yml)
 [![Component Tests](https://github.com/PacmanForever/meteocat_community_edition/actions/workflows/tests_component.yml/badge.svg?branch=main)](https://github.com/PacmanForever/meteocat_community_edition/actions/workflows/tests_component.yml)
-[![Validate HACS](https://github.com/PacmanForever/meteocat_community_edition/actions/workflows/validate_hacs.yml/badge.svg?branch=main)](https://github.com/PacmanForever/meteocat_community_edition/actions/workflows/validate_hacs.yml)
-[![Validate Hassfest](https://github.com/PacmanForever/meteocat_community_edition/actions/workflows/validate_hassfest.yml/badge.svg?branch=main)](https://github.com/PacmanForever/meteocat_community_edition/actions/workflows/validate_hassfest.yml)
-[![Home Assistant tested](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPacmanForever%2Fmeteocat_community_edition%2Fmain%2Fdocs%2Fhome_assistant_compatibility.json&query=%24.tested_version&suffix=%20tested&label=home%20assistant&color=blue)](https://github.com/PacmanForever/meteocat_community_edition/actions/workflows/daily_compatibility.yml)
-[![Daily HA compatibility](https://github.com/PacmanForever/meteocat_community_edition/actions/workflows/daily_compatibility.yml/badge.svg?branch=main)](https://github.com/PacmanForever/meteocat_community_edition/actions/workflows/daily_compatibility.yml)
+[![HACS Validation](https://img.shields.io/github/actions/workflow/status/PacmanForever/meteocat_community_edition/validate_hacs.yml?branch=main&label=HACS%20Validation)](https://github.com/PacmanForever/meteocat_community_edition/actions/workflows/validate_hacs.yml)
+[![Hassfest Validation](https://img.shields.io/github/actions/workflow/status/PacmanForever/meteocat_community_edition/validate_hassfest.yml?branch=main&label=Hassfest%20Validation)](https://github.com/PacmanForever/meteocat_community_edition/actions/workflows/validate_hassfest.yml)
+[![Home Assistant](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPacmanForever%2Fmeteocat_community_edition%2Fmain%2Fdocs%2Fhome_assistant_compatibility.json&query=%24.tested_version&suffix=%20tested&label=Home%20Assistant&color=blue)](https://github.com/PacmanForever/meteocat_community_edition/actions/workflows/daily_compatibility.yml)
+[![Daily Home Assistant Compatibility](https://img.shields.io/github/actions/workflow/status/PacmanForever/meteocat_community_edition/daily_compatibility.yml?branch=main&label=Daily%20Home%20Assistant%20Compatibility)](https://github.com/PacmanForever/meteocat_community_edition/actions/workflows/daily_compatibility.yml)
 
 
 **Idiomes**: **Català** | [English](README.en.md) | [Español](README.es.md)
