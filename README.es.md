@@ -59,6 +59,19 @@ En Home Assistant 2026.10 o anterior, busca **Meteocat** en HACS.
 
 ## Configuración
 
+### Capturas de pantalla
+
+Las siguientes pantallas utilizan datos sintéticos de demostración.
+
+![Selección entre el modo de estación externa y local en el flujo de configuración](docs/images/setup-mode.png)
+*Elige entre las mediciones de una estación Meteocat y las mediciones locales con predicciones de Meteocat.*
+
+![Horario de actualización y opciones de predicción con el aviso de consumo de cuota](docs/images/setup-update-schedule.png)
+*Configura los horarios y activa las predicciones diaria y horaria.*
+
+![Tarjeta meteorológica de Home Assistant con la condición actual y la predicción de cinco días](docs/images/weather-forecast.png)
+*Consulta las condiciones actuales y la predicción diaria.*
+
 ### Novedades en el flujo de configuración
 
 - **Paso de mapeo de condición climática**: En modo local, después de seleccionar los sensores, aparece una pantalla para definir cómo se mapea la condición climática (icono) de la entidad Weather.
