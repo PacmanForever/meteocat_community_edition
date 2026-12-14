@@ -1,4 +1,4 @@
-name: HACS Validation Tests
+name: Marketplace Validation
 
 on:
   workflow_dispatch:
@@ -10,14 +10,14 @@ on:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    name: HACS Validation
+    name: Marketplace Validation
     permissions:
       contents: read
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: HACS validation
+      - name: Marketplace validation
         uses: hacs/action@main
         with:
           category: integration
