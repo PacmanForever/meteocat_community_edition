@@ -5,6 +5,11 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.131] - 2026-12-14
+
+### Canviat
+- La integració es classifica com a dispositiu perquè Home Assistant mostri «Dispositius» i «Afegeix dispositiu»; el flux de configuració es manté igual.
+
 ## [1.2.130] - 2026-12-03
 
 ### Arreglat

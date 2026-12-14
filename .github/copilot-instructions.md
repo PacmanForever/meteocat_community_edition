@@ -50,7 +50,7 @@ Integració custom de Home Assistant per consumir dades oficials de Meteocat i e
 
 - `PLATFORMS = [Platform.WEATHER, Platform.SENSOR, Platform.BUTTON, Platform.BINARY_SENSOR]`
 - `hass.data[DOMAIN][entry_id]` encara s'utilitza per guardar `MeteocatCoordinator`
-- `integration_type` actual al manifest: `service`
+- `integration_type` actual al manifest: `device`
 - `iot_class`: `cloud_polling`
 - La integració fa servir `config_flow`
 

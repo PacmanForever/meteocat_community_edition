@@ -4,9 +4,9 @@
   "codeowners": ["@PacmanForever"],
   "config_flow": true,
   "documentation": "https://github.com/PacmanForever/meteocat_community_edition",
-  "integration_type": "service",
+  "integration_type": "device",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/PacmanForever/meteocat_community_edition/issues",
   "requirements": [],
-  "version": "1.2.130"
+  "version": "1.2.131"
 }
