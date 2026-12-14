@@ -1,6 +1,9 @@
 {
   "title": "Meteocat (Edició Comunitària)",
   "config": {
+    "initiate_flow": {
+      "user": "Afegeix estació"
+    },
     "step": {
       "user": {
         "title": "Configura la connexió a l'API",

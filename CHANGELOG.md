@@ -5,6 +5,11 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.132] - 2026-12-14
+
+### Canviat
+- El botó per afegir una instància de la integració mostra «Afegeix estació» en català, amb les traduccions corresponents en anglès i castellà.
+
 ## [1.2.131] - 2026-12-14
 
 ### Canviat

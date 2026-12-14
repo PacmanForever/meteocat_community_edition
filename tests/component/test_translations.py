@@ -39,6 +39,22 @@ def load_strings():
         return json.load(f)
 
 
+def test_add_station_button_translations():
+    """Test the integration add-flow button label in all supported languages."""
+    expected_labels = {
+        "ca": "Afegeix estació",
+        "en": "Add station",
+        "es": "Añadir estación",
+    }
+
+    assert load_strings()["config"]["initiate_flow"]["user"] == expected_labels["en"]
+    for language, expected_label in expected_labels.items():
+        assert (
+            load_translation(language)["config"]["initiate_flow"]["user"]
+            == expected_label
+        )
+
+
 def test_options_flow_description_content():
     """Test that options flow description is correct and does not contain 'advanced options'."""
     

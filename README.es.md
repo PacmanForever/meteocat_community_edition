@@ -101,7 +101,7 @@ Las siguientes pantallas utilizan datos sintéticos de demostración.
 
 ## Versionado
 
-- La versión actual del manifest es `1.2.131` y coincide con el último tag de git.
+- La versión actual del manifest es `1.2.132` y coincide con el último tag de git.
 
 ## Tests
 
