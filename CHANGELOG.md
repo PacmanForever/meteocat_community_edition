@@ -5,6 +5,11 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.133] - 2026-12-17
+
+### Arreglat
+- En mode estació local, el càlcul de «Boira» requereix humitat igual o superior al 95%, pluja a 0, vent inferior a 5 km/h i una diferència inferior a 0,5 °C entre la temperatura i el punt de rosada.
+
 ## [1.2.132] - 2026-12-14
 
 ### Canviat

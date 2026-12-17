@@ -14,6 +14,7 @@ from custom_components.meteocat_community_edition.const import (
     CONF_MUNICIPALITY_NAME,
     CONF_SENSOR_RAIN_INTENSITY,
     CONF_SENSOR_WIND_GUST,
+    CONF_SENSOR_WIND_SPEED,
     CONF_SENSOR_DEW_POINT,
     DOMAIN,
 )
@@ -48,6 +49,7 @@ def mock_config_entry():
         "local_condition_entity": "sensor.local_condition",
         CONF_SENSOR_RAIN_INTENSITY: "sensor.rain_intensity",
         CONF_SENSOR_WIND_GUST: "sensor.wind_gust",
+        CONF_SENSOR_WIND_SPEED: "sensor.wind_speed",
         CONF_SENSOR_DEW_POINT: "sensor.dew_point",
     }
     return entry
@@ -260,7 +262,7 @@ async def test_calculated_condition_windy(hass: HomeAssistant, mock_coordinator,
         assert weather.condition == "windy"
 
 async def test_calculated_condition_fog(hass: HomeAssistant, mock_coordinator, mock_config_entry):
-    """Fog should require zero rain, high humidity and dew point near temperature."""
+    """Fog should require zero rain, high humidity, a close dew point and light wind."""
     weather = MeteocatLocalWeather(mock_coordinator, mock_config_entry)
     weather.hass = hass
     weather._sensors["temp"] = "sensor.temp"
@@ -268,11 +270,39 @@ async def test_calculated_condition_fog(hass: HomeAssistant, mock_coordinator, m
 
     hass.states.async_set("sensor.rain_intensity", "0")
     hass.states.async_set("sensor.humidity", "97")
-    hass.states.async_set("sensor.temp", "12.4")
+    hass.states.async_set("sensor.wind_speed", "4.9")
+    hass.states.async_set("sensor.temp", "12.2")
     hass.states.async_set("sensor.dew_point", "11.8")
 
     with patch.object(MeteocatLocalWeather, "_is_night", return_value=False):
         assert weather.condition == "fog"
+
+@pytest.mark.parametrize(
+    ("temperature", "wind_speed"),
+    [
+        ("12.3", "4.9"),
+        ("12.2", "5"),
+        ("12.2", None),
+    ],
+)
+async def test_calculated_condition_fog_requires_close_dew_point_and_light_wind(
+    hass: HomeAssistant, mock_coordinator, mock_config_entry, temperature, wind_speed
+):
+    """Fog should not be inferred at the dew point or wind speed boundaries."""
+    weather = MeteocatLocalWeather(mock_coordinator, mock_config_entry)
+    weather.hass = hass
+    weather._sensors["temp"] = "sensor.temp"
+    weather._sensors["humidity"] = "sensor.humidity"
+
+    hass.states.async_set("sensor.rain_intensity", "0")
+    hass.states.async_set("sensor.humidity", "97")
+    hass.states.async_set("sensor.temp", temperature)
+    hass.states.async_set("sensor.dew_point", "11.8")
+    if wind_speed is not None:
+        hass.states.async_set("sensor.wind_speed", wind_speed)
+
+    with patch.object(MeteocatLocalWeather, "_is_night", return_value=False):
+        assert weather.condition == "sunny"
 
 async def test_calculated_condition_priority(hass: HomeAssistant, mock_coordinator, mock_config_entry):
     """Higher priority calculated overrides should win when multiple rules match."""

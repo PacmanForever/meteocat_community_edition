@@ -714,6 +714,7 @@ class MeteocatLocalWeather(MeteocatWeather):
         """Return a calculated local condition override when required sensors are available."""
         rain_intensity = self._get_sensor_value("rain_intensity")
         wind_gust = self._get_sensor_value("wind_gust")
+        wind_speed = self._get_sensor_value("wind_speed")
         humidity = self._get_sensor_value("humidity")
         temperature = self._get_sensor_value("temp")
         dew_point = self._get_sensor_value("dew_point")
@@ -733,9 +734,11 @@ class MeteocatLocalWeather(MeteocatWeather):
             rain_intensity == 0
             and humidity is not None
             and humidity >= 95
+            and wind_speed is not None
+            and wind_speed < 5
             and temperature is not None
             and dew_point is not None
-            and abs(temperature - dew_point) < 1
+            and abs(temperature - dew_point) < 0.5
         ):
             return "fog"
 
