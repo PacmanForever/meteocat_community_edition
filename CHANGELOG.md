@@ -5,6 +5,14 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.135] - 2026-12-18
+
+### Arreglat
+- Les traduccions dels serveis d'estació declaren correctament `entry_type` i passen la validació de Hassfest.
+
+### Canviat
+- El botó per afegir un concentrador utilitza una etiqueta més concisa en català i castellà.
+
 ## [1.2.134] - 2026-12-18
 
 ### Afegit

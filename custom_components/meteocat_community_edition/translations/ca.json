@@ -2,7 +2,7 @@
   "title": "Meteocat (Edició Comunitària)",
   "config": {
     "initiate_flow": {
-      "user": "Afegir concentrador o hub"
+      "user": "Afegir concentrador"
     },
     "step": {
       "user": {
@@ -132,7 +132,7 @@
   },
   "config_subentries": {
     "station": {
-      "name": "estació",
+      "entry_type": "Estació",
       "initiate_flow": {
         "user": "Afegir estació"
       },

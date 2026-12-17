@@ -132,7 +132,7 @@
   },
   "config_subentries": {
     "station": {
-      "name": "station",
+      "entry_type": "Station",
       "initiate_flow": {
         "user": "Add station"
       },

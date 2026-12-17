@@ -42,9 +42,14 @@ def load_strings():
 def test_add_station_button_translations():
     """Test the hub and station add-flow labels in all supported languages."""
     expected_labels = {
-        "ca": "Afegir concentrador o hub",
+        "ca": "Afegir concentrador",
         "en": "Add hub",
-        "es": "Añadir concentrador o hub",
+        "es": "Añadir concentrador",
+    }
+    expected_entry_types = {
+        "ca": "Estació",
+        "en": "Station",
+        "es": "Estación",
     }
 
     assert load_strings()["config"]["initiate_flow"]["user"] == expected_labels["en"]
@@ -56,6 +61,10 @@ def test_add_station_button_translations():
         assert (
             load_translation(language)["config"]["initiate_flow"]["user"]
             == expected_label
+        )
+        assert (
+            load_translation(language)["config_subentries"]["station"]["entry_type"]
+            == expected_entry_types[language]
         )
         assert (
             load_translation(language)["config_subentries"]["station"][
