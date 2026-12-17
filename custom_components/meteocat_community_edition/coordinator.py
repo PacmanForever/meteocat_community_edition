@@ -99,15 +99,25 @@ def smp_state_store_key(entry_id: str) -> str:
 
 
 def _get_device_for_entry(
-    device_registry: dr.DeviceRegistry, entry_id: str
+    device_registry: dr.DeviceRegistry,
+    entry: ConfigEntry | str,
+    parent_entry_id: str | None = None,
 ) -> dr.DeviceEntry | None:
     """Return this entry's device using the lookup API supported by Home Assistant."""
-    identifier = (DOMAIN, entry_id)
+    if isinstance(entry, str):
+        identifier = (DOMAIN, entry)
+        config_entry_id = parent_entry_id or entry
+    else:
+        identifier = (DOMAIN, entry.entry_id)
+        config_entry = getattr(entry, "parent_entry", entry)
+        config_entry_id = config_entry.entry_id
     lookup_by_identifier = getattr(
         type(device_registry), "async_get_device_by_identifier", None
     )
     if lookup_by_identifier is not None:
-        return lookup_by_identifier(device_registry, identifier, entry_id)
+        return lookup_by_identifier(
+            device_registry, identifier, config_entry_id
+        )
     return device_registry.async_get_device(identifiers={identifier})
 
 
@@ -178,6 +188,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._is_first_refresh = True
         self._skip_initial_api_update = False
         self._quotes_query_attempted = False
+        self._reauth_started = False
         
         # Station specific attributes
         self.station_data: dict[str, Any] = entry.data.get("_station_data", {})
@@ -216,7 +227,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         supports_config_entry = (
             "config_entry" in inspect.signature(DataUpdateCoordinator.__init__).parameters
         )
-        if supports_config_entry:
+        if supports_config_entry and getattr(entry, "is_station_subentry", False) is not True:
             coordinator_kwargs["config_entry"] = entry
         super().__init__(hass, _LOGGER, **coordinator_kwargs)
         self.config_entry = entry
@@ -341,7 +352,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self.async_refresh_alerts()
 
     @staticmethod
-    def _get_api_configuration_snapshot(entry: ConfigEntry) -> dict[str, Any]:
+    def _get_api_configuration_snapshot(entry: Any) -> dict[str, Any]:
         """Return configuration values that affect API requests."""
         options = entry.options or {}
         data = entry.data
@@ -361,7 +372,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             ),
         }
 
-    def requires_api_refresh_for_entry(self, entry: ConfigEntry) -> bool:
+    def requires_api_refresh_for_entry(self, entry: Any) -> bool:
         """Check whether entry changes require fetching API data immediately."""
         current = self._get_api_configuration_snapshot(entry)
         if self.mode == MODE_LOCAL and current[CONF_MODE] == MODE_LOCAL:
@@ -374,6 +385,15 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 )
             )
         return current != self._api_configuration_snapshot
+
+    def _start_reauth(self) -> None:
+        """Start reauthentication for the affected station or config entry."""
+        if self._reauth_started:
+            return
+        start_reauth = getattr(self.entry, "async_start_reauth", None)
+        if start_reauth is not None:
+            start_reauth(self.hass)
+            self._reauth_started = True
 
     async def async_load_forecast_cache(self) -> bool:
         """Load a recent forecast cache for the configured municipality."""
@@ -587,6 +607,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             episodes = await self.api.get_smp_open_episodes()
         except MeteocatAuthError as err:
             _LOGGER.error("Authentication failed while fetching SMP alerts: %s", err)
+            self._start_reauth()
             data = self.data.copy() if isinstance(self.data, dict) else {}
             data["smp_alerts_error"] = str(err)
         except (MeteocatAPIError, ClientError, ServerTimeoutError, asyncio.TimeoutError) as err:
@@ -611,6 +632,8 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             data["quotes_updated_at"] = dt_util.utcnow().isoformat()
             data["quotes_error"] = None
         except Exception as err:
+            if isinstance(err, MeteocatAuthError):
+                self._start_reauth()
             _LOGGER.warning(
                 "Error fetching quotes after SMP alert refresh: %s",
                 err,
@@ -626,6 +649,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             quotes = await self._async_fetch_quotes()
         except MeteocatAuthError as err:
             _LOGGER.error("Authentication failed while fetching quotes: %s", err)
+            self._start_reauth()
             data = self.data.copy() if isinstance(self.data, dict) else {}
             data["quotes_error"] = str(err)
         except (
@@ -766,7 +790,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             
             try:
                 device_registry = dr.async_get(self.hass)
-                device = _get_device_for_entry(device_registry, self.entry.entry_id)
+                device = _get_device_for_entry(device_registry, self.entry)
                 if device and device.id:
                     next_update_event_data["device_id"] = device.id
             except (AttributeError, ValueError) as err:
@@ -789,7 +813,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         
         try:
             device_registry = dr.async_get(self.hass)
-            device = _get_device_for_entry(device_registry, self.entry.entry_id)
+            device = _get_device_for_entry(device_registry, self.entry)
             if device and device.id:
                 event_data["device_id"] = device.id
         except (AttributeError, ValueError) as err:
@@ -917,12 +941,17 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                         entry_updates["station_municipality_code"] = self.municipality_code
                 
                 if entry_updates:
-                    new_data = {**self.entry.data, **entry_updates}
-                    if new_data != self.entry.data:
-                        self.hass.config_entries.async_update_entry(
-                            self.entry,
-                            data=new_data
+                    if getattr(self.entry, "is_station_subentry", False) is True:
+                        getattr(self.entry, "async_update_data")(
+                            self.hass, entry_updates
                         )
+                    else:
+                        new_data = {**self.entry.data, **entry_updates}
+                        if new_data != self.entry.data:
+                            self.hass.config_entries.async_update_entry(
+                                self.entry,
+                                data=new_data,
+                            )
             
             if self.municipality_code and fetch_forecast:
                 if self.enable_forecast_daily:
@@ -985,6 +1014,8 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     data["quotes"] = await self._async_fetch_quotes()
                     data["quotes_updated_at"] = dt_util.utcnow().isoformat()
                     data["quotes_error"] = None
+                except MeteocatAuthError:
+                    raise
                 except MeteocatAPIError as err:
                     self.last_update_errors.add("quotes")
                     data["quotes_error"] = str(err)
@@ -1071,6 +1102,9 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         
         except MeteocatAuthError as err:
             _LOGGER.error("Authentication failed: %s", err)
+            if getattr(self.entry, "is_station_subentry", False) is True:
+                self._start_reauth()
+                raise UpdateFailed(f"Authentication failed: {err}") from err
             raise ConfigEntryAuthFailed(f"Authentication failed: {err}") from err
         
         except (MeteocatAPIError, ClientError, ServerTimeoutError, asyncio.TimeoutError) as err:

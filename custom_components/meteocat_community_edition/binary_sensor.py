@@ -19,7 +19,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import EntityCategory
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import slugify
@@ -43,6 +43,7 @@ from .const import (
     MODE_LOCAL,
 )
 from .coordinator import MeteocatConfigEntry, MeteocatCoordinator
+from .hub import station_entries_for_platform
 from .utils import calculate_dew_point
 
 _LOGGER = logging.getLogger(__name__)
@@ -107,7 +108,38 @@ def _smp_alert_entity_id(entity_name: str, meteor_key: str | None) -> str:
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: MeteocatConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Set up binary sensors for each station service."""
+    for station_entry, subentry_id in station_entries_for_platform(entry):
+        def add_station_entities(
+            station_entities: list[BinarySensorEntity],
+            update_before_add: bool = False,
+        ) -> None:
+            if subentry_id is None:
+                if update_before_add:
+                    async_add_entities(station_entities, True)
+                else:
+                    async_add_entities(station_entities)
+            else:
+                if update_before_add:
+                    async_add_entities(
+                        station_entities,
+                        True,
+                        config_subentry_id=subentry_id,
+                    )
+                else:
+                    async_add_entities(
+                        station_entities, config_subentry_id=subentry_id
+                    )
+
+        await _async_setup_station(hass, station_entry, add_station_entities)
+
+
+async def _async_setup_station(
+    hass: HomeAssistant,
+    entry: MeteocatConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up Meteocat binary sensor entities."""
     coordinator: MeteocatCoordinator = entry.runtime_data

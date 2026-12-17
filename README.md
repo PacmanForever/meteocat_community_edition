@@ -49,7 +49,12 @@ Integració **comunitària** i **no oficial** per a Home Assistant del Servei Me
 
 1. A Home Assistant 2026.11 o posterior, ves a **Configuració** > **Mercat**.
 2. Cerca **Meteocat** al catàleg i selecciona **Instal·la**.
-3. Completa el flux de configuració que s'obre. Si el tanques, ves a **Configuració** > **Dispositius i serveis** > **Afegeix integració** i cerca **Meteocat**.
+3. Afegeix la integració i tria el tipus de concentrador:
+   - **Estacions Meteocat** per a estacions XEMA.
+   - **Estacions locals** per combinar sensors propis amb prediccions oficials.
+4. Dins del concentrador, selecciona **Afegir estació** per configurar cada estació com a servei independent. Cada estació té la seva pròpia clau API i configuració.
+
+Si tanques el flux inicial, ves a **Configuració** > **Dispositius i serveis** > **Afegeix integració** i cerca **Meteocat**. Per crear el segon tipus de concentrador, torna a afegir la integració i tria l'altre tipus.
 
 En Home Assistant 2026.10 o anterior, cerca **Meteocat** a HACS.
 
@@ -79,13 +84,15 @@ Les pantalles següents utilitzen dades sintètiques de demostració.
 
 ### Novetats en el flux de configuració
 
+- **Concentradors per tipus d'estació**: La pàgina principal mostra els concentradors **Estacions Meteocat** i **Estacions locals**. Les estacions es creen dins del concentrador corresponent, amb credencials i opcions pròpies, sense configuració compartida.
+
 - **Pas de mapeig de condició climàtica**: En mode local, pots definir com es mapeja la condició climàtica (icona) de l'entitat Weather.
     - Pots triar entre:
         - **Automàtic (Meteocat)**: El valor de condició s'agafa directament de la predicció oficial de Meteocat.
         - **Personalitzat**: Pots definir un mapeig manual entre els valors del sensor local i les condicions suportades per Home Assistant.
     - Aquesta pantalla està completament traduïda a català, castellà i anglès.
 
-- **Edició del mapping després de la configuració**: Les estacions locals ja configurades poden modificar el seu mapping de condició climàtica en qualsevol moment a través de les opcions de la integració.
+- **Edició de l'estació després de la configuració**: Cada servei d'estació es pot reconfigurar des del seu concentrador; els canvis només afecten aquella estació.
 
 - **Exemple de mapeig**: S'ofereix un exemple de mapeig a la pantalla per facilitar la configuració.
 
@@ -97,7 +104,7 @@ Cada estació pot tenir regles pròpies que executen accions de Home Assistant q
 
 #### Crear i gestionar regles
 
-1. Obre les opcions de la integració i continua fins a la pantalla final de regles.
+1. Obre la configuració de l'estació corresponent i continua fins a la pantalla final de regles.
 2. A la pantalla de regles, tria **Afegeix una regla**.
 3. Selecciona un paràmetre, una comparació (`>`, `>=`, `<` o `<=`) i el valor llindar.
 4. Selecciona una o més accions amb el selector d'accions de Home Assistant.
@@ -105,7 +112,7 @@ Cada estació pot tenir regles pròpies que executen accions de Home Assistant q
 
 Si decideixes no crear o no desar una regla mentre l'estàs configurant, tria **Descarta la regla**; tornaràs a la pantalla de gestió sense sortir de la configuració de l'estació.
 
-Per modificar o eliminar una regla existent, torna a obrir les opcions, selecciona **Edita una regla** o **Elimina una regla** a la pantalla final i tria la regla corresponent. Els canvis es desen en acabar el flux d'opcions.
+Per modificar o eliminar una regla existent, torna a obrir la configuració de l'estació, selecciona **Edita una regla** o **Elimina una regla** a la pantalla final i tria la regla corresponent. Els canvis es desen en acabar la reconfiguració.
 
 #### Quan s'executen les accions
 
@@ -159,7 +166,7 @@ El càlcul de Magnus és `γ = ln(HR / 100) + 17,625 × T / (243,04 + T)` i `pun
 
 ## Versionat
 
-- La versió actual del manifest és `1.2.133` i coincideix amb l'últim tag de git.
+- La versió actual del manifest és `1.2.134` i coincideix amb l'últim tag de git.
 
 ## Tests
 

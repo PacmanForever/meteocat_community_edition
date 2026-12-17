@@ -10,6 +10,7 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.meteocat_community_edition.config_flow import (
     MeteocatConfigFlow,
+    MeteocatStationSubentryFlow,
     validate_update_times,
     is_valid_time_format,
     CONF_API_KEY,
@@ -32,7 +33,12 @@ from custom_components.meteocat_community_edition.config_flow import (
     CONF_ENABLE_SMP_ALERTS,
 )
 from custom_components.meteocat_community_edition.api import MeteocatAPIError
-from custom_components.meteocat_community_edition.const import CONF_SENSOR_TEMPERATURE, CONF_SENSOR_HUMIDITY, CONF_SENSOR_RAIN_INTENSITY
+from custom_components.meteocat_community_edition.const import (
+    CONF_HUB_MODE,
+    CONF_SENSOR_TEMPERATURE,
+    CONF_SENSOR_HUMIDITY,
+    CONF_SENSOR_RAIN_INTENSITY,
+)
 
 def test_is_valid_time_format():
     """Test time format validation."""
@@ -59,9 +65,12 @@ def test_validate_update_times():
 
 @pytest.mark.asyncio
 async def test_flow_user_step_valid_api_key():
-    """Test user step with valid API key."""
-    flow = MeteocatConfigFlow()
+    """Test station service user step with valid independent API credentials."""
+    flow = MeteocatStationSubentryFlow()
     flow.hass = MagicMock()
+    flow._get_entry = MagicMock(
+        return_value=MagicMock(data={CONF_HUB_MODE: MODE_EXTERNAL})
+    )
     
     with patch("custom_components.meteocat_community_edition.config_flow.MeteocatAPI") as mock_api:
         mock_api.return_value.get_comarques = AsyncMock(return_value=[{"codi": "1", "nom": "Alt Camp"}])
@@ -69,14 +78,17 @@ async def test_flow_user_step_valid_api_key():
         result = await flow.async_step_user({CONF_API_KEY: "valid_key"})
         
         assert result["type"] == "form"
-        assert result["step_id"] == "mode"
+        assert result["step_id"] == "comarca"
         assert flow.api_key == "valid_key"
 
 @pytest.mark.asyncio
 async def test_flow_user_step_invalid_api_key():
-    """Test user step with invalid API key."""
-    flow = MeteocatConfigFlow()
+    """Test station service user step rejects invalid API credentials."""
+    flow = MeteocatStationSubentryFlow()
     flow.hass = MagicMock()
+    flow._get_entry = MagicMock(
+        return_value=MagicMock(data={CONF_HUB_MODE: MODE_EXTERNAL})
+    )
     
     with patch("custom_components.meteocat_community_edition.config_flow.MeteocatAPI") as mock_api:
         mock_api.return_value.get_comarques = AsyncMock(side_effect=MeteocatAPIError("Invalid key"))
@@ -85,6 +97,26 @@ async def test_flow_user_step_invalid_api_key():
         
         assert result["type"] == "form"
         assert result["errors"] == {"base": "cannot_connect"}
+
+
+@pytest.mark.asyncio
+async def test_hub_flow_creates_mode_only_entry():
+    """Hub entries contain only the grouping mode, not station configuration."""
+    flow = MeteocatConfigFlow()
+    flow.hass = MagicMock()
+    flow.hass.config_entries.async_entries.return_value = []
+    flow.async_set_unique_id = AsyncMock()
+    flow._abort_if_unique_id_configured = MagicMock()
+    flow.async_create_entry = MagicMock(return_value={"type": "create_entry"})
+
+    result = await flow.async_step_user({CONF_MODE: MODE_EXTERNAL})
+
+    assert result == {"type": "create_entry"}
+    flow.async_set_unique_id.assert_awaited_once_with(f"hub_{MODE_EXTERNAL}")
+    flow.async_create_entry.assert_called_once_with(
+        title="Estacions Meteocat",
+        data={CONF_HUB_MODE: MODE_EXTERNAL, CONF_MODE: MODE_EXTERNAL},
+    )
 
 @pytest.mark.asyncio
 async def test_flow_mode_step():

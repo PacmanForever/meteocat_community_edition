@@ -5,6 +5,14 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.134] - 2026-12-18
+
+### Afegit
+- Concentradors independents per a estacions Meteocat i estacions locals, amb cada estació configurada com a servei propi.
+
+### Canviat
+- Les configuracions d'estació existents es migren automàticament al nou model de concentradors i serveis.
+
 ## [1.2.133] - 2026-12-17
 
 ### Arreglat

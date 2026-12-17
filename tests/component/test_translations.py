@@ -40,19 +40,57 @@ def load_strings():
 
 
 def test_add_station_button_translations():
-    """Test the integration add-flow button label in all supported languages."""
+    """Test the hub and station add-flow labels in all supported languages."""
     expected_labels = {
-        "ca": "Afegeix estació",
-        "en": "Add station",
-        "es": "Añadir estación",
+        "ca": "Afegir concentrador o hub",
+        "en": "Add hub",
+        "es": "Añadir concentrador o hub",
     }
 
     assert load_strings()["config"]["initiate_flow"]["user"] == expected_labels["en"]
+    assert (
+        load_strings()["config_subentries"]["station"]["initiate_flow"]["user"]
+        == "Add station"
+    )
     for language, expected_label in expected_labels.items():
         assert (
             load_translation(language)["config"]["initiate_flow"]["user"]
             == expected_label
         )
+        assert (
+            load_translation(language)["config_subentries"]["station"][
+                "initiate_flow"
+            ]["user"]
+        )
+
+
+def test_station_subentry_flow_is_translated_for_all_steps():
+    """The station service's setup and reconfiguration screens are localized."""
+    expected_steps = {
+        "user",
+        "comarca",
+        "station",
+        "municipality",
+        "update_times",
+        "local_sensors",
+        "condition_mapping_type",
+        "condition_mapping_custom",
+        "init",
+        "station_rules",
+        "station_rule",
+    }
+
+    for translations in (
+        load_strings(),
+        *(load_translation(language) for language in ("ca", "en", "es")),
+    ):
+        station_flow = translations["config_subentries"]["station"]
+        assert expected_steps <= set(station_flow["step"])
+        user_fields = station_flow["step"]["user"]["data"]
+        assert set(user_fields) == {"api_key", "api_base_url"}
+        assert all(user_fields.values())
+        assert station_flow["error"]["cannot_connect"]
+        assert station_flow["abort"]["already_configured"]
 
 
 def test_options_flow_description_content():

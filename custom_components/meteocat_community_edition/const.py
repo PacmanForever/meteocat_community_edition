@@ -25,6 +25,8 @@ CONF_ENABLE_FORECAST_DAILY: Final = "enable_forecast_daily"
 CONF_ENABLE_FORECAST_HOURLY: Final = "enable_forecast_hourly"
 CONF_ENABLE_SMP_ALERTS: Final = "enable_smp_alerts"
 CONF_STATION_RULES: Final = "station_rules"
+CONF_HUB_MODE: Final = "hub_mode"
+CONF_MIGRATED_TO_HUB: Final = "migrated_to_hub"
 
 # Local Sensors Configuration
 CONF_SENSOR_TEMPERATURE: Final = "sensor_temperature"

@@ -2,14 +2,14 @@
   "title": "Meteocat (Edición Comunitaria)",
   "config": {
     "initiate_flow": {
-      "user": "Añadir estación"
+      "user": "Añadir concentrador o hub"
     },
     "step": {
       "user": {
-        "title": "Configuración de la conexión a la API",
+        "title": "Selecciona el tipo de concentrador",
         "description": "",
         "data": {
-          "api_key": "Clave API"
+          "mode": "Tipo de concentrador"
         }
       },
       "mode": {
@@ -128,6 +128,159 @@
     "abort": {
       "already_configured": "Esta estación ya está configurada",
       "reauth_successful": "Re-autenticación completada correctamente"
+    }
+  },
+  "config_subentries": {
+    "station": {
+      "name": "estación",
+      "initiate_flow": {
+        "user": "Añadir estación"
+      },
+      "step": {
+        "user": {
+          "title": "Configura la conexión de la estación a la API",
+          "description": "Cada estación tiene sus propias credenciales y configuración.",
+          "data": {
+            "api_key": "Clave API",
+            "api_base_url": "URL base de la API"
+          }
+        },
+        "comarca": {
+          "title": "Selecciona una comarca",
+          "description": "",
+          "data": {
+            "comarca_code": "Comarca"
+          }
+        },
+        "station": {
+          "title": "Selecciona una estación externa",
+          "description": "",
+          "data": {
+            "station_code": "Estación"
+          }
+        },
+        "municipality": {
+          "title": "Selecciona un municipio",
+          "description": "",
+          "data": {
+            "municipality_code": "Municipio"
+          }
+        },
+        "update_times": {
+          "title": "Actualizaciones automáticas de predicciones",
+          "description": "Indica a qué horas quieres que se actualice.\n\nATENCIÓN: Cuantas más horas de actualización y más tipos de predicción actives, más cuota se consumirá. Si el consumo es demasiado alto, es posible que la cuota mensual no llegue a final de mes. Los avisos SMP realizan una consulta adicional diaria a las 07:00 si se activan.",
+          "data": {
+            "update_time_1": "Primera hora de actualización (Formato 24h: HH:MM)",
+            "update_time_2": "Segunda hora de actualización (Formato 24h: HH:MM)",
+            "update_time_3": "Tercera hora de actualización (Formato 24h: HH:MM)",
+            "enable_forecast_daily": "Quiero la predicción diaria",
+            "enable_forecast_hourly": "Quiero la predicción horaria",
+            "enable_smp_alerts": "Quiero los avisos de situación de peligro (solo a las 07:00)"
+          }
+        },
+        "local_sensors": {
+          "title": "Configuración de los sensores locales",
+          "description": "Las tarjetas meteorológicas no siempre muestran todos estos valores.",
+          "data": {
+            "sensor_temperature": "Temperatura (°C)",
+            "sensor_humidity": "Humedad relativa del aire (%)",
+            "sensor_pressure": "Presión atmosférica (hPa)",
+            "sensor_rain_intensity": "Intensidad de lluvia (mm/h)",
+            "sensor_wind_speed": "Velocidad del viento (km/h)",
+            "sensor_wind_bearing": "Dirección del viento (grados)",
+            "sensor_wind_gust": "Ráfaga de viento máxima (km/h)",
+            "sensor_visibility": "Visibilidad (m)",
+            "sensor_uv_index": "Índice UV",
+            "sensor_ozone": "Ozono (DU)",
+            "sensor_cloud_coverage": "Cobertura de nubes (%)",
+            "sensor_dew_point": "Punto de rocío (°C)",
+            "sensor_apparent_temperature": "Temperatura de sensación (°C)"
+          }
+        },
+        "condition_mapping_type": {
+          "title": "Configuración de la condición climática",
+          "description": "",
+          "data": {
+            "mapping_type": "Selecciona qué mapeo quieres para la propiedad 'Condición climática' (Icono)."
+          },
+          "data_description": {
+            "mapping_type": "Meteocat\nEl valor de condición se tomará automáticamente de la predicción oficial de Meteocat (mapeo fijo, no editable).\n\nPersonalizado\nEl valor de la condición se tomará de un sensor numérico local. Será necesario definir (en la siguiente pantalla) un mapeo entre los valores del sensor local y las condiciones soportadas por Home Assistant (ej: clear-night, sunny, partlycloudy, cloudy, rainy, pouring, lightning, snowy, fog, etc.)."
+          }
+        },
+        "condition_mapping_custom": {
+          "title": "Configuración del mapeo de la condición climática",
+          "description": "Selecciona el sensor que indica el valor de la condición y configura el mapeo a utilizar. Puedes especificar múltiples valores separados por comas.\n\nEjemplo: si tu sensor local devuelve 1 para soleado, 2 para parcialmente nublado y 3 o 4 para lluvioso, rellena:\nSoleado: 1\nParcialmente nublado: 2\nLluvioso: 3, 4",
+          "data": {
+            "local_condition_entity": "Sensor que indica la condición",
+            "clear-night": "Noche despejada",
+            "sunny": "Soleado",
+            "partlycloudy": "Parcialmente nublado",
+            "cloudy": "Nublado",
+            "rainy": "Lluvioso",
+            "pouring": "Lluvia intensa",
+            "lightning": "Rayos",
+            "lightning-rainy": "Tormenta eléctrica",
+            "hail": "Granizo",
+            "snowy": "Nevado",
+            "snowy-rainy": "Agua nieve",
+            "fog": "Niebla",
+            "windy": "Ventoso",
+            "windy-variant": "Ventoso (variante)",
+            "exceptional": "Excepcional"
+          }
+        },
+        "init": {
+          "title": "Actualizaciones automáticas de predicciones",
+          "description": "Indica a qué horas quieres que se actualice.\n\nATENCIÓN: Cuantas más horas de actualización y más tipos de predicción actives, más cuota se consumirá. Si el consumo es demasiado alto, es posible que la cuota mensual no llegue a final de mes. Los avisos SMP realizan una consulta adicional diaria a las 07:00 si se activan.",
+          "data": {
+            "update_time_1": "Primera hora de actualización (Formato 24h: HH:MM)",
+            "update_time_2": "Segunda hora de actualización (Formato 24h: HH:MM)",
+            "update_time_3": "Tercera hora de actualización (Formato 24h: HH:MM)",
+            "enable_forecast_daily": "Quiero la predicción diaria",
+            "enable_forecast_hourly": "Quiero la predicción horaria",
+            "enable_smp_alerts": "Quiero los avisos de situación de peligro (solo a las 07:00)"
+          }
+        },
+        "station_rules": {
+          "title": "Reglas de la estación",
+          "description": "Añade reglas que ejecutan acciones cuando el valor de un parámetro cruza el umbral. Las condiciones iniciales no ejecutan acciones.",
+          "data": {
+            "rule_action": "¿Qué quieres hacer?",
+            "rule_id": "Regla"
+          }
+        },
+        "station_rule": {
+          "title": "Configurar una regla de la estación",
+          "description": "La acción se ejecutará cuando la condición pase de falsa a verdadera. Los parámetros Meteocat se evalúan cuando se actualizan las medidas. El umbral se compara con el valor numérico de origen, sin conversión de unidades.",
+          "data": {
+            "parameter": "Parámetro de la estación",
+            "operator": "Comparación",
+            "threshold": "Umbral",
+            "actions": "Acciones",
+            "form_action": "Al terminar"
+          }
+        }
+      },
+      "error": {
+        "cannot_connect": "No se ha podido conectar con la API de Meteocat. Comprueba la clave API.",
+        "no_comarques": "No se han encontrado comarcas disponibles",
+        "no_stations": "No se han encontrado estaciones en esta comarca",
+        "no_municipalities": "No se han encontrado municipios en esta comarca",
+        "invalid_time_format": "Formato de hora no válido. Utiliza el formato 24h: HH:MM (ejemplo: 06:00 o 14:30)",
+        "times_must_differ": "Las horas de actualización deben ser diferentes",
+        "must_select_one_forecast": "Debes seleccionar al menos un tipo de predicción (diaria u horaria)",
+        "required": "Este campo es obligatorio",
+        "invalid_format": "Formato no válido. Utiliza el formato 'valor: condición' en cada línea.",
+        "invalid_condition": "Condición no válida. Revisa las condiciones climáticas compatibles.",
+        "unknown": "Error desconocido",
+        "no_station_rule_parameters": "No hay parámetros numéricos disponibles para esta estación.",
+        "select_station_rule": "Selecciona una regla válida.",
+        "invalid_station_rule": "La regla no es válida.",
+        "station_rule_actions_required": "Configura al menos una acción."
+      },
+      "abort": {
+        "already_configured": "Esta estación ya está configurada"
+      }
     }
   },
   "options": {

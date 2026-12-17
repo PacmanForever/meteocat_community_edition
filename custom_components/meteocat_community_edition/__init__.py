@@ -17,10 +17,11 @@ from typing import TYPE_CHECKING
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.storage import Store
 
-from .const import DOMAIN
+from .const import CONF_MIGRATED_TO_HUB, DOMAIN
 from .coordinator import (
     FORECAST_CACHE_VERSION,
     SMP_STATE_VERSION,
@@ -28,6 +29,12 @@ from .coordinator import (
     MeteocatCoordinator,
     forecast_cache_store_key,
     smp_state_store_key,
+)
+from .hub import (
+    MeteocatHubRuntime,
+    MeteocatStationConfigEntry,
+    MeteocatStationRuntime,
+    is_hub_entry,
 )
 
 if TYPE_CHECKING:
@@ -42,6 +49,77 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: MeteocatConfigEntry) -> bool:
+    """Set up a station hub or a legacy station entry."""
+    if CONF_MIGRATED_TO_HUB in entry.data:
+        hass.async_create_task(hass.config_entries.async_remove(entry.entry_id))
+        return True
+    if is_hub_entry(entry):
+        return await _async_setup_hub_entry(hass, entry)
+    return await _async_setup_legacy_entry(hass, entry)
+
+
+async def _async_setup_hub_entry(
+    hass: HomeAssistant, entry: MeteocatConfigEntry
+) -> bool:
+    """Set up every station service in a hub."""
+    reload_states = hass.data.get(_RELOAD_STATE_KEY, {}).pop(entry.entry_id, {})
+    station_reload_states = reload_states.get("stations", {})
+    if not hass.data.get(_RELOAD_STATE_KEY):
+        hass.data.pop(_RELOAD_STATE_KEY, None)
+
+    stations: dict[str, MeteocatStationRuntime] = {}
+    for subentry in entry.subentries.values():
+        station_entry = MeteocatStationConfigEntry(entry, subentry)
+        coordinator = MeteocatCoordinator(hass, station_entry)
+        station_entry.runtime_data = coordinator
+        reload_state = station_reload_states.get(subentry.subentry_id)
+
+        if reload_state is None:
+            await coordinator.async_load_forecast_cache()
+            await coordinator.async_load_smp_state()
+            try:
+                await coordinator.async_config_entry_first_refresh()
+                if coordinator.data is not None:
+                    await coordinator.async_ensure_smp_alerts_initialized()
+                    await coordinator.async_ensure_quotes_initialized()
+            except ConfigEntryNotReady as err:
+                _LOGGER.warning(
+                    "Station service %s is not ready yet: %s", subentry.title, err
+                )
+        else:
+            coordinator.data = reload_state["data"]
+            coordinator.last_successful_update_time = reload_state[
+                "last_successful_update_time"
+            ]
+            coordinator.last_forecast_update = reload_state[
+                "last_forecast_update"
+            ]
+            coordinator.last_measurements_update = reload_state[
+                "last_measurements_update"
+            ]
+            coordinator.last_alert_update = reload_state["last_alert_update"]
+            coordinator.last_update_errors = set(
+                reload_state.get("last_update_errors", ())
+            )
+            coordinator._skip_initial_api_update = True
+            await coordinator.async_config_entry_first_refresh()
+
+        coordinator._schedule_next_update()
+        coordinator._schedule_next_alert_update()
+        coordinator.station_rule_manager.async_setup()
+        stations[subentry.subentry_id] = MeteocatStationRuntime(
+            station_entry, coordinator
+        )
+
+    entry.runtime_data = MeteocatHubRuntime(stations)
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    entry.async_on_unload(entry.add_update_listener(async_update_options))
+    return True
+
+
+async def _async_setup_legacy_entry(
+    hass: HomeAssistant, entry: MeteocatConfigEntry
+) -> bool:
     """Set up Meteocat (Community Edition) from a config entry.
     
     ⚠️ CRITICAL: Update Sequence for API Quota Management
@@ -123,6 +201,44 @@ async def async_setup_entry(hass: HomeAssistant, entry: MeteocatConfigEntry) -> 
 
 async def async_update_options(hass: HomeAssistant, entry: MeteocatConfigEntry) -> None:
     """Update options."""
+    if is_hub_entry(entry):
+        runtime = entry.runtime_data
+        reload_states = hass.data.setdefault(_RELOAD_STATE_KEY, {})
+        station_states: dict[str, dict[str, Any]] = {}
+
+        if isinstance(runtime, MeteocatHubRuntime):
+            current_subentry_ids = set(entry.subentries)
+            for subentry_id, station_runtime in runtime.stations.items():
+                if subentry_id not in current_subentry_ids:
+                    await _async_remove_station_stores(hass, subentry_id)
+                    continue
+                station_entry = MeteocatStationConfigEntry(
+                    entry, entry.subentries[subentry_id]
+                )
+                coordinator = station_runtime.coordinator
+                if not coordinator.requires_api_refresh_for_entry(station_entry):
+                    station_states[subentry_id] = {
+                        "data": coordinator.data,
+                        "last_successful_update_time": (
+                            coordinator.last_successful_update_time
+                        ),
+                        "last_forecast_update": coordinator.last_forecast_update,
+                        "last_measurements_update": (
+                            coordinator.last_measurements_update
+                        ),
+                        "last_alert_update": coordinator.last_alert_update,
+                        "last_update_errors": coordinator.last_update_errors.copy(),
+                    }
+
+        if station_states:
+            reload_states[entry.entry_id] = {"stations": station_states}
+        else:
+            reload_states.pop(entry.entry_id, None)
+        if not reload_states:
+            hass.data.pop(_RELOAD_STATE_KEY, None)
+        await hass.config_entries.async_reload(entry.entry_id)
+        return
+
     coordinator = entry.runtime_data
     reload_states = hass.data.setdefault(_RELOAD_STATE_KEY, {})
     reload_states.pop(entry.entry_id, None)
@@ -143,6 +259,22 @@ async def async_update_options(hass: HomeAssistant, entry: MeteocatConfigEntry) 
     await hass.config_entries.async_reload(entry.entry_id)
 
 
+async def _async_remove_station_stores(
+    hass: HomeAssistant, station_id: str
+) -> None:
+    """Remove persisted data associated with a deleted station service."""
+    await Store(
+        hass,
+        FORECAST_CACHE_VERSION,
+        forecast_cache_store_key(station_id),
+    ).async_remove()
+    await Store(
+        hass,
+        SMP_STATE_VERSION,
+        smp_state_store_key(station_id),
+    ).async_remove()
+
+
 async def async_unload_entry(hass: HomeAssistant, entry: MeteocatConfigEntry) -> bool:
     """Unload a config entry.
     
@@ -156,8 +288,12 @@ async def async_unload_entry(hass: HomeAssistant, entry: MeteocatConfigEntry) ->
     """
     # ⚠️ CRITICAL: Clean up scheduled updates to prevent orphaned schedulers
     if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
-        if coordinator := entry.runtime_data:
-            await coordinator.async_shutdown()
+        if runtime := entry.runtime_data:
+            if isinstance(runtime, MeteocatHubRuntime):
+                for station_runtime in runtime.stations.values():
+                    await station_runtime.coordinator.async_shutdown()
+            else:
+                await runtime.async_shutdown()
         return True
     
     return unload_ok
@@ -165,16 +301,13 @@ async def async_unload_entry(hass: HomeAssistant, entry: MeteocatConfigEntry) ->
 
 async def async_remove_entry(hass: HomeAssistant, entry: MeteocatConfigEntry) -> None:
     """Remove persistent forecast data when a config entry is deleted."""
-    store = Store(
-        hass,
-        FORECAST_CACHE_VERSION,
-        forecast_cache_store_key(entry.entry_id),
-    )
-    await store.async_remove()
+    if CONF_MIGRATED_TO_HUB in entry.data:
+        return
 
-    smp_store = Store(
-        hass,
-        SMP_STATE_VERSION,
-        smp_state_store_key(entry.entry_id),
+    station_ids = (
+        {entry.entry_id, *entry.subentries}
+        if is_hub_entry(entry)
+        else {entry.entry_id}
     )
-    await smp_store.async_remove()
+    for station_id in station_ids:
+        await _async_remove_station_stores(hass, station_id)

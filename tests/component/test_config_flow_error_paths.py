@@ -9,8 +9,10 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..',
 import pytest
 from custom_components.meteocat_community_edition.config_flow import (
     MeteocatConfigFlow,
+    MeteocatStationSubentryFlow,
     validate_update_times,
     CONF_API_KEY,
+    CONF_HUB_MODE,
     CONF_MODE,
     CONF_COMARCA_CODE,
     MODE_EXTERNAL,
@@ -19,9 +21,10 @@ from custom_components.meteocat_community_edition.config_flow import (
 
 @pytest.mark.asyncio
 async def test_flow_user_step_no_comarques():
-    """Test user step when no comarques found."""
-    flow = MeteocatConfigFlow()
+    """Test station service setup when no comarques are available."""
+    flow = MeteocatStationSubentryFlow()
     flow.hass = MagicMock()
+    flow._get_entry = MagicMock(return_value=MagicMock(data={CONF_HUB_MODE: MODE_EXTERNAL}))
     
     with patch("custom_components.meteocat_community_edition.config_flow.MeteocatAPI") as mock_api:
         # Return empty list
@@ -329,9 +332,10 @@ async def test_step_reauth():
 
 @pytest.mark.asyncio
 async def test_step_user_unexpected_exception():
-    """Test user step with unexpected exception."""
-    flow = MeteocatConfigFlow()
+    """Test station service setup handles unexpected API failures."""
+    flow = MeteocatStationSubentryFlow()
     flow.hass = MagicMock()
+    flow._get_entry = MagicMock(return_value=MagicMock(data={CONF_HUB_MODE: MODE_EXTERNAL}))
 
     with patch("custom_components.meteocat_community_edition.config_flow.MeteocatAPI") as mock_api:
         mock_api.return_value.get_comarques.side_effect = Exception("Unexpected error")

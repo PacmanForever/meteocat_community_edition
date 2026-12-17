@@ -23,7 +23,7 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.helpers import entity_registry as er
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
     CONF_MODE,
@@ -80,6 +80,7 @@ from .sensor_derived import (
     MeteocatBeaufortSensor,
     MeteocatBeaufortDescriptionSensor,
 )
+from .hub import station_entries_for_platform
 
 _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
@@ -92,7 +93,38 @@ PARALLEL_UPDATES = 0
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: MeteocatConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Set up sensors for each station service in this hub."""
+    for station_entry, subentry_id in station_entries_for_platform(entry):
+        def add_station_entities(
+            station_entities: list[SensorEntity],
+            update_before_add: bool = False,
+        ) -> None:
+            if subentry_id is None:
+                if update_before_add:
+                    async_add_entities(station_entities, True)
+                else:
+                    async_add_entities(station_entities)
+            else:
+                if update_before_add:
+                    async_add_entities(
+                        station_entities,
+                        True,
+                        config_subentry_id=subentry_id,
+                    )
+                else:
+                    async_add_entities(
+                        station_entities, config_subentry_id=subentry_id
+                    )
+
+        await _async_setup_station(hass, station_entry, add_station_entities)
+
+
+async def _async_setup_station(
+    hass: HomeAssistant,
+    entry: MeteocatConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up Meteocat sensor entities."""
     coordinator: MeteocatCoordinator = entry.runtime_data

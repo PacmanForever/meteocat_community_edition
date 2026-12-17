@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections import OrderedDict
 import logging
+from types import MappingProxyType
 from typing import Any
 
 import aiohttp
@@ -46,6 +47,8 @@ from .const import (
     CONF_SENSOR_DEW_POINT,
     CONF_SENSOR_APPARENT_TEMPERATURE,
     CONF_STATION_RULES,
+    CONF_HUB_MODE,
+    CONF_MIGRATED_TO_HUB,
     DEFAULT_API_BASE_URL,
     DEFAULT_UPDATE_TIME_1,
     DEFAULT_UPDATE_TIME_2,
@@ -58,6 +61,29 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+SUBENTRY_TYPE_STATION = "station"
+HUB_TITLES = {
+    MODE_EXTERNAL: "Estacions Meteocat",
+    MODE_LOCAL: "Estacions locals",
+}
+
+
+async def _async_set_flow_unique_id(flow: Any, unique_id: str) -> Any:
+    """Set a unique ID for both regular config flows and subentry flows."""
+    if isinstance(flow, config_entries.ConfigSubentryFlow):
+        flow.context["unique_id"] = unique_id
+        entry = flow._get_entry()
+        if any(
+            subentry.unique_id == unique_id
+            for subentry in entry.subentries.values()
+        ):
+            return flow.async_abort(reason="already_configured")
+        return None
+
+    await flow.async_set_unique_id(unique_id)
+    flow._abort_if_unique_id_configured()
+    return None
+
 
 from .config_flow_helpers import (
     VALID_WEATHER_CONDITIONS,
@@ -70,7 +96,7 @@ from .config_flow_helpers import (
 class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Meteocat (Community Edition)."""
 
-    VERSION = 1
+    VERSION = 2
 
     def __init__(self) -> None:
         """Initialize the config flow."""
@@ -83,6 +109,7 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self.station_code: str | None = None
         self.station_name: str | None = None
         self.entry: config_entries.ConfigEntry | None = None
+        self.subentry_id: str | None = None
         self._comarques: list[dict[str, Any]] = []
         self.api_base_url: str = DEFAULT_API_BASE_URL
 
@@ -247,6 +274,7 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> FlowResult:
         """Handle re-authentication when API key is invalid or expired."""
         self.entry = self.hass.config_entries.async_get_entry(self.context["entry_id"])
+        self.subentry_id = self.context.get("subentry_id")
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(
@@ -263,12 +291,20 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 session = async_get_clientsession(self.hass)
                 # Use existing base URL or default
                 api_base_url = DEFAULT_API_BASE_URL
-                if self.entry:
+                subentry = (
+                    self.entry.subentries.get(self.subentry_id)
+                    if self.entry and self.subentry_id
+                    else None
+                )
+                if subentry:
+                    api_base_url = subentry.data.get(
+                        CONF_API_BASE_URL, DEFAULT_API_BASE_URL
+                    )
+                elif self.entry:
                     entry_options = getattr(self.entry, "options", None) or {}
-                    entry_data = getattr(self.entry, "data", {})
                     api_base_url = entry_options.get(
                         CONF_API_BASE_URL,
-                        entry_data.get(CONF_API_BASE_URL, DEFAULT_API_BASE_URL),
+                        self.entry.data.get(CONF_API_BASE_URL, DEFAULT_API_BASE_URL),
                     )
                 
                 api = MeteocatAPI(new_api_key, session, api_base_url)
@@ -276,14 +312,17 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 # Test the new API key
                 await api.get_comarques()
                 
-                # Update the config entry with new API key
-                if self.entry:
+                if self.entry and subentry:
+                    self.hass.config_entries.async_update_subentry(
+                        self.entry,
+                        subentry,
+                        data={**subentry.data, CONF_API_KEY: new_api_key},
+                    )
+                elif self.entry:
                     self.hass.config_entries.async_update_entry(
                         entry=self.entry,
                         data={**self.entry.data, CONF_API_KEY: new_api_key}
                     )
-                    
-                    # Reload the config entry to apply new credentials
                     await self.hass.config_entries.async_reload(self.entry.entry_id)
                 
                 return self.async_abort(reason="reauth_successful")
@@ -304,64 +343,65 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             },
             errors=errors,
         )
-        self.update_time_2: str = DEFAULT_UPDATE_TIME_2
-        self.update_time_3: str = ""
-        self.enable_forecast_daily: bool = True
-        self.enable_forecast_hourly: bool = False
-        self._comarques: list[dict[str, Any]] = []
-        self._stations: list[dict[str, Any]] = []
-        self._municipalities: list[dict[str, Any]] = []
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Handle the initial step - ask for API key and optionally endpoint."""
-        errors: dict[str, str] = {}
-
+        """Create a hub that groups station services of one type."""
         if user_input is not None:
-            self.api_key = user_input[CONF_API_KEY]
-            # Get endpoint URL (default to production if not provided or empty, or from existing entry)
-            endpoint_url = user_input.get(CONF_API_BASE_URL, "").strip()
-            self.api_base_url = endpoint_url if endpoint_url else DEFAULT_API_BASE_URL
-            
-            # Strip whitespace from API key (common user error)
-            self.api_key = self.api_key.strip()
-            
-            # Validate API key by trying to fetch comarques
-            try:
-                session = async_get_clientsession(self.hass)
-                api = MeteocatAPI(self.api_key, session, self.api_base_url)
-                self._comarques = await api.get_comarques()
-                
-                if not self._comarques:
-                    errors["base"] = "no_comarques"
-                else:
-                    return await self.async_step_mode()
-                    
-            except MeteocatAPIError:
-                errors["base"] = "cannot_connect"
-            except Exception:  # pylint: disable=broad-except
-                _LOGGER.exception("Unexpected exception")
-                errors["base"] = "unknown"
+            mode = user_input[CONF_MODE]
+            if any(
+                entry.data.get(CONF_HUB_MODE) == mode
+                for entry in self.hass.config_entries.async_entries(DOMAIN)
+            ):
+                return self.async_abort(reason="already_configured")
+
+            await self.async_set_unique_id(f"hub_{mode}")
+            self._abort_if_unique_id_configured()
+            return self.async_create_entry(
+                title=HUB_TITLES[mode],
+                data={CONF_HUB_MODE: mode, CONF_MODE: mode},
+            )
 
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
                 {
-                    vol.Required(
-                        CONF_API_KEY,
-                        default=self.entry.data.get(CONF_API_KEY, "") if self.entry else ""
-                    ): str,
-                } | {
-                    vol.Optional(
-                        CONF_API_BASE_URL,
-                        default=self.entry.data.get(CONF_API_BASE_URL, DEFAULT_API_BASE_URL) if self.entry else DEFAULT_API_BASE_URL,
-                        description={"suggested_value": self.entry.data.get(CONF_API_BASE_URL, DEFAULT_API_BASE_URL) if self.entry else DEFAULT_API_BASE_URL}
-                    ): str,
+                    vol.Required(CONF_MODE, default=MODE_EXTERNAL): vol.In(
+                        {
+                            MODE_EXTERNAL: HUB_TITLES[MODE_EXTERNAL],
+                            MODE_LOCAL: HUB_TITLES[MODE_LOCAL],
+                        }
+                    )
                 }
             ),
-            errors=errors,
         )
+
+    @classmethod
+    @callback
+    def async_get_supported_subentry_types(
+        cls, config_entry: config_entries.ConfigEntry
+    ) -> dict[str, type[config_entries.ConfigSubentryFlow]]:
+        """Allow station services to be created inside their matching hub."""
+        if config_entry.data.get(CONF_HUB_MODE) not in (MODE_EXTERNAL, MODE_LOCAL):
+            return {}
+        return {SUBENTRY_TYPE_STATION: MeteocatStationSubentryFlow}
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(
+        config_entry: config_entries.ConfigEntry,
+    ) -> config_entries.OptionsFlow:
+        """Return the legacy station options flow."""
+        return MeteocatOptionsFlow(config_entry)
+
+    @classmethod
+    @callback
+    def async_supports_options_flow(
+        cls, config_entry: config_entries.ConfigEntry
+    ) -> bool:
+        """Keep shared options off hubs; configure stations via their subentries."""
+        return CONF_HUB_MODE not in config_entry.data
 
     async def async_step_mode(
         self, user_input: dict[str, Any] | None = None
@@ -496,8 +536,10 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 self.station_name = f"Station {self.station_code}"
             
             # Check if station already configured
-            await self.async_set_unique_id(self.station_code)
-            self._abort_if_unique_id_configured()
+            if abort_result := await _async_set_flow_unique_id(
+                self, self.station_code
+            ):
+                return abort_result
 
             # Set title placeholders for area assignment screen
             try:
@@ -511,13 +553,18 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         # Create station options
         configured_entries = self.hass.config_entries.async_entries(DOMAIN)
-        station_codes_with_rules = {
-            str(entry.data.get(CONF_STATION_CODE))
-            for entry in configured_entries
-            if entry.data.get(CONF_STATION_CODE) is not None
-            and isinstance((entry.options or {}).get(CONF_STATION_RULES), list)
-            and (entry.options or {}).get(CONF_STATION_RULES)
-        }
+        station_codes_with_rules: set[str] = set()
+        for entry in configured_entries:
+            if entry.data.get(CONF_STATION_CODE) is not None and (
+                entry.options or {}
+            ).get(CONF_STATION_RULES):
+                station_codes_with_rules.add(str(entry.data[CONF_STATION_CODE]))
+            for subentry in entry.subentries.values():
+                station_code = subentry.data.get(CONF_STATION_CODE)
+                if station_code is not None and subentry.data.get(
+                    CONF_STATION_RULES
+                ):
+                    station_codes_with_rules.add(str(station_code))
         station_options = OrderedDict(
             (
                 station.get("codi"),
@@ -580,9 +627,9 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             # Check if municipality already configured
             unique_id = f"municipal_{self.municipality_code}"
             _LOGGER.debug("Setting unique_id: %s", unique_id)
-            await self.async_set_unique_id(unique_id)
+            if abort_result := await _async_set_flow_unique_id(self, unique_id):
+                return abort_result
             _LOGGER.debug("Checking if unique_id is already configured")
-            self._abort_if_unique_id_configured()
 
             # Go to update times configuration (don't update context here to avoid flow issues)
             return await self.async_step_update_times()
@@ -782,13 +829,167 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    @staticmethod
-    @callback
-    def async_get_options_flow(
-        config_entry: config_entries.ConfigEntry,
-    ) -> config_entries.OptionsFlow:
-        """Get the options flow for this handler."""
-        return MeteocatOptionsFlow(config_entry)
+class MeteocatStationSubentryFlow(config_entries.ConfigSubentryFlow):
+    """Create and reconfigure one Meteocat station service."""
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.SubentryFlowResult:
+        """Edit settings for the selected station service."""
+        from .hub import MeteocatHubRuntime, MeteocatStationConfigEntry
+
+        parent = self._get_entry()
+        subentry = self._get_reconfigure_subentry()
+        options_flow = MeteocatOptionsFlow(parent)
+        options_flow.hass = self.hass
+        options_flow.context = self.context
+        options_flow.handler = self.handler
+        options_flow.flow_id = self.flow_id
+        options_flow._subentry_flow = self
+        options_flow._subentry = subentry
+        options_flow._station_config_entry = MeteocatStationConfigEntry(
+            parent, subentry
+        )
+        if isinstance(parent.runtime_data, MeteocatHubRuntime):
+            station_runtime = parent.runtime_data.stations.get(subentry.subentry_id)
+            if station_runtime:
+                options_flow._station_config_entry.runtime_data = (
+                    station_runtime.coordinator
+                )
+        options_flow.updated_data = dict(subentry.data)
+        options_flow.updated_options = dict(subentry.data)
+        self._options_flow = options_flow
+        return await self._async_options_step("async_step_init", user_input)
+
+    async def _async_options_step(
+        self, method: str, user_input: dict[str, Any] | None
+    ) -> config_entries.SubentryFlowResult:
+        result = await getattr(self._options_flow, method)(user_input)
+        result["handler"] = self.handler
+        return result
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.SubentryFlowResult:
+        return await self._async_options_step("async_step_init", user_input)
+
+    async def async_step_station_rules(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.SubentryFlowResult:
+        return await self._async_options_step("async_step_station_rules", user_input)
+
+    async def async_step_station_rule(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.SubentryFlowResult:
+        return await self._async_options_step("async_step_station_rule", user_input)
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.SubentryFlowResult:
+        """Collect the station's independent API credentials."""
+        self.mode = self._get_entry().data[CONF_HUB_MODE]
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            self.api_key = user_input[CONF_API_KEY].strip()
+            self.api_base_url = (
+                user_input.get(CONF_API_BASE_URL, "").strip()
+                or DEFAULT_API_BASE_URL
+            )
+            try:
+                api = MeteocatAPI(
+                    self.api_key,
+                    async_get_clientsession(self.hass),
+                    self.api_base_url,
+                )
+                self._comarques = await api.get_comarques()
+                if not self._comarques:
+                    errors["base"] = "no_comarques"
+                else:
+                    return await self.async_step_comarca()
+            except MeteocatAPIError:
+                errors["base"] = "cannot_connect"
+            except Exception:
+                _LOGGER.exception("Unexpected error validating station credentials")
+                errors["base"] = "unknown"
+
+        return self.async_show_form(
+            step_id="user",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_API_KEY): str,
+                    vol.Optional(
+                        CONF_API_BASE_URL, default=DEFAULT_API_BASE_URL
+                    ): str,
+                }
+            ),
+            errors=errors,
+        )
+
+    def async_create_entry(
+        self,
+        *,
+        title: str | None = None,
+        data: dict[str, Any],
+        options: dict[str, Any] | None = None,
+    ) -> config_entries.SubentryFlowResult:
+        """Save a station and its service-specific settings together."""
+        service_data = {**data, **(options or {})}
+        return super().async_create_entry(
+            title=title,
+            data=service_data,
+            unique_id=getattr(self, "unique_id", None),
+        )
+
+    async def async_step_comarca(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.SubentryFlowResult:
+        return await MeteocatConfigFlow.async_step_comarca(self, user_input)
+
+    async def async_step_station(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.SubentryFlowResult:
+        return await MeteocatConfigFlow.async_step_station(self, user_input)
+
+    async def async_step_municipality(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.SubentryFlowResult:
+        return await MeteocatConfigFlow.async_step_municipality(self, user_input)
+
+    async def async_step_update_times(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.SubentryFlowResult:
+        return await MeteocatConfigFlow.async_step_update_times(self, user_input)
+
+    async def async_step_local_sensors(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.SubentryFlowResult:
+        if hasattr(self, "_options_flow"):
+            return await self._async_options_step(
+                "async_step_local_sensors", user_input
+            )
+        return await MeteocatConfigFlow.async_step_local_sensors(self, user_input)
+
+    async def async_step_condition_mapping_type(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.SubentryFlowResult:
+        if hasattr(self, "_options_flow"):
+            return await self._async_options_step(
+                "async_step_condition_mapping_type", user_input
+            )
+        return await MeteocatConfigFlow.async_step_condition_mapping_type(
+            self, user_input
+        )
+
+    async def async_step_condition_mapping_custom(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.SubentryFlowResult:
+        if hasattr(self, "_options_flow"):
+            return await self._async_options_step(
+                "async_step_condition_mapping_custom", user_input
+            )
+        return await MeteocatConfigFlow.async_step_condition_mapping_custom(
+            self, user_input
+        )
 
 
 class MeteocatOptionsFlow(StationRulesFlowMixin, config_entries.OptionsFlow):
@@ -806,13 +1007,23 @@ class MeteocatOptionsFlow(StationRulesFlowMixin, config_entries.OptionsFlow):
         """Return the config entry."""
         return self._config_entry
 
-    def _save_changes(self):
+    def _save_changes(self) -> config_entries.SubentryFlowResult | None:
         """Save the accumulated changes to the config entry."""
+        if subentry_flow := getattr(self, "_subentry_flow", None):
+            subentry = self._subentry
+            service_data = {**self.updated_data, **self.updated_options}
+            return subentry_flow.async_update_and_abort(
+                self.config_entry,
+                subentry,
+                title=subentry.title,
+                data=service_data,
+            )
         self.hass.config_entries.async_update_entry(
             entry=self.config_entry,
             data=self.updated_data,
             options=self.updated_options,
         )
+        return None
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -1245,3 +1456,94 @@ class MeteocatOptionsFlow(StationRulesFlowMixin, config_entries.OptionsFlow):
             errors=errors,
             description_placeholders={"description": "custom_mapping_description"},
         )
+
+
+async def async_migrate_entry(
+    hass: HomeAssistant, entry: config_entries.ConfigEntry
+) -> bool:
+    """Convert existing station entries into grouped station subentries."""
+    if entry.version >= MeteocatConfigFlow.VERSION:
+        return True
+
+    mode = entry.data.get(CONF_MODE)
+    if mode not in (MODE_EXTERNAL, MODE_LOCAL):
+        _LOGGER.error(
+            "Cannot migrate Meteocat entry %s without a valid mode", entry.title
+        )
+        return False
+
+    station_code = entry.data.get(CONF_STATION_CODE)
+    municipality_code = entry.data.get(CONF_MUNICIPALITY_CODE)
+    if mode == MODE_EXTERNAL and not station_code:
+        _LOGGER.error(
+            "Cannot migrate Meteocat entry %s without a station code", entry.title
+        )
+        return False
+    if mode == MODE_LOCAL and not municipality_code:
+        _LOGGER.error(
+            "Cannot migrate Meteocat entry %s without a municipality code",
+            entry.title,
+        )
+        return False
+
+    service_title = (
+        f"{entry.data.get(CONF_STATION_NAME, 'Station')} {station_code}"
+        if mode == MODE_EXTERNAL
+        else entry.data.get(CONF_MUNICIPALITY_NAME, "Municipality")
+    )
+    service_unique_id = (
+        str(station_code)
+        if mode == MODE_EXTERNAL
+        else f"municipal_{municipality_code}"
+    )
+    service_data = {**entry.data, **(entry.options or {}), CONF_MODE: mode}
+    service_subentry = config_entries.ConfigSubentry(
+        data=MappingProxyType(service_data),
+        subentry_id=entry.entry_id,
+        subentry_type=SUBENTRY_TYPE_STATION,
+        title=service_title,
+        unique_id=service_unique_id,
+    )
+
+    hub_entry = next(
+        (
+            candidate
+            for candidate in hass.config_entries.async_entries(DOMAIN)
+            if candidate.entry_id != entry.entry_id
+            and candidate.data.get(CONF_HUB_MODE) == mode
+        ),
+        None,
+    )
+    if hub_entry is None:
+        hass.config_entries.async_update_entry(
+            entry,
+            data={CONF_HUB_MODE: mode, CONF_MODE: mode},
+            options={},
+            title=HUB_TITLES[mode],
+            version=MeteocatConfigFlow.VERSION,
+        )
+        hass.config_entries.async_add_subentry(entry, service_subentry)
+        return True
+
+    if any(
+        subentry.subentry_id == service_subentry.subentry_id
+        or subentry.unique_id == service_unique_id
+        for subentry in hub_entry.subentries.values()
+    ):
+        _LOGGER.error(
+            "Cannot migrate duplicate station service %s into hub %s",
+            service_title,
+            hub_entry.title,
+        )
+        return False
+
+    hass.config_entries.async_add_subentry(hub_entry, service_subentry)
+    hass.config_entries.async_update_entry(
+        entry,
+        data={CONF_MIGRATED_TO_HUB: hub_entry.entry_id},
+        options={},
+        title=f"{service_title} (migrated)",
+        version=MeteocatConfigFlow.VERSION,
+    )
+    hass.async_create_task(hass.config_entries.async_remove(entry.entry_id))
+    return True

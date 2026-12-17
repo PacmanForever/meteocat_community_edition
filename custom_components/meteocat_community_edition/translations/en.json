@@ -2,14 +2,14 @@
   "title": "Meteocat (Community Edition)",
   "config": {
     "initiate_flow": {
-      "user": "Add station"
+      "user": "Add hub"
     },
     "step": {
       "user": {
-        "title": "Configure API Connection",
+        "title": "Select station hub type",
         "description": "",
         "data": {
-          "api_key": "API Key"
+          "mode": "Hub type"
         }
       },
       "mode": {
@@ -128,6 +128,159 @@
     "abort": {
       "already_configured": "This station is already configured",
       "reauth_successful": "Re-authentication completed successfully"
+    }
+  },
+  "config_subentries": {
+    "station": {
+      "name": "station",
+      "initiate_flow": {
+        "user": "Add station"
+      },
+      "step": {
+        "user": {
+          "title": "Configure station API connection",
+          "description": "Each station has its own API credentials and settings.",
+          "data": {
+            "api_key": "API Key",
+            "api_base_url": "API Base URL"
+          }
+        },
+        "comarca": {
+          "title": "Select a Region",
+          "description": "",
+          "data": {
+            "comarca_code": "Region"
+          }
+        },
+        "station": {
+          "title": "Select External Station",
+          "description": "",
+          "data": {
+            "station_code": "Station"
+          }
+        },
+        "municipality": {
+          "title": "Select Municipality",
+          "description": "",
+          "data": {
+            "municipality_code": "Municipality"
+          }
+        },
+        "update_times": {
+          "title": "Automatic Forecast Updates",
+          "description": "Indicate at what times you want it to update:\n\nATTENTION: The more update times and forecast types you enable, the more quota will be consumed. If consumption is too high, your monthly quota may run out before the end of the month. SMP alerts make one additional request daily at 07:00 when enabled.",
+          "data": {
+            "update_time_1": "First update time (24h format: HH:MM)",
+            "update_time_2": "Second update time (24h format: HH:MM)",
+            "update_time_3": "Third update time (24h format: HH:MM)",
+            "enable_forecast_daily": "I want daily forecast",
+            "enable_forecast_hourly": "I want hourly forecast",
+            "enable_smp_alerts": "I want weather hazard alerts (only at 07:00)"
+          }
+        },
+        "local_sensors": {
+          "title": "Configure Local Sensors",
+          "description": "Weather cards do not always show all these values.",
+          "data": {
+            "sensor_temperature": "Temperature (°C)",
+            "sensor_humidity": "Relative humidity (%)",
+            "sensor_pressure": "Atmospheric pressure (hPa)",
+            "sensor_rain_intensity": "Rain intensity (mm/h)",
+            "sensor_wind_speed": "Wind speed (km/h)",
+            "sensor_wind_bearing": "Wind direction (degrees)",
+            "sensor_wind_gust": "Maximum wind gust (km/h)",
+            "sensor_visibility": "Visibility (m)",
+            "sensor_uv_index": "UV Index",
+            "sensor_ozone": "Ozone (DU)",
+            "sensor_cloud_coverage": "Cloud coverage (%)",
+            "sensor_dew_point": "Dew point (°C)",
+            "sensor_apparent_temperature": "Apparent temperature (°C)"
+          }
+        },
+        "condition_mapping_type": {
+          "title": "Configure Weather Condition",
+          "description": "",
+          "data": {
+            "mapping_type": "Select which mapping you want for the 'Weather Condition' property (Icon)."
+          },
+          "data_description": {
+            "mapping_type": "Meteocat\nThe condition value will be automatically taken from the official Meteocat forecast (fixed mapping, not editable).\n\nCustom\nThe condition value will be taken from a local numeric sensor. You will need to define (on the next screen) a mapping between the local sensor values and the conditions supported by Home Assistant (ex: clear-night, sunny, partlycloudy, cloudy, rainy, pouring, lightning, snowy, fog, etc.)."
+          }
+        },
+        "condition_mapping_custom": {
+          "title": "Configure Weather Condition Mapping",
+          "description": "Select the sensor that contains the condition value and configure the mapping to use. You can enter multiple values separated by commas.\n\nExample: if your local sensor returns 1 for sunny, 2 for partly cloudy and 3 or 4 for rainy, fill in:\nSunny: 1\nPartly cloudy: 2\nRainy: 3, 4",
+          "data": {
+            "local_condition_entity": "Sensor that indicates the condition",
+            "clear-night": "Clear night",
+            "sunny": "Sunny",
+            "partlycloudy": "Partly cloudy",
+            "cloudy": "Cloudy",
+            "rainy": "Rainy",
+            "pouring": "Pouring",
+            "lightning": "Lightning",
+            "lightning-rainy": "Lightning rainy",
+            "hail": "Hail",
+            "snowy": "Snowy",
+            "snowy-rainy": "Snowy rainy",
+            "fog": "Fog",
+            "windy": "Windy",
+            "windy-variant": "Windy variant",
+            "exceptional": "Exceptional"
+          }
+        },
+        "init": {
+          "title": "Automatic Forecast Updates",
+          "description": "Indicate at what times you want it to update:\n\nATTENTION: The more update times and forecast types you enable, the more quota will be consumed. If consumption is too high, your monthly quota may run out before the end of the month. SMP alerts make one additional request daily at 07:00 when enabled.",
+          "data": {
+            "update_time_1": "First update time (24h format: HH:MM)",
+            "update_time_2": "Second update time (24h format: HH:MM)",
+            "update_time_3": "Third update time (24h format: HH:MM)",
+            "enable_forecast_daily": "I want daily forecast",
+            "enable_forecast_hourly": "I want hourly forecast",
+            "enable_smp_alerts": "I want weather hazard alerts (only at 07:00)"
+          }
+        },
+        "station_rules": {
+          "title": "Station rules",
+          "description": "Add rules that run actions when a parameter value crosses its threshold. Initial conditions do not run actions.",
+          "data": {
+            "rule_action": "What would you like to do?",
+            "rule_id": "Rule"
+          }
+        },
+        "station_rule": {
+          "title": "Configure a station rule",
+          "description": "Actions run when the condition changes from false to true. Meteocat parameters are evaluated when measurements are updated. Thresholds use the source's numeric value without unit conversion.",
+          "data": {
+            "parameter": "Station parameter",
+            "operator": "Comparison",
+            "threshold": "Threshold",
+            "actions": "Actions",
+            "form_action": "On finish"
+          }
+        }
+      },
+      "error": {
+        "cannot_connect": "Could not connect to Meteocat API. Check the API key.",
+        "no_comarques": "No available regions found",
+        "no_stations": "No stations found in this region",
+        "no_municipalities": "No municipalities found in this region",
+        "invalid_time_format": "Invalid time format. Use 24h format: HH:MM (example: 06:00 or 14:30)",
+        "times_must_differ": "Update times must be different",
+        "must_select_one_forecast": "You must select at least one forecast type (daily or hourly)",
+        "required": "This field is required",
+        "invalid_format": "Invalid format. Use 'value: condition' format on each line.",
+        "invalid_condition": "Invalid condition. Check the supported weather conditions.",
+        "unknown": "Unknown error",
+        "no_station_rule_parameters": "No numeric parameters are available for this station.",
+        "select_station_rule": "Select a valid rule.",
+        "invalid_station_rule": "The rule is invalid.",
+        "station_rule_actions_required": "Configure at least one action."
+      },
+      "abort": {
+        "already_configured": "This station is already configured"
+      }
     }
   },
   "options": {

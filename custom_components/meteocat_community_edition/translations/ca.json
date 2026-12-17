@@ -2,14 +2,14 @@
   "title": "Meteocat (Edició Comunitària)",
   "config": {
     "initiate_flow": {
-      "user": "Afegeix estació"
+      "user": "Afegir concentrador o hub"
     },
     "step": {
       "user": {
-        "title": "Configura la connexió a l'API",
+        "title": "Selecciona el tipus de concentrador",
         "description": "",
         "data": {
-          "api_key": "Clau API"
+          "mode": "Tipus de concentrador"
         }
       },
       "mode": {
@@ -128,6 +128,159 @@
     "abort": {
       "already_configured": "Aquesta estació ja està configurada",
       "reauth_successful": "Re-autenticació completada correctament"
+    }
+  },
+  "config_subentries": {
+    "station": {
+      "name": "estació",
+      "initiate_flow": {
+        "user": "Afegir estació"
+      },
+      "step": {
+        "user": {
+          "title": "Configura la connexió de l'estació a l'API",
+          "description": "Cada estació té les seves pròpies credencials i configuració.",
+          "data": {
+            "api_key": "Clau API",
+            "api_base_url": "URL base de l'API"
+          }
+        },
+        "comarca": {
+          "title": "Selecciona una comarca",
+          "description": "",
+          "data": {
+            "comarca_code": "Comarca"
+          }
+        },
+        "station": {
+          "title": "Selecciona una estació externa",
+          "description": "",
+          "data": {
+            "station_code": "Estació"
+          }
+        },
+        "municipality": {
+          "title": "Selecciona un municipi",
+          "description": "",
+          "data": {
+            "municipality_code": "Municipi"
+          }
+        },
+        "update_times": {
+          "title": "Actualitzacions automàtiques de prediccions",
+          "description": "ATENCIÓ: Com més hores d'actualització, prediccions i avisos activis, més quota consumiràs i potser no arribes a final de mes.\n\nIndica a quines hores vols que s'actualitzi:",
+          "data": {
+            "update_time_1": "Primera hora d'actualització (Format 24h: HH:MM)",
+            "update_time_2": "Segona hora d'actualització (Format 24h: HH:MM)",
+            "update_time_3": "Tercera hora d'actualització (Format 24h: HH:MM)",
+            "enable_forecast_daily": "Vull la predicció diària",
+            "enable_forecast_hourly": "Vull la predicció horària",
+            "enable_smp_alerts": "Vull els avisos de situació de perill (només a les 07:00)"
+          }
+        },
+        "local_sensors": {
+          "title": "Configura els sensors locals",
+          "description": "Les targetes meteorològiques no sempre mostren tots aquests valors.",
+          "data": {
+            "sensor_temperature": "Temperatura (°C)",
+            "sensor_humidity": "Humitat relativa de l'aire (%)",
+            "sensor_pressure": "Pressió atmosfèrica (hPa)",
+            "sensor_rain_intensity": "Intensitat de pluja (mm/h)",
+            "sensor_wind_speed": "Velocitat del vent (km/h)",
+            "sensor_wind_bearing": "Direcció del vent (graus)",
+            "sensor_wind_gust": "Ràfega de vent màxima (km/h)",
+            "sensor_visibility": "Visibilitat (m)",
+            "sensor_uv_index": "Índex UV",
+            "sensor_ozone": "Ozó (DU)",
+            "sensor_cloud_coverage": "Cobertura de núvols (%)",
+            "sensor_dew_point": "Punt de rosada (°C)",
+            "sensor_apparent_temperature": "Temperatura de sensació (°C)"
+          }
+        },
+        "condition_mapping_type": {
+          "title": "Configura la condició climàtica",
+          "description": "",
+          "data": {
+            "mapping_type": "Selecciona quin mapeig vols per a la propietat 'Condició climàtica' (icona)."
+          },
+          "data_description": {
+            "mapping_type": "Meteocat\nEl valor de la condició s'agafarà automàticament de la predicció oficial de Meteocat (mapeig fix, no editable).\n\nPersonalitzat\nEl valor de la condició s'agafarà d'un sensor numèric local. Caldrà definir, a la pantalla següent, un mapeig entre els valors del sensor local i les condicions suportades per Home Assistant (ex: clear-night, sunny, partlycloudy, cloudy, rainy, pouring, lightning, snowy, fog, etc.)."
+          }
+        },
+        "condition_mapping_custom": {
+          "title": "Configura el mapeig de la condició climàtica",
+          "description": "Selecciona el sensor que té la condició climàtica numèrica i configura el mapeig que es farà servir. Pots especificar múltiples valors separats per comes.\n\nExemple: si el teu sensor local retorna 1 per assolellat, 2 per parcialment ennuvolat i 3 o 4 per plujós, omple: \nAssolellat: 1\nParcialment ennuvolat: 2\nPlujós: 3, 4",
+          "data": {
+            "local_condition_entity": "Sensor que indica la condició climàtica",
+            "clear-night": "Nit serena",
+            "sunny": "Assolellat",
+            "partlycloudy": "Parcialment ennuvolat",
+            "cloudy": "Ennuvolat",
+            "rainy": "Plujós",
+            "pouring": "Molt plujós",
+            "lightning": "Amb Llamps",
+            "lightning-rainy": "Tempestuós amb llamps",
+            "hail": "Tempestuós amb calamarsa",
+            "snowy": "Nevós",
+            "snowy-rainy": "Aiguanevós",
+            "fog": "Emboirat",
+            "windy": "Ventós",
+            "windy-variant": "Ventós (variant)",
+            "exceptional": "Excepcional"
+          }
+        },
+        "init": {
+          "title": "Actualitzacions automàtiques de prediccions",
+          "description": "ATENCIÓ: Com més hores d'actualització, prediccions i avisos activis, més quota consumiràs i potser no arribes a final de mes.\n\nIndica a quines hores vols que s'actualitzi:",
+          "data": {
+            "update_time_1": "Primera hora d'actualització (Format 24h: HH:MM)",
+            "update_time_2": "Segona hora d'actualització (Format 24h: HH:MM)",
+            "update_time_3": "Tercera hora d'actualització (Format 24h: HH:MM)",
+            "enable_forecast_daily": "Vull la predicció diària",
+            "enable_forecast_hourly": "Vull la predicció horària",
+            "enable_smp_alerts": "Vull els avisos de situació de perill (només a les 07:00)"
+          }
+        },
+        "station_rules": {
+          "title": "Regles de l’estació",
+          "description": "Afegeix regles que executen accions quan el valor d’un paràmetre creua el llindar. Les condicions inicials no executen accions.",
+          "data": {
+            "rule_action": "Què vols fer?",
+            "rule_id": "Regla"
+          }
+        },
+        "station_rule": {
+          "title": "Configura una regla de l’estació",
+          "description": "L’acció s’executarà quan la condició passi de falsa a certa. Els paràmetres Meteocat s’avaluen quan s’actualitzen les mesures. El llindar es compara amb el valor numèric de la font, sense conversió d’unitats.",
+          "data": {
+            "parameter": "Paràmetre de l’estació",
+            "operator": "Comparació",
+            "threshold": "Llindar",
+            "actions": "Accions",
+            "form_action": "En acabar"
+          }
+        }
+      },
+      "error": {
+        "cannot_connect": "No s'ha pogut connectar amb l'API de Meteocat. Comprova la clau API.",
+        "no_comarques": "No s'han trobat comarques disponibles",
+        "no_stations": "No s'han trobat estacions en aquesta comarca",
+        "no_municipalities": "No s'han trobat municipis en aquesta comarca",
+        "invalid_time_format": "Format d'hora no vàlid. Utilitza el format 24h: HH:MM (exemple: 06:00 o 14:30)",
+        "times_must_differ": "Les hores d'actualització han de ser diferents",
+        "must_select_one_forecast": "Has de seleccionar almenys un tipus de predicció (diària o horària)",
+        "required": "Aquest camp és obligatori",
+        "invalid_format": "Format no vàlid. Utilitza el format 'valor: condició' en cada línia.",
+        "invalid_condition": "Condició no vàlida. Revisa les condicions climàtiques compatibles.",
+        "unknown": "Error desconegut",
+        "no_station_rule_parameters": "No hi ha paràmetres numèrics disponibles per a aquesta estació.",
+        "select_station_rule": "Selecciona una regla vàlida.",
+        "invalid_station_rule": "La regla no és vàlida.",
+        "station_rule_actions_required": "Configura almenys una acció."
+      },
+      "abort": {
+        "already_configured": "Aquesta estació ja està configurada"
+      }
     }
   },
   "options": {

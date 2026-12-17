@@ -161,7 +161,10 @@ class StationRulesFlowMixin:
                 )
             return parameters
 
-        coordinator = getattr(self.config_entry, "runtime_data", None)
+        station_entry = getattr(
+            self, "_station_config_entry", self.config_entry
+        )
+        coordinator = getattr(station_entry, "runtime_data", None)
 
         measurements = (
             coordinator.data.get("measurements")
@@ -248,7 +251,8 @@ class StationRulesFlowMixin:
         if user_input is not None:
             operation = user_input.get("rule_action")
             if operation == "done":
-                self._save_changes()
+                if result := self._save_changes():
+                    return result
                 return self.async_create_entry(title="", data=None)
             if operation == "add":
                 if not parameters:

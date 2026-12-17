@@ -24,7 +24,7 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 from homeassistant.helpers.event import async_track_sunrise, async_track_sunset
 
@@ -33,6 +33,7 @@ from .const import (
     ATTRIBUTION, 
     MANUFACTURER,
     METEOCAT_CONDITION_MAP, 
+    CONF_MODE,
     CONF_ENABLE_FORECAST_DAILY,
     CONF_ENABLE_FORECAST_HOURLY,
     CONF_STATION_NAME, 
@@ -51,8 +52,10 @@ from .const import (
     CONF_SENSOR_CLOUD_COVERAGE,
     CONF_SENSOR_DEW_POINT,
     CONF_SENSOR_APPARENT_TEMPERATURE,
+    MODE_EXTERNAL,
 )
 from .coordinator import MeteocatConfigEntry, MeteocatCoordinator
+from .hub import station_entries_for_platform
 
 _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
@@ -61,26 +64,20 @@ PARALLEL_UPDATES = 0
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: MeteocatConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up Meteocat weather entity."""
-    from .const import CONF_MODE, MODE_EXTERNAL
-    
-    # Only create weather entity in XEMA mode
-    mode = entry.data.get(CONF_MODE, MODE_EXTERNAL)
-    _LOGGER.info("Weather platform setup - mode: %s", mode)
-    
-    coordinator: MeteocatCoordinator = entry.runtime_data
-    
-    if mode == MODE_EXTERNAL:
-        _LOGGER.info("Creating weather entity for station: %s", entry.data.get(CONF_STATION_NAME))
-        async_add_entities([MeteocatWeather(coordinator, entry)])
-    else: # MODE_LOCAL
-        _LOGGER.info("Creating local weather entity for municipality: %s", entry.data.get(CONF_MUNICIPALITY_NAME))
-        async_add_entities([MeteocatLocalWeather(coordinator, entry)])
-
-
-
+    """Set up weather entities for each station service."""
+    for station_entry, subentry_id in station_entries_for_platform(entry):
+        coordinator: MeteocatCoordinator = station_entry.runtime_data
+        mode = station_entry.data.get(CONF_MODE, MODE_EXTERNAL)
+        if mode == MODE_EXTERNAL:
+            entities = [MeteocatWeather(coordinator, station_entry)]
+        else:
+            entities = [MeteocatLocalWeather(coordinator, station_entry)]
+        if subentry_id is None:
+            async_add_entities(entities)
+        else:
+            async_add_entities(entities, config_subentry_id=subentry_id)
 class MeteocatWeather(SingleCoordinatorWeatherEntity[MeteocatCoordinator]):
     """Representation of a Meteocat weather entity.
     
