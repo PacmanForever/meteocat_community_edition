@@ -28,6 +28,9 @@ def convert_state_value(state: Any, target_unit: str) -> float | None:
     except (AttributeError, TypeError, ValueError, OverflowError):
         return None
 
+    if not math.isfinite(value):
+        return None
+
     attributes = getattr(state, "attributes", {})
     source_unit = (
         attributes.get("unit_of_measurement")
@@ -47,7 +50,7 @@ def convert_state_value(state: Any, target_unit: str) -> float | None:
         return value
 
     try:
-        return converter.convert(value, source_unit, target_unit)
+        converted_value = converter.convert(value, source_unit, target_unit)
     except (HomeAssistantError, TypeError, ValueError):
         _LOGGER.debug(
             "Cannot convert sensor state from %s to %s",
@@ -55,9 +58,12 @@ def convert_state_value(state: Any, target_unit: str) -> float | None:
             target_unit,
         )
         return None
+    return converted_value if math.isfinite(converted_value) else None
 
 
-def calculate_utci(temp_c: float, humidity_percent: float, wind_speed_kmh: float) -> float:
+def calculate_utci(
+    temp_c: float, humidity_percent: float, wind_speed_kmh: float
+) -> float | None:
     """Calculate UTCI using the 6th degree polynomial from Bröde et al. (2012).
     
     This implementation uses the operational procedure that approximates the
@@ -73,6 +79,11 @@ def calculate_utci(temp_c: float, humidity_percent: float, wind_speed_kmh: float
     Tmrt (Mean Radiant Temperature) is assumed equal to Ta (Air Temperature),
     which corresponds to shaded conditions or overcast sky.
     """
+    if not all(
+        math.isfinite(value)
+        for value in (temp_c, humidity_percent, wind_speed_kmh)
+    ):
+        return None
     
     # 1. Convert wind speed to m/s
     wind_ms = wind_speed_kmh / 3.6

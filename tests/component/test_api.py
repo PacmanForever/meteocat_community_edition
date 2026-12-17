@@ -227,3 +227,29 @@ async def test_request_decoding_fallback_replace():
         
         args = mock_json_loads.call_args[0]
         assert "REPLACED_CONTENT" in args[0]
+
+
+@pytest.mark.asyncio
+async def test_request_invalid_json_is_retryable_api_error():
+    """Malformed successful responses use the coordinator retry path."""
+    session = MagicMock(spec=ClientSession)
+    api = MeteocatAPI("test_key", session)
+
+    mock_response = MagicMock()
+
+    async def mock_read():
+        return b"{not-json"
+
+    mock_response.read = mock_read
+    mock_response.status = 200
+    mock_response.raise_for_status = MagicMock()
+
+    mock_request_ctx = MagicMock()
+    mock_request_ctx.__aenter__.return_value = mock_response
+    mock_request_ctx.__aexit__.return_value = None
+    session.request.return_value = mock_request_ctx
+
+    with pytest.raises(MeteocatAPIError, match="Invalid JSON response") as err:
+        await api._request("GET", "test")
+
+    assert err.value.retryable is True

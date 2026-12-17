@@ -13,11 +13,11 @@ Key Implementation Points:
 5. Scheduler cancellation - MUST cancel previous scheduler when rescheduling to avoid duplicates
 6. SMP alerts use one separate daily request at 07:00 local time; pre-alerts are not queried
 
-Quota Usage (with default 06:00 and 14:00 updates):
-- 2 scheduled updates per day per configured instance
-- 1 SMP alert request per day per configured instance
-- MODE_EXTERNAL: Queries XEMA and Forecast plans per update
-- MODE_LOCAL: Queries Forecast plan per update
+Automatic update cadence:
+- MODE_EXTERNAL: Measurements update hourly; enabled forecasts update at configured times
+- MODE_LOCAL: Enabled forecasts update at configured times
+- SMP alerts use one separate daily request when enabled
+- Quotes are refreshed with data updates for quota reporting
 - Station data cached in entry.data to save 1 API call per HA restart
 - Recent forecasts persisted for startup reuse; scheduled forecast updates are unchanged
 - Municipality/comarca/province names from config (no API calls needed)
@@ -50,6 +50,7 @@ except ImportError:
     from aiohttp.client_exceptions import ClientError, ServerTimeoutError
 
 from .api import MeteocatAPI, MeteocatAPIError, MeteocatAuthError
+from .smp import filter_smp_warnings
 from .const import (
     CONF_API_BASE_URL,
     CONF_API_KEY,
@@ -85,91 +86,6 @@ FORECAST_CACHE_VERSION = 1
 FORECAST_CACHE_MAX_AGE = timedelta(hours=24)
 SMP_STATE_VERSION = 1
 SMP_ALERT_UPDATE_TIME = time(7, 0)
-
-
-def _contains_comarca(value: Any, comarca_code: str) -> bool:
-    """Return whether an SMP payload contains an affected comarca."""
-    if isinstance(value, dict):
-        if "idComarca" in value and str(value["idComarca"]) == comarca_code:
-            return True
-        return any(_contains_comarca(item, comarca_code) for item in value.values())
-    if isinstance(value, list):
-        return any(_contains_comarca(item, comarca_code) for item in value)
-    return False
-
-
-def _filter_to_comarca(value: Any, comarca_code: str) -> Any:
-    """Remove SMP affectations belonging to other comarques."""
-    if isinstance(value, dict):
-        if "idComarca" in value and str(value["idComarca"]) != comarca_code:
-            return None
-        filtered = {
-            key: _filter_to_comarca(item, comarca_code)
-            for key, item in value.items()
-        }
-        return {
-            key: item
-            for key, item in filtered.items()
-            if item is not None
-        }
-    if isinstance(value, list):
-        return [
-            item
-            for item in (
-                _filter_to_comarca(item, comarca_code) for item in value
-            )
-            if item is not None
-        ]
-    return value
-
-
-def _is_current_smp_warning(warning: dict[str, Any], now: datetime) -> bool:
-    """Check that an SMP warning is valid now, excluding pre-alerts."""
-    if str(warning.get("tipus", "")).casefold() == "preavís":
-        return False
-    if str(warning.get("estat", "")).casefold() != "vigent":
-        return False
-
-    start = dt_util.parse_datetime(warning.get("dataInici", ""))
-    end = dt_util.parse_datetime(warning.get("dataFi", ""))
-    if start and dt_util.as_utc(start) > dt_util.as_utc(now):
-        return False
-    if end and dt_util.as_utc(end) < dt_util.as_utc(now):
-        return False
-    return True
-
-
-def filter_smp_warnings(
-    episodes: list[dict[str, Any]], comarca_code: str, now: datetime
-) -> list[dict[str, Any]]:
-    """Return current SMP warnings affecting one comarca."""
-    filtered_warnings: list[dict[str, Any]] = []
-    for episode in episodes:
-        episode_status = episode.get("estat", {})
-        if not isinstance(episode_status, dict) or str(
-            episode_status.get("nom", "")
-        ).casefold() != "obert":
-            continue
-
-        meteor = episode.get("meteor", {})
-        meteor_name = meteor.get("nom", "") if isinstance(meteor, dict) else ""
-        warnings = episode.get("avisos", [])
-        if not isinstance(warnings, list):
-            continue
-
-        for warning in warnings:
-            if not isinstance(warning, dict) or not _is_current_smp_warning(
-                warning, now
-            ):
-                continue
-            if not _contains_comarca(warning, comarca_code):
-                continue
-            filtered_warning = _filter_to_comarca(warning, comarca_code)
-            if isinstance(filtered_warning, dict):
-                filtered_warnings.append(
-                    {"meteor": meteor_name, **filtered_warning}
-                )
-    return filtered_warnings
 
 
 def forecast_cache_store_key(entry_id: str) -> str:

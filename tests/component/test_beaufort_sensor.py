@@ -168,7 +168,7 @@ async def test_local_beaufort_tracks_wind_without_utci_sources(hass, mock_coordi
         MeteocatUTCISensor, "async_added_to_hass", new=AsyncMock()
     ):
         with patch(
-            "custom_components.meteocat_community_edition.sensor.async_track_state_change_event",
+            "custom_components.meteocat_community_edition.sensor_derived.async_track_state_change_event",
             return_value=unsubscribe,
         ) as track_state_change:
             await sensor.async_added_to_hass()

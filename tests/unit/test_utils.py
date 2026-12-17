@@ -60,6 +60,16 @@ def test_convert_state_value_returns_none_for_incompatible_units():
     assert convert_state_value(state, "°C") is None
 
 
+@pytest.mark.parametrize("value", ["nan", "inf", "-inf"])
+def test_convert_state_value_rejects_non_finite_values(value):
+    """Non-finite entity states must not propagate into weather attributes."""
+    from types import SimpleNamespace
+
+    state = SimpleNamespace(state=value, attributes={})
+
+    assert convert_state_value(state, "°C") is None
+
+
 def test_calculate_utci():
     """Test UTCI calculation."""
     # Test case 0: Specific expert verification point (Bröde et al. 2012)
@@ -92,6 +102,19 @@ def test_calculate_utci_exception():
     with patch("custom_components.meteocat_community_edition.utils.math.exp", side_effect=OverflowError):
         # Should return temperature input on error
         assert calculate_utci(20, 50, 10) == 20
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        (float("nan"), 50, 5),
+        (20, float("inf"), 5),
+        (20, 50, float("-inf")),
+    ],
+)
+def test_calculate_utci_rejects_non_finite_values(values):
+    """Invalid environmental readings must not produce plausible UTCI values."""
+    assert calculate_utci(*values) is None
 
 def test_get_utci_category_key_ranges():
     """Test all UTCI category ranges."""

@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch, AsyncMock
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 
 import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.meteocat_community_edition.config_flow import (
     MeteocatConfigFlow,
     validate_update_times,
@@ -14,9 +15,11 @@ from custom_components.meteocat_community_edition.config_flow import (
     CONF_API_KEY,
     CONF_API_BASE_URL,
     CONF_MODE,
+    DOMAIN,
     CONF_COMARCA_CODE,
     CONF_COMARCA_NAME,
     CONF_STATION_CODE,
+    CONF_STATION_RULES,
     MODE_EXTERNAL,
     CONF_MUNICIPALITY_CODE,
     CONF_MUNICIPALITY_NAME,
@@ -139,6 +142,32 @@ async def test_flow_station_step():
     assert result["step_id"] == "update_times"
     assert flow.station_code == "YM"
     assert flow.station_name == "Granollers"
+
+
+async def test_station_list_marks_stations_with_rules(hass):
+    """Stations with saved rules show the automation marker in the selector."""
+    configured_entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_STATION_CODE: "X1"},
+        options={CONF_STATION_RULES: [{"id": "hot", "threshold": 30}]},
+    )
+    configured_entry.add_to_hass(hass)
+
+    flow = MeteocatConfigFlow()
+    flow.hass = hass
+    flow._stations = [
+        {"codi": "X1", "nom": "Station 1"},
+        {"codi": "X2", "nom": "Station 2"},
+    ]
+
+    result = await flow.async_step_station()
+    selector = next(iter(result["data_schema"].schema.values()))
+
+    assert selector.container == {
+        "X1": "Station 1 ⚙️",
+        "X2": "Station 2",
+    }
+
 
 @pytest.mark.asyncio
 async def test_flow_municipality_step():

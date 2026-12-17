@@ -134,7 +134,13 @@ class MeteocatAPI:
                             _LOGGER.warning("Invalid UTF-8 in response from %s, using replacement characters", url)
                             text = raw_data.decode('utf-8', errors='replace')
                     
-                    return json.loads(text)
+                    try:
+                        return json.loads(text)
+                    except json.JSONDecodeError as err:
+                        raise MeteocatAPIError(
+                            f"Invalid JSON response from Meteocat API for {endpoint}",
+                            retryable=True,
+                        ) from err
                     
         except MeteocatAuthError:
             # Re-raise auth errors without retry
