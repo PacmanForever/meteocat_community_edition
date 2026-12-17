@@ -101,7 +101,7 @@ The following screens use synthetic demo data.
 
 ## Versioning
 
-- The current manifest version is `1.2.136` and matches the latest git tag.
+- The current manifest version is `1.2.137` and matches the latest git tag.
 
 ## Tests
 
