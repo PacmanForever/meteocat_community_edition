@@ -1,4 +1,5 @@
 """Tests for configuring independent station subentries under a hub."""
+from types import MappingProxyType, SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -12,6 +13,10 @@ from custom_components.meteocat_community_edition.const import (
     DOMAIN,
     MODE_EXTERNAL,
 )
+from custom_components.meteocat_community_edition.config_flow import (
+    MeteocatStationSubentryFlow,
+)
+from custom_components.meteocat_community_edition.hub import MeteocatHubRuntime
 
 
 async def test_station_subentry_flow_saves_station_specific_api_credentials(hass):
@@ -72,3 +77,45 @@ async def test_station_subentry_flow_saves_station_specific_api_credentials(hass
     assert station.data[CONF_API_KEY] == "station-specific-key"
     assert station.data[CONF_STATION_CODE] == "YM"
     assert CONF_API_KEY not in hub.data
+
+
+async def test_station_subentry_reconfigure_uses_its_runtime_coordinator(hass):
+    """Reconfiguration passes the selected station's coordinator to options."""
+    coordinator = object()
+    subentry = SimpleNamespace(
+        subentry_id="station-service",
+        data=MappingProxyType({CONF_MODE: MODE_EXTERNAL, CONF_API_KEY: "key"}),
+        title="Granollers YM",
+        unique_id="YM",
+    )
+    parent = SimpleNamespace(
+        data={CONF_HUB_MODE: MODE_EXTERNAL, CONF_MODE: MODE_EXTERNAL},
+        runtime_data=MeteocatHubRuntime(
+            {"station-service": SimpleNamespace(coordinator=coordinator)}
+        ),
+    )
+    flow = MeteocatStationSubentryFlow()
+    flow.hass = hass
+    flow.context = {}
+    flow.handler = ("hub-id", "station")
+    flow.flow_id = "flow-id"
+    flow._get_entry = lambda: parent
+    flow._get_reconfigure_subentry = lambda: subentry
+
+    with patch(
+        "custom_components.meteocat_community_edition.config_flow.MeteocatOptionsFlow"
+    ) as options_flow_class:
+        options_flow = options_flow_class.return_value
+        options_flow.async_step_init = AsyncMock(
+            return_value={"type": "form", "step_id": "init"}
+        )
+
+        result = await flow.async_step_reconfigure()
+
+    assert result == {
+        "type": "form",
+        "step_id": "init",
+        "handler": ("hub-id", "station"),
+    }
+    assert options_flow._station_config_entry.runtime_data is coordinator
+    assert options_flow._subentry is subentry

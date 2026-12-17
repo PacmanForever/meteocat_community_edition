@@ -12,6 +12,7 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
 ### Canviat
 - El botó per afegir un concentrador utilitza una etiqueta més concisa en català i castellà.
+- La versió mínima de Home Assistant passa a ser la 2025.3.0, que inclou l'API necessària per als serveis d'estació.
 
 ## [1.2.134] - 2026-12-18
 

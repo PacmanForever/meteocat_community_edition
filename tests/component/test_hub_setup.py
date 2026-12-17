@@ -1,10 +1,15 @@
 """Tests for grouped station hubs and platform subentry assignment."""
 from types import MappingProxyType, SimpleNamespace
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigSubentry
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.meteocat_community_edition import (
+    async_setup_entry,
+    async_update_options,
+)
 from custom_components.meteocat_community_edition import binary_sensor, button, sensor, weather
 from custom_components.meteocat_community_edition.const import (
     CONF_API_KEY,
@@ -12,6 +17,7 @@ from custom_components.meteocat_community_edition.const import (
     CONF_MODE,
     CONF_STATION_CODE,
     CONF_STATION_NAME,
+    DOMAIN,
     MODE_EXTERNAL,
 )
 from custom_components.meteocat_community_edition.hub import (
@@ -57,6 +63,73 @@ def _hub_with_stations():
     return hub
 
 
+@pytest.mark.asyncio
+async def test_hub_setup_and_options_reload_preserve_station_data(hass):
+    """Hub setup and options reload restore station data without an API refresh."""
+    hub = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="hub_external",
+        title="Estacions Meteocat",
+        data={CONF_HUB_MODE: MODE_EXTERNAL, CONF_MODE: MODE_EXTERNAL},
+        version=2,
+    )
+    hub.add_to_hass(hass)
+    hass.config_entries.async_add_subentry(
+        hub,
+        ConfigSubentry(
+            data=MappingProxyType(
+                {
+                    CONF_MODE: MODE_EXTERNAL,
+                    CONF_API_KEY: "station-key",
+                    CONF_STATION_CODE: "YM",
+                    CONF_STATION_NAME: "Granollers",
+                }
+            ),
+            subentry_type="station",
+            title="Granollers YM",
+            unique_id="YM",
+        ),
+    )
+    hass.config_entries.async_forward_entry_setups = AsyncMock()
+    hass.config_entries.async_reload = AsyncMock()
+
+    coordinators = []
+    for _ in range(2):
+        coordinator = MagicMock()
+        coordinator.data = {"forecast": {"days": []}}
+        coordinator.last_successful_update_time = "success"
+        coordinator.last_forecast_update = "forecast"
+        coordinator.last_measurements_update = "measurements"
+        coordinator.last_alert_update = "alerts"
+        coordinator.last_update_errors = set()
+        coordinator.requires_api_refresh_for_entry.return_value = False
+        coordinator.async_load_forecast_cache = AsyncMock()
+        coordinator.async_load_smp_state = AsyncMock()
+        coordinator.async_config_entry_first_refresh = AsyncMock()
+        coordinator.async_ensure_smp_alerts_initialized = AsyncMock()
+        coordinator.async_ensure_quotes_initialized = AsyncMock()
+        coordinator._schedule_next_update = MagicMock()
+        coordinator._schedule_next_alert_update = MagicMock()
+        coordinator.station_rule_manager.async_setup = MagicMock()
+        coordinators.append(coordinator)
+
+    with patch(
+        "custom_components.meteocat_community_edition.MeteocatCoordinator",
+        side_effect=coordinators,
+    ):
+        assert await async_setup_entry(hass, hub)
+        subentry_id = next(iter(hub.subentries))
+        first_runtime = hub.runtime_data.stations[subentry_id]
+        await async_update_options(hass, hub)
+        assert await async_setup_entry(hass, hub)
+
+    reloaded_coordinator = hub.runtime_data.stations[subentry_id].coordinator
+    assert first_runtime.coordinator.data == reloaded_coordinator.data
+    assert reloaded_coordinator._skip_initial_api_update is True
+    reloaded_coordinator.async_load_forecast_cache.assert_not_awaited()
+    reloaded_coordinator.async_config_entry_first_refresh.assert_awaited_once()
+
+
 def test_hub_stations_keep_credentials_separate():
     """Station credentials live in each service, not in the shared hub."""
     hub = _hub_with_stations()
@@ -72,6 +145,37 @@ def test_hub_stations_keep_credentials_separate():
         "station-one",
         "station-two",
     }
+
+
+def test_station_subentry_updates_and_reauth_use_parent_entry(hass, monkeypatch):
+    """Station metadata and reauth requests are directed to the parent hub."""
+    parent = MagicMock()
+    parent.data = {}
+    subentry = ConfigSubentry(
+        data=MappingProxyType({CONF_API_KEY: "station-key"}),
+        subentry_type="station",
+        title="Granollers YM",
+        unique_id="YM",
+    )
+    station_entry = MeteocatStationConfigEntry(parent, subentry)
+    update_subentry = MagicMock()
+    monkeypatch.setattr(
+        hass.config_entries, "async_update_subentry", update_subentry
+    )
+
+    station_entry.async_update_data(hass, {CONF_STATION_NAME: "Granollers"})
+    station_entry.async_start_reauth(hass)
+
+    update_subentry.assert_called_once_with(
+        parent,
+        subentry,
+        data={CONF_API_KEY: "station-key", CONF_STATION_NAME: "Granollers"},
+    )
+    parent.async_start_reauth.assert_called_once_with(
+        hass,
+        context={"subentry_id": subentry.subentry_id},
+        data={CONF_API_KEY: "station-key"},
+    )
 
 
 @pytest.mark.asyncio
