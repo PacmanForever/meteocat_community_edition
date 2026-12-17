@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntry, ConfigSubentry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigSubentry
 from homeassistant.core import HomeAssistant
 
 from .const import CONF_HUB_MODE
@@ -25,6 +25,11 @@ class MeteocatStationConfigEntry:
         self.data = MappingProxyType({**hub_entry.data, **subentry.data})
         self.options = subentry.data
         self.runtime_data: Any = None
+
+    @property
+    def state(self) -> ConfigEntryState:
+        """Expose the parent hub state required by Home Assistant coordinators."""
+        return self.parent_entry.state
 
     def async_create_background_task(
         self,

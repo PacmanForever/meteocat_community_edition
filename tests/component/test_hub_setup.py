@@ -3,7 +3,7 @@ from types import MappingProxyType, SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from homeassistant.config_entries import ConfigSubentry
+from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.meteocat_community_edition import (
@@ -151,6 +151,7 @@ def test_station_subentry_updates_and_reauth_use_parent_entry(hass, monkeypatch)
     """Station metadata and reauth requests are directed to the parent hub."""
     parent = MagicMock()
     parent.data = {}
+    parent.state = ConfigEntryState.SETUP_IN_PROGRESS
     subentry = ConfigSubentry(
         data=MappingProxyType({CONF_API_KEY: "station-key"}),
         subentry_type="station",
@@ -158,6 +159,7 @@ def test_station_subentry_updates_and_reauth_use_parent_entry(hass, monkeypatch)
         unique_id="YM",
     )
     station_entry = MeteocatStationConfigEntry(parent, subentry)
+    assert station_entry.state is ConfigEntryState.SETUP_IN_PROGRESS
     update_subentry = MagicMock()
     monkeypatch.setattr(
         hass.config_entries, "async_update_subentry", update_subentry
