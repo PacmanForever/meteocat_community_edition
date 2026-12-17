@@ -21,6 +21,7 @@ from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.storage import Store
 
+from .config_flow import async_migrate_entry
 from .const import CONF_MIGRATED_TO_HUB, DOMAIN
 from .coordinator import (
     FORECAST_CACHE_VERSION,

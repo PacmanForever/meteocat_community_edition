@@ -4,6 +4,7 @@ from types import MappingProxyType
 import pytest
 from homeassistant.config_entries import ConfigSubentry
 
+from custom_components import meteocat_community_edition
 from custom_components.meteocat_community_edition.config_flow import (
     async_migrate_entry,
 )
@@ -18,6 +19,11 @@ from custom_components.meteocat_community_edition.const import (
     MODE_LOCAL,
 )
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+
+def test_migration_handler_is_exposed_on_integration_module():
+    """Home Assistant discovers migrations on the integration package."""
+    assert meteocat_community_edition.async_migrate_entry is async_migrate_entry
 
 
 async def test_migrate_first_station_into_its_hub(hass):
