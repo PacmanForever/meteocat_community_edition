@@ -17,7 +17,11 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import MeteocatAPI, MeteocatAPIError
 from .station_rules_flow import StationRulesFlowMixin
-from .hub import station_title_with_rule_marker
+from .hub import (
+    station_device_name,
+    station_subentry_title,
+    station_title_with_rule_marker,
+)
 from .const import (
     CONF_API_BASE_URL,
     CONF_API_KEY,
@@ -933,6 +937,8 @@ class MeteocatStationSubentryFlow(config_entries.ConfigSubentryFlow):
     ) -> config_entries.SubentryFlowResult:
         """Save a station and its service-specific settings together."""
         service_data = {**data, **(options or {})}
+        if title:
+            title = station_subentry_title(title, service_data)
         return super().async_create_entry(
             title=title,
             data=service_data,
@@ -1014,8 +1020,11 @@ class MeteocatOptionsFlow(StationRulesFlowMixin, config_entries.OptionsFlow):
             return await subentry_flow.async_update_and_abort(
                 self.config_entry,
                 subentry,
-                title=station_title_with_rule_marker(
-                    subentry.title, service_data
+                title=station_subentry_title(
+                    station_device_name(
+                        self.hass, subentry.subentry_id, subentry.title
+                    ),
+                    service_data,
                 ),
                 data=service_data,
             )
@@ -1502,6 +1511,7 @@ async def async_migrate_entry(
         else f"municipal_{municipality_code}"
     )
     service_data = {**entry.data, **(entry.options or {}), CONF_MODE: mode}
+    service_title = station_subentry_title(service_title, service_data)
     service_subentry = config_entries.ConfigSubentry(
         data=MappingProxyType(service_data),
         subentry_id=entry.entry_id,

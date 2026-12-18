@@ -76,6 +76,7 @@ async def test_station_subentry_flow_saves_station_specific_api_credentials(hass
     assert result["type"] == "create_entry"
     assert len(hub.subentries) == 1
     station = next(iter(hub.subentries.values()))
+    assert station.title == "Configuració de: Granollers YM"
     assert station.data[CONF_API_KEY] == "station-specific-key"
     assert station.data[CONF_STATION_CODE] == "YM"
     assert CONF_API_KEY not in hub.data
@@ -134,11 +135,13 @@ async def test_station_rules_marker_updates_subentry_title(hass):
     )
     hub.add_to_hass(hass)
     subentry = SimpleNamespace(
+        subentry_id="station-service",
         title="Granollers YM",
         data={CONF_STATION_CODE: "YM"},
     )
     subentry_flow = SimpleNamespace(async_update_and_abort=AsyncMock())
     options_flow = MeteocatOptionsFlow(hub)
+    options_flow.hass = hass
     options_flow._subentry_flow = subentry_flow
     options_flow._subentry = subentry
     options_flow.updated_data = {CONF_STATION_CODE: "YM"}
@@ -149,13 +152,13 @@ async def test_station_rules_marker_updates_subentry_title(hass):
     await options_flow._save_changes()
 
     assert subentry_flow.async_update_and_abort.call_args.kwargs["title"] == (
-        "Granollers YM ⚙️"
+        "Configuració de: Granollers YM ⚙️"
     )
 
-    subentry.title = "Granollers YM ⚙️"
+    subentry.title = "Configuració de: Granollers YM ⚙️"
     options_flow.updated_options[CONF_STATION_RULES] = []
     await options_flow._save_changes()
 
     assert subentry_flow.async_update_and_abort.call_args.kwargs["title"] == (
-        "Granollers YM"
+        "Configuració de: Granollers YM"
     )

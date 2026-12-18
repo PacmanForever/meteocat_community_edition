@@ -6,11 +6,13 @@ from types import MappingProxyType
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigSubentry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 
-from .const import CONF_HUB_MODE, CONF_STATION_RULES
+from .const import CONF_HUB_MODE, CONF_STATION_RULES, DOMAIN
 
 _STATION_RULES_MARKER = " ⚙️"
+_STATION_CONFIG_TITLE_PREFIX = "Configuració de: "
 
 
 def station_title_with_rule_marker(
@@ -22,6 +24,75 @@ def station_title_with_rule_marker(
     if isinstance(rules, list) and rules:
         return f"{base_title}{_STATION_RULES_MARKER}"
     return base_title
+
+
+def station_subentry_title(device_name: str, data: dict[str, Any]) -> str:
+    """Build the station configuration title from its current device name."""
+    title = f"{_STATION_CONFIG_TITLE_PREFIX}{device_name}"
+    rules = data.get(CONF_STATION_RULES)
+    if isinstance(rules, list) and rules:
+        return f"{title}{_STATION_RULES_MARKER}"
+    return title
+
+
+def station_device_name(
+    hass: HomeAssistant, subentry_id: str, fallback_title: str
+) -> str:
+    """Return the registered station device name or its current subentry title."""
+    device = dr.async_get(hass).async_get_device(
+        identifiers={(DOMAIN, subentry_id)}
+    )
+    if device is not None:
+        device_name = device.name_by_user or device.name
+        if device_name:
+            return device_name
+
+    return (
+        fallback_title.removeprefix(_STATION_CONFIG_TITLE_PREFIX)
+        .removesuffix(_STATION_RULES_MARKER)
+    )
+
+
+def async_listen_for_station_device_name_changes(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> CALLBACK_TYPE:
+    """Keep station subentry titles synchronized with registered device names."""
+    device_registry = dr.async_get(hass)
+
+    @callback
+    def _async_handle_device_registry_update(event: Event) -> None:
+        action = event.data.get("action")
+        if action not in ("create", "update"):
+            return
+        if action == "update" and not {
+            "name",
+            "name_by_user",
+        }.intersection(event.data.get("changes", {})):
+            return
+
+        device_id = event.data.get("device_id")
+        if not isinstance(device_id, str):
+            return
+        device = device_registry.devices.get(device_id)
+        if device is None:
+            return
+
+        subentry_ids = device.config_entries_subentries.get(entry.entry_id, ())
+        for subentry_id in subentry_ids:
+            subentry = entry.subentries.get(subentry_id)
+            device_name = device.name_by_user or device.name
+            if subentry is None or not device_name:
+                continue
+            title = station_subentry_title(device_name, dict(subentry.data))
+            if title != subentry.title:
+                hass.config_entries.async_update_subentry(
+                    entry, subentry, title=title
+                )
+
+    return hass.bus.async_listen(
+        dr.EVENT_DEVICE_REGISTRY_UPDATED,
+        _async_handle_device_registry_update,
+    )
 
 
 class MeteocatStationConfigEntry:

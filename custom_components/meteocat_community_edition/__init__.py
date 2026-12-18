@@ -35,7 +35,10 @@ from .hub import (
     MeteocatHubRuntime,
     MeteocatStationConfigEntry,
     MeteocatStationRuntime,
+    async_listen_for_station_device_name_changes,
     is_hub_entry,
+    station_device_name,
+    station_subentry_title,
     station_title_with_rule_marker,
 )
 
@@ -71,8 +74,11 @@ async def _async_setup_hub_entry(
 
     stations: dict[str, MeteocatStationRuntime] = {}
     for subentry in entry.subentries.values():
-        station_title = station_title_with_rule_marker(
-            subentry.title, dict(subentry.data)
+        station_title = station_subentry_title(
+            station_device_name(
+                hass, subentry.subentry_id, subentry.title
+            ),
+            dict(subentry.data),
         )
         if station_title != subentry.title:
             hass.config_entries.async_update_subentry(
@@ -121,6 +127,9 @@ async def _async_setup_hub_entry(
         )
 
     entry.runtime_data = MeteocatHubRuntime(stations)
+    entry.async_on_unload(
+        async_listen_for_station_device_name_changes(hass, entry)
+    )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(async_update_options))
     return True

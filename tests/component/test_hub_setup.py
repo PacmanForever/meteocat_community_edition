@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState, ConfigSubentry
+from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.meteocat_community_edition import (
@@ -68,8 +69,8 @@ def _hub_with_stations():
 @pytest.mark.parametrize(
     ("rules", "expected_title"),
     [
-        ([{"id": "hot"}], "Granollers YM ⚙️"),
-        ([], "Granollers YM"),
+        ([{"id": "hot"}], "Configuració de: Granollers YM ⚙️"),
+        ([], "Configuració de: Granollers YM"),
     ],
 )
 async def test_hub_setup_syncs_station_rules_marker(hass, rules, expected_title):
@@ -122,6 +123,78 @@ async def test_hub_setup_syncs_station_rules_marker(hass, rules, expected_title)
 
     station = next(iter(hub.subentries.values()))
     assert station.title == expected_title
+
+
+@pytest.mark.asyncio
+async def test_station_subentry_title_tracks_device_name_changes(hass):
+    """Station configuration titles follow device renames and resets."""
+    hub = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="hub_external",
+        title="Estacions Meteocat",
+        data={CONF_HUB_MODE: MODE_EXTERNAL, CONF_MODE: MODE_EXTERNAL},
+        version=2,
+    )
+    hub.add_to_hass(hass)
+    hass.config_entries.async_add_subentry(
+        hub,
+        ConfigSubentry(
+            data=MappingProxyType(
+                {
+                    CONF_MODE: MODE_EXTERNAL,
+                    CONF_API_KEY: "station-key",
+                    CONF_STATION_CODE: "YM",
+                    CONF_STATION_NAME: "Granollers",
+                    CONF_STATION_RULES: [{"id": "hot"}],
+                }
+            ),
+            subentry_type="station",
+            title="Granollers YM",
+            unique_id="YM",
+        ),
+    )
+    device_registry = dr.async_get(hass)
+    subentry_id = next(iter(hub.subentries))
+    device = device_registry.async_get_or_create(
+        config_entry_id=hub.entry_id,
+        config_subentry_id=subentry_id,
+        identifiers={(DOMAIN, subentry_id)},
+        name="Granollers YM",
+    )
+    device_registry.async_update_device(
+        device.id, name_by_user="Estació preferida"
+    )
+    hass.config_entries.async_forward_entry_setups = AsyncMock()
+
+    coordinator = MagicMock()
+    coordinator.data = None
+    coordinator.last_update_errors = set()
+    coordinator.async_load_forecast_cache = AsyncMock()
+    coordinator.async_load_smp_state = AsyncMock()
+    coordinator.async_config_entry_first_refresh = AsyncMock()
+    coordinator._schedule_next_update = MagicMock()
+    coordinator._schedule_next_alert_update = MagicMock()
+    coordinator.station_rule_manager.async_setup = MagicMock()
+
+    with patch(
+        "custom_components.meteocat_community_edition.MeteocatCoordinator",
+        return_value=coordinator,
+    ):
+        assert await async_setup_entry(hass, hub)
+
+    subentry = next(iter(hub.subentries.values()))
+    assert subentry.title == "Configuració de: Estació preferida ⚙️"
+
+    hass.config_entries.async_reload = AsyncMock()
+    device_registry.async_update_device(
+        device.id, name_by_user="Estació actualitzada"
+    )
+    await hass.async_block_till_done()
+    assert subentry.title == "Configuració de: Estació actualitzada ⚙️"
+
+    device_registry.async_update_device(device.id, name_by_user=None)
+    await hass.async_block_till_done()
+    assert subentry.title == "Configuració de: Granollers YM ⚙️"
 
 
 @pytest.mark.asyncio

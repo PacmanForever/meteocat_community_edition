@@ -300,7 +300,7 @@ class StationRulesFlowMixin:
         schema: dict[Any, Any] = {
             vol.Required("rule_action", default="done"): selector.SelectSelector(
                 selector.SelectSelectorConfig(
-                    mode=selector.SelectSelectorMode.DROPDOWN,
+                    mode=selector.SelectSelectorMode.LIST,
                     options=operation_options,
                 )
             )
@@ -316,7 +316,10 @@ class StationRulesFlowMixin:
             ]
             if rule_options:
                 schema[vol.Optional("rule_id")] = selector.SelectSelector(
-                    selector.SelectSelectorConfig(options=rule_options)
+                selector.SelectSelectorConfig(
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                    options=rule_options,
+                )
                 )
 
         return self.async_show_form(

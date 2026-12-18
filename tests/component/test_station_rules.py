@@ -351,6 +351,7 @@ async def test_station_rule_edit_and_remove_existing_rule(hass):
         for marker, selector in result["data_schema"].schema.items()
         if str(marker) == "rule_id"
     )
+    assert rule_selector.config["mode"] == "dropdown"
     assert rule_selector.config["options"][0]["label"].endswith("None")
 
     result = await flow.async_step_station_rules(
@@ -655,7 +656,7 @@ async def test_external_options_flow_saves_station_rule(hass: HomeAssistant):
         for marker, selector in station_rules_schema.items()
         if str(marker) == "rule_action"
     )
-    assert action_selector.config["mode"] == "dropdown"
+    assert action_selector.config["mode"] == "list"
 
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], user_input={"rule_action": "add"}
