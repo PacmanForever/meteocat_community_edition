@@ -2,6 +2,8 @@
 
 from unittest.mock import MagicMock
 
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
 
 from custom_components.meteocat_community_edition.const import MODE_EXTERNAL, MODE_LOCAL
@@ -60,6 +62,42 @@ def test_external_esi_calculates_temperature_plus_derived_dew_point(
     assert sensor.native_unit_of_measurement is None
 
 
+@pytest.mark.parametrize(
+    "measurements",
+    [
+        [],
+        [
+            {
+                "variables": [
+                    {"codi": 33, "lectures": [{"valor": 100}]},
+                ]
+            }
+        ],
+        [
+            {
+                "variables": [
+                    {"codi": 99, "lectures": [{"valor": 3}]},
+                    {"codi": 32, "lectures": []},
+                    {"codi": 33, "lectures": [{"valor": "invalid"}]},
+                ]
+            }
+        ],
+    ],
+)
+def test_external_esi_handles_empty_or_invalid_measurements(
+    mock_coordinator, external_entry, measurements
+):
+    sensor = MeteocatESISensor(
+        mock_coordinator, external_entry, "Test Station YM"
+    )
+    mock_coordinator.data = {"measurements": measurements}
+
+    sensor._update_external_value()
+
+    assert sensor.native_value is None
+    assert sensor.available is False
+
+
 def test_local_esi_uses_configured_dew_point_sensor(
     mock_coordinator,
 ):
@@ -82,6 +120,128 @@ def test_local_esi_uses_configured_dew_point_sensor(
 
     assert sensor.native_value == 0
     assert sensor.available is True
+
+
+def test_local_esi_calculates_dew_point_from_humidity(mock_coordinator):
+    entry = MagicMock()
+    entry.entry_id = "local_entry"
+    entry.data = {
+        "mode": MODE_LOCAL,
+        "sensor_temperature": "sensor.temperature",
+        "sensor_humidity": "sensor.humidity",
+    }
+    sensor = MeteocatESISensor(mock_coordinator, entry, "Test Municipality")
+    sensor.hass = MagicMock()
+    sensor.hass.states.get.side_effect = {
+        "sensor.temperature": MockState("3"),
+        "sensor.humidity": MockState("100"),
+    }.get
+
+    sensor._update_local_value()
+
+    assert sensor.native_value == 6
+    assert sensor.available is True
+
+
+def test_external_esi_coordinator_update_writes_state(
+    mock_coordinator, external_entry
+):
+    sensor = MeteocatESISensor(
+        mock_coordinator, external_entry, "Test Station YM"
+    )
+    mock_coordinator.data = {
+        "measurements": [
+            {
+                "variables": [
+                    {"codi": 32, "lectures": [{"valor": 3}]},
+                    {"codi": 33, "lectures": [{"valor": 100}]},
+                ]
+            }
+        ]
+    }
+    sensor.async_write_ha_state = MagicMock()
+
+    sensor._handle_coordinator_update()
+
+    assert sensor.native_value == 6
+    sensor.async_write_ha_state.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    ("states", "expected_available"),
+    [
+        ({"sensor.temperature": None, "sensor.humidity": MockState("50")}, False),
+        (
+            {
+                "sensor.temperature": MockState("unknown"),
+                "sensor.humidity": MockState("50"),
+            },
+            False,
+        ),
+        (
+            {
+                "sensor.temperature": MockState("20"),
+                "sensor.humidity": MockState("unavailable"),
+            },
+            False,
+        ),
+        (
+            {
+                "sensor.temperature": MockState("20"),
+                "sensor.humidity": MockState("invalid"),
+            },
+            False,
+        ),
+        (
+            {
+                "sensor.temperature": MockState("20"),
+                "sensor.humidity": MockState("0"),
+            },
+            False,
+        ),
+    ],
+)
+def test_local_esi_handles_unavailable_or_invalid_sources(
+    mock_coordinator, states, expected_available
+):
+    entry = MagicMock()
+    entry.entry_id = "local_entry"
+    entry.data = {
+        "mode": MODE_LOCAL,
+        "sensor_temperature": "sensor.temperature",
+        "sensor_humidity": "sensor.humidity",
+    }
+    sensor = MeteocatESISensor(mock_coordinator, entry, "Test Municipality")
+    sensor.hass = MagicMock()
+    sensor.hass.states.get.side_effect = states.get
+
+    sensor._update_local_value()
+
+    assert sensor.native_value is None
+    assert sensor.available is expected_available
+
+
+def test_local_esi_is_unavailable_when_direct_dew_point_is_missing(
+    mock_coordinator,
+):
+    entry = MagicMock()
+    entry.entry_id = "local_entry"
+    entry.data = {
+        "mode": MODE_LOCAL,
+        "sensor_temperature": "sensor.temperature",
+        "sensor_dew_point": "sensor.dew_point",
+    }
+    sensor = MeteocatESISensor(mock_coordinator, entry, "Test Municipality")
+    sensor.hass = MagicMock()
+    sensor.hass.states.get.side_effect = {
+        "sensor.temperature": MockState("3"),
+        "sensor.dew_point": None,
+    }.get
+
+    sensor._update_local_value()
+
+    assert sensor.native_value is None
+    assert sensor.available is False
 
 
 @pytest.mark.parametrize(
@@ -122,3 +282,73 @@ def test_literal_esi_is_unavailable_without_calculable_inputs(
 
     assert sensor.native_value is None
     assert sensor.available is False
+
+
+@pytest.mark.asyncio
+async def test_local_esi_registers_and_handles_source_updates(mock_coordinator):
+    entry = MagicMock()
+    entry.entry_id = "local_entry"
+    entry.data = {
+        "mode": MODE_LOCAL,
+        "sensor_temperature": "sensor.temperature",
+        "sensor_humidity": "sensor.humidity",
+    }
+    sensor = MeteocatESISensor(mock_coordinator, entry, "Test Municipality")
+    sensor.hass = MagicMock()
+    sensor.hass.states.get.side_effect = {
+        "sensor.temperature": MockState("3"),
+        "sensor.humidity": MockState("100"),
+    }.get
+    sensor.async_on_remove = MagicMock()
+    sensor.async_write_ha_state = MagicMock()
+    listener = MagicMock()
+
+    with (
+        patch(
+            "custom_components.meteocat_community_edition.sensor_derived.CoordinatorEntity.async_added_to_hass",
+            new_callable=AsyncMock,
+        ),
+        patch(
+            "custom_components.meteocat_community_edition.sensor_derived.async_track_state_change_event",
+            return_value=listener,
+        ) as track_state_change,
+    ):
+        await sensor.async_added_to_hass()
+        sensor._handle_local_update(MagicMock())
+
+    track_state_change.assert_called_once_with(
+        sensor.hass,
+        ["sensor.temperature", "sensor.humidity"],
+        sensor._handle_local_update,
+    )
+    sensor.async_on_remove.assert_called_once_with(listener)
+    sensor.async_write_ha_state.assert_called_once()
+    assert sensor.native_value == 6
+
+
+@pytest.mark.asyncio
+async def test_external_esi_updates_when_added_to_hass(
+    mock_coordinator, external_entry
+):
+    sensor = MeteocatESISensor(
+        mock_coordinator, external_entry, "Test Station YM"
+    )
+    mock_coordinator.data = {
+        "measurements": [
+            {
+                "variables": [
+                    {"codi": 32, "lectures": [{"valor": 3}]},
+                    {"codi": 33, "lectures": [{"valor": 100}]},
+                ]
+            }
+        ]
+    }
+
+    with patch(
+        "custom_components.meteocat_community_edition.sensor_derived.CoordinatorEntity.async_added_to_hass",
+        new_callable=AsyncMock,
+    ):
+        await sensor.async_added_to_hass()
+
+    assert sensor.native_value == 6
+    assert sensor.available is True
