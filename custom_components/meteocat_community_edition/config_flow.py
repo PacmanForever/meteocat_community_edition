@@ -17,6 +17,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import MeteocatAPI, MeteocatAPIError
 from .station_rules_flow import StationRulesFlowMixin
+from .hub import station_title_with_rule_marker
 from .const import (
     CONF_API_BASE_URL,
     CONF_API_KEY,
@@ -66,8 +67,6 @@ HUB_TITLES = {
     MODE_EXTERNAL: "Estacions Meteocat",
     MODE_LOCAL: "Estacions locals",
 }
-
-
 async def _async_set_flow_unique_id(flow: Any, unique_id: str) -> Any:
     """Set a unique ID for both regular config flows and subentry flows."""
     if isinstance(flow, config_entries.ConfigSubentryFlow):
@@ -1007,21 +1006,27 @@ class MeteocatOptionsFlow(StationRulesFlowMixin, config_entries.OptionsFlow):
         """Return the config entry."""
         return self._config_entry
 
-    def _save_changes(self) -> config_entries.SubentryFlowResult | None:
+    async def _save_changes(self) -> config_entries.SubentryFlowResult | None:
         """Save the accumulated changes to the config entry."""
         if subentry_flow := getattr(self, "_subentry_flow", None):
             subentry = self._subentry
             service_data = {**self.updated_data, **self.updated_options}
-            return subentry_flow.async_update_and_abort(
+            return await subentry_flow.async_update_and_abort(
                 self.config_entry,
                 subentry,
-                title=subentry.title,
+                title=station_title_with_rule_marker(
+                    subentry.title, service_data
+                ),
                 data=service_data,
             )
         self.hass.config_entries.async_update_entry(
             entry=self.config_entry,
             data=self.updated_data,
             options=self.updated_options,
+            title=station_title_with_rule_marker(
+                self.config_entry.title,
+                {**self.updated_data, **self.updated_options},
+            ),
         )
         return None
 

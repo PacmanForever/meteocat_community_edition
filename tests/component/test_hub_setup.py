@@ -17,6 +17,7 @@ from custom_components.meteocat_community_edition.const import (
     CONF_MODE,
     CONF_STATION_CODE,
     CONF_STATION_NAME,
+    CONF_STATION_RULES,
     DOMAIN,
     MODE_EXTERNAL,
 )
@@ -61,6 +62,66 @@ def _hub_with_stations():
         )
     hub.runtime_data = MeteocatHubRuntime(stations)
     return hub
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("rules", "expected_title"),
+    [
+        ([{"id": "hot"}], "Granollers YM ⚙️"),
+        ([], "Granollers YM"),
+    ],
+)
+async def test_hub_setup_syncs_station_rules_marker(hass, rules, expected_title):
+    """Existing station titles are synchronized from their saved rules."""
+    hub = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="hub_external",
+        title="Estacions Meteocat",
+        data={CONF_HUB_MODE: MODE_EXTERNAL, CONF_MODE: MODE_EXTERNAL},
+        version=2,
+    )
+    hub.add_to_hass(hass)
+    hass.config_entries.async_add_subentry(
+        hub,
+        ConfigSubentry(
+            data=MappingProxyType(
+                {
+                    CONF_MODE: MODE_EXTERNAL,
+                    CONF_API_KEY: "station-key",
+                    CONF_STATION_CODE: "YM",
+                    CONF_STATION_NAME: "Granollers",
+                    CONF_STATION_RULES: rules,
+                }
+            ),
+            subentry_type="station",
+            title="Granollers YM",
+            unique_id="YM",
+        ),
+    )
+    hass.config_entries.async_forward_entry_setups = AsyncMock()
+
+    coordinator = MagicMock()
+    coordinator.data = {"forecast": {"days": []}}
+    coordinator.last_update_errors = set()
+    coordinator.requires_api_refresh_for_entry.return_value = True
+    coordinator.async_load_forecast_cache = AsyncMock()
+    coordinator.async_load_smp_state = AsyncMock()
+    coordinator.async_config_entry_first_refresh = AsyncMock()
+    coordinator.async_ensure_smp_alerts_initialized = AsyncMock()
+    coordinator.async_ensure_quotes_initialized = AsyncMock()
+    coordinator._schedule_next_update = MagicMock()
+    coordinator._schedule_next_alert_update = MagicMock()
+    coordinator.station_rule_manager.async_setup = MagicMock()
+
+    with patch(
+        "custom_components.meteocat_community_edition.MeteocatCoordinator",
+        return_value=coordinator,
+    ):
+        assert await async_setup_entry(hass, hub)
+
+    station = next(iter(hub.subentries.values()))
+    assert station.title == expected_title
 
 
 @pytest.mark.asyncio

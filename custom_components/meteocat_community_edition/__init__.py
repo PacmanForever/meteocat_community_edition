@@ -36,6 +36,7 @@ from .hub import (
     MeteocatStationConfigEntry,
     MeteocatStationRuntime,
     is_hub_entry,
+    station_title_with_rule_marker,
 )
 
 if TYPE_CHECKING:
@@ -70,6 +71,13 @@ async def _async_setup_hub_entry(
 
     stations: dict[str, MeteocatStationRuntime] = {}
     for subentry in entry.subentries.values():
+        station_title = station_title_with_rule_marker(
+            subentry.title, dict(subentry.data)
+        )
+        if station_title != subentry.title:
+            hass.config_entries.async_update_subentry(
+                entry, subentry, title=station_title
+            )
         station_entry = MeteocatStationConfigEntry(entry, subentry)
         coordinator = MeteocatCoordinator(hass, station_entry)
         station_entry.runtime_data = coordinator

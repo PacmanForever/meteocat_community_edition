@@ -251,7 +251,7 @@ class StationRulesFlowMixin:
         if user_input is not None:
             operation = user_input.get("rule_action")
             if operation == "done":
-                if result := self._save_changes():
+                if result := await self._save_changes():
                     return result
                 return self.async_create_entry(title="", data=None)
             if operation == "add":

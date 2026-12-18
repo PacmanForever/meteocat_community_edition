@@ -8,7 +8,20 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigSubentry
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_HUB_MODE
+from .const import CONF_HUB_MODE, CONF_STATION_RULES
+
+_STATION_RULES_MARKER = " ⚙️"
+
+
+def station_title_with_rule_marker(
+    title: str, data: dict[str, Any]
+) -> str:
+    """Append the rules marker to a station title only while it has rules."""
+    base_title = title.removesuffix(_STATION_RULES_MARKER)
+    rules = data.get(CONF_STATION_RULES)
+    if isinstance(rules, list) and rules:
+        return f"{base_title}{_STATION_RULES_MARKER}"
+    return base_title
 
 
 class MeteocatStationConfigEntry:

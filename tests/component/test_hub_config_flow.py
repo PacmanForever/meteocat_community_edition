@@ -10,10 +10,12 @@ from custom_components.meteocat_community_edition.const import (
     CONF_HUB_MODE,
     CONF_MODE,
     CONF_STATION_CODE,
+    CONF_STATION_RULES,
     DOMAIN,
     MODE_EXTERNAL,
 )
 from custom_components.meteocat_community_edition.config_flow import (
+    MeteocatOptionsFlow,
     MeteocatStationSubentryFlow,
 )
 from custom_components.meteocat_community_edition.hub import MeteocatHubRuntime
@@ -119,3 +121,41 @@ async def test_station_subentry_reconfigure_uses_its_runtime_coordinator(hass):
     }
     assert options_flow._station_config_entry.runtime_data is coordinator
     assert options_flow._subentry is subentry
+
+
+async def test_station_rules_marker_updates_subentry_title(hass):
+    """The visible station subentry title reflects whether rules are configured."""
+    hub = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="hub_external",
+        title="Estacions Meteocat",
+        data={CONF_HUB_MODE: MODE_EXTERNAL, CONF_MODE: MODE_EXTERNAL},
+        version=2,
+    )
+    hub.add_to_hass(hass)
+    subentry = SimpleNamespace(
+        title="Granollers YM",
+        data={CONF_STATION_CODE: "YM"},
+    )
+    subentry_flow = SimpleNamespace(async_update_and_abort=AsyncMock())
+    options_flow = MeteocatOptionsFlow(hub)
+    options_flow._subentry_flow = subentry_flow
+    options_flow._subentry = subentry
+    options_flow.updated_data = {CONF_STATION_CODE: "YM"}
+    options_flow.updated_options = {
+        CONF_STATION_RULES: [{"id": "hot"}],
+    }
+
+    await options_flow._save_changes()
+
+    assert subentry_flow.async_update_and_abort.call_args.kwargs["title"] == (
+        "Granollers YM ⚙️"
+    )
+
+    subentry.title = "Granollers YM ⚙️"
+    options_flow.updated_options[CONF_STATION_RULES] = []
+    await options_flow._save_changes()
+
+    assert subentry_flow.async_update_and_abort.call_args.kwargs["title"] == (
+        "Granollers YM"
+    )
