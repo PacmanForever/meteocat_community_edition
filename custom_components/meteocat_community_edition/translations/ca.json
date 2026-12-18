@@ -424,6 +424,17 @@
           "stress_very_strong_cold": "Estrès molt fort per fred",
           "stress_extreme_cold": "Estrès extrem per fred"
         }      },
+      "esi_index": {
+        "name": "Índex ESI"
+      },
+      "esi_literal": {
+        "name": "Índex ESI (Literal)",
+        "state": {
+          "snow": "Neu",
+          "mixed": "Mixta",
+          "rain": "Pluja"
+        }
+      },
       "beaufort_index": {
         "name": "Vent (Grau Beaufort)"
       },

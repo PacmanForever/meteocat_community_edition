@@ -20,6 +20,7 @@ from homeassistant.helpers.event import async_track_state_change_event
 
 from .utils import (
     calculate_utci,
+    calculate_dew_point,
     convert_state_value,
     get_utci_category_key,
     get_utci_icon,
@@ -31,6 +32,7 @@ from .const import (
     CONF_STATION_CODE,
     CONF_SENSOR_TEMPERATURE,
     CONF_SENSOR_HUMIDITY,
+    CONF_SENSOR_DEW_POINT,
     CONF_SENSOR_WIND_SPEED,
     DOMAIN,
     MANUFACTURER,
@@ -404,4 +406,217 @@ class MeteocatBeaufortDescriptionSensor(MeteocatBeaufortSensor):
 
         val = get_beaufort_value(wind_kmh)
         self._attr_native_value = get_beaufort_description_key(val)
+        self._attr_available = True
+
+
+class MeteocatESISensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):
+    """European Snow Index sensor."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "esi_index"
+    _attr_device_class = None
+    _attr_native_unit_of_measurement = None
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_icon = "mdi:snowflake-thermometer"
+
+    def __init__(
+        self,
+        coordinator: MeteocatCoordinator,
+        entry: ConfigEntry,
+        device_name: str,
+    ) -> None:
+        """Initialize the ESI sensor."""
+        super().__init__(coordinator)
+
+        self._entry = entry
+        self._mode = entry.data.get(CONF_MODE)
+        self._device_name = device_name
+        self._attr_unique_id = f"{entry.entry_id}_esi_index"
+        station_code = entry.data.get(CONF_STATION_CODE, "")
+        base_name = device_name.replace(f" {station_code}", "").lower().replace(
+            " ", "_"
+        )
+        if self._mode == MODE_EXTERNAL and station_code:
+            code_lower = station_code.lower().replace(" ", "_")
+            self.entity_id = f"sensor.{base_name}_{code_lower}_{self._attr_translation_key}"
+        else:
+            self.entity_id = f"sensor.{base_name}_{self._attr_translation_key}"
+
+        self._attr_device_info = {
+            "identifiers": {(DOMAIN, entry.entry_id)},
+            "name": device_name,
+            "manufacturer": MANUFACTURER,
+            "sw_version": None,
+        }
+        self._source_temp = entry.data.get(CONF_SENSOR_TEMPERATURE)
+        self._source_hum = entry.data.get(CONF_SENSOR_HUMIDITY)
+        self._source_dew_point = entry.data.get(CONF_SENSOR_DEW_POINT)
+
+    async def async_added_to_hass(self) -> None:
+        """Register update callbacks and calculate the initial value."""
+        await super().async_added_to_hass()
+
+        if self._mode == MODE_EXTERNAL:
+            self._update_external_value()
+            return
+
+        source_entities = self._local_source_entities()
+        if source_entities:
+            self.async_on_remove(
+                async_track_state_change_event(
+                    self.hass, source_entities, self._handle_local_update
+                )
+            )
+        self._update_local_value()
+
+    def _local_source_entities(self) -> list[str]:
+        """Return the configured source entities needed for the calculation."""
+        dew_source = self._source_dew_point or self._source_hum
+        return [
+            source
+            for source in (self._source_temp, dew_source)
+            if source is not None
+        ]
+
+    @callback
+    def _handle_local_update(self, event: Event) -> None:
+        """Handle changes to local source sensors."""
+        self._update_local_value()
+        self.async_write_ha_state()
+
+    def _set_esi_value(self, esi: float | None) -> None:
+        """Set the numeric value and availability."""
+        self._attr_native_value = esi
+        self._attr_available = esi is not None
+
+    def _update_from_values(
+        self, temperature: float | None, humidity: float | None, dew_point: float | None
+    ) -> None:
+        """Calculate ESI from temperature and dew point or humidity."""
+        if temperature is None:
+            self._set_esi_value(None)
+            return
+
+        if dew_point is None and humidity is not None:
+            dew_point = calculate_dew_point(temperature, humidity)
+        if dew_point is None:
+            self._set_esi_value(None)
+            return
+
+        self._set_esi_value(temperature + dew_point)
+
+    def _update_local_value(self) -> None:
+        """Calculate ESI from configured local sensors."""
+        try:
+            temperature_state = self.hass.states.get(self._source_temp)
+            if not temperature_state or temperature_state.state in (
+                "unknown",
+                "unavailable",
+            ):
+                self._set_esi_value(None)
+                return
+
+            temperature = convert_state_value(
+                temperature_state, UnitOfTemperature.CELSIUS
+            )
+            if self._source_dew_point:
+                dew_point_state = self.hass.states.get(self._source_dew_point)
+                if (
+                    not dew_point_state
+                    or dew_point_state.state in ("unknown", "unavailable")
+                ):
+                    self._set_esi_value(None)
+                    return
+                dew_point = convert_state_value(
+                    dew_point_state, UnitOfTemperature.CELSIUS
+                )
+                self._update_from_values(temperature, None, dew_point)
+                return
+
+            humidity_state = self.hass.states.get(self._source_hum)
+            if (
+                not humidity_state
+                or humidity_state.state in ("unknown", "unavailable")
+            ):
+                self._set_esi_value(None)
+                return
+            humidity = float(humidity_state.state)
+            self._update_from_values(temperature, humidity, None)
+        except (ValueError, TypeError):
+            self._set_esi_value(None)
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Handle updated Meteocat measurements."""
+        if self._mode == MODE_EXTERNAL:
+            self._update_external_value()
+            self.async_write_ha_state()
+
+    def _update_external_value(self) -> None:
+        """Calculate ESI from external temperature and humidity measurements."""
+        measurements = (
+            self.coordinator.data.get("measurements")
+            if self.coordinator.data
+            else None
+        )
+        if not isinstance(measurements, list) or not measurements:
+            self._set_esi_value(None)
+            return
+
+        variables = measurements[0].get("variables", [])
+        values: dict[int, float] = {}
+        for variable in variables:
+            code = variable.get("codi")
+            if code not in (32, 33):
+                continue
+            lectures = variable.get("lectures", [])
+            if not lectures:
+                continue
+            try:
+                values[code] = float(lectures[-1].get("valor"))
+            except (TypeError, ValueError):
+                continue
+
+        self._update_from_values(values.get(32), values.get(33), None)
+
+    @property
+    def available(self) -> bool:
+        """Return if the ESI value is available."""
+        if self._mode == MODE_LOCAL:
+            return self._attr_available
+        return super().available and self._attr_available
+
+
+class MeteocatESILiteralSensor(MeteocatESISensor):
+    """Text classification of the European Snow Index."""
+
+    _attr_translation_key = "esi_literal"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_state_class = None
+    _attr_options = ["snow", "mixed", "rain"]
+    _attr_icon = "mdi:weather-snowy-rainy"
+
+    def __init__(
+        self,
+        coordinator: MeteocatCoordinator,
+        entry: ConfigEntry,
+        device_name: str,
+    ) -> None:
+        """Initialize the literal ESI sensor."""
+        super().__init__(coordinator, entry, device_name)
+        self._attr_unique_id = f"{entry.entry_id}_esi_literal"
+
+    def _set_esi_value(self, esi: float | None) -> None:
+        """Set the translated precipitation type from ESI."""
+        if esi is None:
+            self._attr_native_value = None
+            self._attr_available = False
+            return
+
+        if esi <= 0:
+            self._attr_native_value = "snow"
+        elif esi < 6:
+            self._attr_native_value = "mixed"
+        else:
+            self._attr_native_value = "rain"
         self._attr_available = True

@@ -82,6 +82,8 @@ async def test_external_mode_creates_all_geographic_sensors_when_data_available(
     assert "MeteocatAltitudeSensor" in sensor_classes
     assert "MeteocatLatitudeSensor" in sensor_classes
     assert "MeteocatLongitudeSensor" in sensor_classes
+    assert "MeteocatESISensor" in sensor_classes
+    assert "MeteocatESILiteralSensor" in sensor_classes
 
 
 @pytest.mark.asyncio
@@ -135,6 +137,8 @@ async def test_local_mode_creates_all_sensors_when_data_available(mock_hass, moc
         "municipality_lon": 2.1734,
         "provincia_code": "08",
         "provincia_name": "Barcelona",
+        "sensor_temperature": "sensor.temperature",
+        "sensor_humidity": "sensor.humidity",
     }
     entry.options = {}
     
@@ -159,6 +163,8 @@ async def test_local_mode_creates_all_sensors_when_data_available(mock_hass, moc
     
     # Should have provincia (conditional)
     assert "MeteocatProvinciaNameSensor" in sensor_classes
+    assert "MeteocatESISensor" in sensor_classes
+    assert "MeteocatESILiteralSensor" in sensor_classes
 
 
 @pytest.mark.asyncio

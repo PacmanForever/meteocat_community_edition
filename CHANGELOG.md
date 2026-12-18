@@ -5,6 +5,11 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.139] - 2026-12-18
+
+### Afegit
+- Sensors numèric i literal de l’European Snow Index (ESI), disponibles en mode local i extern i traduïts als tres idiomes.
+
 ## [1.2.138] - 2026-12-18
 
 ### Arreglat

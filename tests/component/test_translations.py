@@ -330,6 +330,34 @@ def test_last_alerts_update_sensor_translations():
     )
 
 
+def test_esi_sensor_translations():
+    """The numeric and literal ESI sensors are translated in all languages."""
+    expected_names = {
+        "ca": ("Índex ESI", "Índex ESI (Literal)"),
+        "en": (
+            "European Snow Index (ESI)",
+            "European Snow Index (ESI) (Literal)",
+        ),
+        "es": ("Índice ESI", "Índice ESI (Literal)"),
+    }
+    expected_states = {
+        "ca": {"snow": "Neu", "mixed": "Mixta", "rain": "Pluja"},
+        "en": {"snow": "Snow", "mixed": "Mixed", "rain": "Rain"},
+        "es": {"snow": "Nieve", "mixed": "Mixta", "rain": "Lluvia"},
+    }
+
+    for language, (numeric_name, literal_name) in expected_names.items():
+        sensors = load_translation(language)["entity"]["sensor"]
+        assert sensors["esi_index"]["name"] == numeric_name
+        assert sensors["esi_literal"]["name"] == literal_name
+        assert sensors["esi_literal"]["state"] == expected_states[language]
+
+    strings = load_strings()["entity"]["sensor"]
+    assert strings["esi_index"]["name"] == expected_names["en"][0]
+    assert strings["esi_literal"]["name"] == expected_names["en"][1]
+    assert strings["esi_literal"]["state"] == expected_states["en"]
+
+
 def test_last_quotes_update_sensor_translations():
     """The quota update timestamp has a localized sensor name."""
     expected_names = {

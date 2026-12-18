@@ -33,6 +33,7 @@ from .const import (
     CONF_STATION_NAME,
     CONF_SENSOR_TEMPERATURE,
     CONF_SENSOR_HUMIDITY,
+    CONF_SENSOR_DEW_POINT,
     CONF_SENSOR_WIND_SPEED,
     DOMAIN,
     MODE_LOCAL,
@@ -79,6 +80,8 @@ from .sensor_derived import (
     MeteocatUTCILiteralSensor,
     MeteocatBeaufortSensor,
     MeteocatBeaufortDescriptionSensor,
+    MeteocatESISensor,
+    MeteocatESILiteralSensor,
 )
 from .hub import station_entries_for_platform
 
@@ -164,6 +167,10 @@ async def _async_setup_station(
         entities.append(MeteocatUTCISensor(coordinator, entry, entity_name_with_code))
         # Add UTCI Literal Sensor (External)
         entities.append(MeteocatUTCILiteralSensor(coordinator, entry, entity_name_with_code))
+        entities.append(MeteocatESISensor(coordinator, entry, entity_name_with_code))
+        entities.append(
+            MeteocatESILiteralSensor(coordinator, entry, entity_name_with_code)
+        )
 
         # Add Beaufort Sensors (External) - Only if Wind Speed (30) is monitored
         # Check against int 30 (usual) or string "30" (just in case)
@@ -182,6 +189,15 @@ async def _async_setup_station(
             entry.data.get(CONF_SENSOR_WIND_SPEED)):
             entities.append(MeteocatUTCISensor(coordinator, entry, entity_name_with_code))
             entities.append(MeteocatUTCILiteralSensor(coordinator, entry, entity_name_with_code))
+
+        if entry.data.get(CONF_SENSOR_TEMPERATURE) and (
+            entry.data.get(CONF_SENSOR_HUMIDITY)
+            or entry.data.get(CONF_SENSOR_DEW_POINT)
+        ):
+            entities.append(MeteocatESISensor(coordinator, entry, entity_name_with_code))
+            entities.append(
+                MeteocatESILiteralSensor(coordinator, entry, entity_name_with_code)
+            )
         
         # Add Beaufort Sensors (Local)
         if entry.data.get(CONF_SENSOR_WIND_SPEED):

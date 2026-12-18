@@ -425,6 +425,17 @@
           "stress_extreme_cold": "Estrés extremo por frío"
         }
       },
+      "esi_index": {
+        "name": "Índice ESI"
+      },
+      "esi_literal": {
+        "name": "Índice ESI (Literal)",
+        "state": {
+          "snow": "Nieve",
+          "mixed": "Mixta",
+          "rain": "Lluvia"
+        }
+      },
       "beaufort_index": {
         "name": "Viento (Escala Beaufort)"
       },

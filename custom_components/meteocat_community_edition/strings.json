@@ -425,6 +425,17 @@
           "stress_very_strong_cold": "Very strong cold stress",
           "stress_extreme_cold": "Extreme cold stress"
         }      },
+      "esi_index": {
+        "name": "European Snow Index (ESI)"
+      },
+      "esi_literal": {
+        "name": "European Snow Index (ESI) (Literal)",
+        "state": {
+          "snow": "Snow",
+          "mixed": "Mixed",
+          "rain": "Rain"
+        }
+      },
       "beaufort_index": {
         "name": "Wind (Beaufort)"
       },
