@@ -20,15 +20,6 @@ from custom_components.meteocat_community_edition.const import (
 )
 
 
-async def _complete_station_rules(hass: HomeAssistant, result: dict):
-    """Finish the always-present final station rules step."""
-    if result.get("step_id") == "station_rules":
-        return await hass.config_entries.options.async_configure(
-            result["flow_id"], user_input={"rule_action": "done"}
-        )
-    return result
-
-
 async def _start_station_settings(hass: HomeAssistant, entry_id: str):
     """Open the station settings branch from the options menu."""
     result = await hass.config_entries.options.async_init(entry_id)
@@ -164,7 +155,6 @@ async def test_options_flow_local_success_save(hass: HomeAssistant):
             }
         )
 
-    result = await _complete_station_rules(hass, result)
     assert result["type"] == FlowResultType.CREATE_ENTRY
     
     # CRITICAL: Verify NOW changes are saved
@@ -234,7 +224,6 @@ async def test_options_flow_custom_mapping_save(hass: HomeAssistant):
             }
         )
 
-    result = await _complete_station_rules(hass, result)
     assert result["type"] == FlowResultType.CREATE_ENTRY
     
     # Check SAVED NOW

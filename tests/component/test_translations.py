@@ -85,6 +85,7 @@ def test_station_subentry_flow_is_translated_for_all_steps():
         "condition_mapping_type",
         "condition_mapping_custom",
         "init",
+        "station_settings",
         "station_rules",
         "station_rule",
     }
@@ -95,6 +96,20 @@ def test_station_subentry_flow_is_translated_for_all_steps():
     ):
         station_flow = translations["config_subentries"]["station"]
         assert expected_steps <= set(station_flow["step"])
+        menu_step = station_flow["step"]["init"]
+        assert menu_step["description"] == ""
+        assert menu_step["data"] == {"task": ""}
+        station_settings = station_flow["step"]["station_settings"]
+        assert station_settings["title"]
+        assert station_settings["description"]
+        assert set(station_settings["data"]) == {
+            "update_time_1",
+            "update_time_2",
+            "update_time_3",
+            "enable_forecast_daily",
+            "enable_forecast_hourly",
+            "enable_smp_alerts",
+        }
         user_fields = station_flow["step"]["user"]["data"]
         assert set(user_fields) == {"api_key", "api_base_url"}
         assert all(user_fields.values())
@@ -448,8 +463,8 @@ def test_station_rule_translations_cover_every_options_field():
             translated_step = options["step"][step_id]
             assert expected_data == set(translated_step["data"])
             assert translated_step["title"]
-            for label in translated_step["data"].values():
-                assert label
+            for field, label in translated_step["data"].items():
+                assert label or (step_id == "init" and field == "task")
         collection_title, item_title, item_label = expected_titles[language]
         assert options["step"]["station_rules"]["title"] == collection_title
         assert options["step"]["station_rule"]["title"] == item_title

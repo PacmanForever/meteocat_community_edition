@@ -1052,15 +1052,7 @@ class MeteocatOptionsFlow(StationRulesFlowMixin, config_entries.OptionsFlow):
     ) -> FlowResult:
         """Choose which station settings to manage."""
         errors: dict[str, str] = {}
-        api_key = self.updated_data.get(CONF_API_KEY) or self.updated_options.get(
-            CONF_API_KEY
-        )
-        if not api_key:
-            errors["base"] = "invalid_auth"
-        else:
-            self.api_key = api_key
-
-        if user_input is not None and not errors:
+        if user_input is not None:
             task = user_input.get("task")
             if task == "station_settings":
                 return await self.async_step_station_settings()

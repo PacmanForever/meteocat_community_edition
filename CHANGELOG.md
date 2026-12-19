@@ -5,6 +5,12 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.142] - 2026-12-19
+
+### Arreglat
+- Les pantalles de configuració de l’estació i les seves traduccions es mostren correctament en els tres idiomes.
+- La gestió d’automatitzacions no queda bloquejada per una validació de clau API que correspon només a la configuració de l’estació.
+
 ## [1.2.141] - 2026-12-19
 
 ### Canviat

@@ -230,6 +230,13 @@
           }
         },
         "init": {
+          "title": "Què vols fer?",
+          "description": "",
+          "data": {
+            "task": ""
+          }
+        },
+        "station_settings": {
           "title": "Actualitzacions automàtiques de prediccions",
           "description": "ATENCIÓ: Com més hores d'actualització, prediccions i avisos activis, més quota consumiràs i potser no arribes a final de mes.\n\nIndica a quines hores vols que s'actualitzi:",
           "data": {
@@ -298,10 +305,10 @@
     },
     "step": {
       "init": {
-        "title": "Configuració de l’estació",
-        "description": "Què vols fer?",
+        "title": "Què vols fer?",
+        "description": "",
         "data": {
-          "task": "Tria una opció"
+          "task": ""
         }
       },
       "station_settings": {

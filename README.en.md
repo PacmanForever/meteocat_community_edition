@@ -112,7 +112,7 @@ The trigger activates when its condition changes from **false to true**. For exa
 
 ## Versioning
 
-- The current manifest version is `1.2.141` and matches the latest git tag.
+- The current manifest version is `1.2.142` and matches the latest git tag.
 
 ## Tests
 

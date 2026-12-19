@@ -230,6 +230,13 @@
           }
         },
         "init": {
+          "title": "What would you like to do?",
+          "description": "",
+          "data": {
+            "task": ""
+          }
+        },
+        "station_settings": {
           "title": "Automatic Forecast Updates",
           "description": "Indicate at what times you want it to update:\n\nATTENTION: The more update times and forecast types you enable, the more quota will be consumed. If consumption is too high, your monthly quota may run out before the end of the month. SMP alerts make one additional request daily at 07:00 when enabled.",
           "data": {
@@ -298,10 +305,10 @@
     },
     "step": {
       "init": {
-        "title": "Station settings",
-        "description": "What would you like to do?",
+        "title": "What would you like to do?",
+        "description": "",
         "data": {
-          "task": "Choose an option"
+          "task": ""
         }
       },
       "station_settings": {

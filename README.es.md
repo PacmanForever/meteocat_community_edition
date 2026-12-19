@@ -112,7 +112,7 @@ El desencadenante se activa cuando la condición cambia de **falsa a verdadera**
 
 ## Versionado
 
-- La versión actual del manifest es `1.2.141` y coincide con el último tag de git.
+- La versión actual del manifest es `1.2.142` y coincide con el último tag de git.
 
 ## Tests
 

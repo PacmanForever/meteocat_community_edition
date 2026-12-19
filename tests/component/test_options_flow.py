@@ -22,15 +22,6 @@ from custom_components.meteocat_community_edition.config_flow import (
 )
 
 
-async def _complete_station_rules(hass: HomeAssistant, result: dict):
-    """Finish the always-present final station rules step."""
-    if result.get("step_id") == "station_rules":
-        return await hass.config_entries.options.async_configure(
-            result["flow_id"], user_input={"rule_action": "done"}
-        )
-    return result
-
-
 async def _select_station_settings(hass: HomeAssistant, result: dict):
     """Choose station settings from the options menu."""
     return await hass.config_entries.options.async_configure(
@@ -122,7 +113,7 @@ async def test_options_flow_save(hass: HomeAssistant):
             CONF_MODE: MODE_EXTERNAL,
             CONF_STATION_CODE: "YM",
             CONF_MUNICIPALITY_CODE: "081131",
-            CONF_UPDATE_TIME_1: "06:00",
+            CONF_UPDATE_TIME_1: "05:00",
         },
         options={}
     )
@@ -133,8 +124,8 @@ async def test_options_flow_save(hass: HomeAssistant):
     assert result["step_id"] == "station_settings"
     
     user_input = {
-        CONF_UPDATE_TIME_1: "07:00",
-        CONF_UPDATE_TIME_2: "15:00",
+        CONF_UPDATE_TIME_1: "06:00",
+        CONF_UPDATE_TIME_2: "14:00",
         CONF_ENABLE_FORECAST_DAILY: True,
         CONF_ENABLE_FORECAST_HOURLY: False,
     }
@@ -147,3 +138,5 @@ async def test_options_flow_save(hass: HomeAssistant):
     assert result["type"] == FlowResultType.CREATE_ENTRY
     # Verify that API key is preserved in data (prevents corruption)
     assert entry.data[CONF_API_KEY] == "test_key"
+    assert entry.options[CONF_UPDATE_TIME_1] == "06:00"
+    assert entry.options[CONF_UPDATE_TIME_2] == "14:00"
