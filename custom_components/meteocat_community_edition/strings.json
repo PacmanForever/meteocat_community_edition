@@ -263,8 +263,8 @@
             "parameter": "Station parameter",
             "operator": "Comparison",
             "threshold": "Threshold",
-            "actions": "Actions",
-            "form_action": "On finish"
+            "enabled": "Enabled",
+            "actions": "Actions"
           }
         }
       },
@@ -338,8 +338,8 @@
           "parameter": "Station parameter",
           "operator": "Comparison",
           "threshold": "Threshold",
-          "actions": "Actions",
-          "form_action": "On finish"
+          "enabled": "Enabled",
+          "actions": "Actions"
         }
       },
       "local_sensors": {

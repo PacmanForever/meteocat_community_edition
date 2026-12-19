@@ -449,6 +449,11 @@ def test_station_rule_translations_cover_every_options_field():
             "Automatización",
         ),
     }
+    expected_enabled_labels = {
+        "ca": "Activada",
+        "en": "Enabled",
+        "es": "Activada",
+    }
     automation_terms = {
         "ca": ("automatitzacions", "accions"),
         "en": ("automations", "actions"),
@@ -474,6 +479,10 @@ def test_station_rule_translations_cover_every_options_field():
         assert options["step"]["station_rule"]["title"] == item_title
         assert (
             options["step"]["station_rules"]["data"]["rule_id"] == item_label
+        )
+        assert (
+            options["step"]["station_rule"]["data"]["enabled"]
+            == expected_enabled_labels[language]
         )
         description = options["step"]["station_rules"]["description"].lower()
         assert all(term in description for term in automation_terms[language])

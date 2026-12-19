@@ -107,10 +107,11 @@ Cada estació pot tenir automatitzacions que vigilen un desencadenant basat en e
 1. Obre les opcions de l’estació corresponent i tria **Gestionar automatitzacions**.
 2. Tria **Afegeix una automatització**.
 3. Selecciona un paràmetre, una comparació (`>`, `>=`, `<` o `<=`) i el valor llindar.
-4. Selecciona una o més accions amb el selector d'accions de Home Assistant.
-5. Desa l’automatització i, quan hagis acabat, tria **Desa i acaba**. El flux es tancarà després de desar.
+4. Marca o desmarca **Activada**. Si queda desactivada, l’automatització es desa però no s’avalua ni executa accions.
+5. Selecciona una o més accions amb el selector d'accions de Home Assistant.
+6. Prem **Envia** per afegir o desar l’automatització. Quan hagis acabat, tria **Desa i acaba** i prem **Envia** per desar els canvis.
 
-Si decideixes no crear o no desar una automatització mentre la configures, tria **Descarta l’automatització**; tornaràs al menú de gestió d’automatitzacions sense sortir del seu flux.
+Per cancel·lar i descartar els canvis pendents, tanca el flux amb la **X** de la capçalera.
 
 Per modificar o eliminar una automatització existent, torna a obrir les opcions de l’estació, tria **Gestionar automatitzacions** i selecciona **Edita una automatització** o **Elimina una automatització**. Els canvis es desen en acabar aquest flux.
 
@@ -166,7 +167,7 @@ El càlcul de Magnus és `γ = ln(HR / 100) + 17,625 × T / (243,04 + T)` i `pun
 
 ## Versionat
 
-- La versió actual del manifest és `1.2.143` i coincideix amb l'últim tag de git.
+- La versió actual del manifest és `1.2.144` i coincideix amb l'últim tag de git.
 
 ## Tests
 

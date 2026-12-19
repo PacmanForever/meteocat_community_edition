@@ -158,12 +158,14 @@ class StationRuleManager:
                 operator = rule.get("operator")
                 threshold = _numeric_value(rule.get("threshold"))
                 actions = rule.get("actions")
+                enabled = rule.get("enabled", True)
                 if (
                     not isinstance(rule_id, str)
                     or not isinstance(parameter, str)
                     or not isinstance(operator, str)
                     or operator not in _OPERATORS
                     or threshold is None
+                    or not isinstance(enabled, bool)
                     or not isinstance(actions, list)
                     or not actions
                 ):
@@ -171,6 +173,8 @@ class StationRuleManager:
                         "Skipping invalid station rule in config entry %s",
                         entry.entry_id,
                     )
+                    continue
+                if not enabled:
                     continue
                 try:
                     actions = validate_script_actions(actions)
@@ -186,6 +190,7 @@ class StationRuleManager:
                         "parameter": parameter,
                         "operator": operator,
                         "threshold": threshold,
+                        "enabled": enabled,
                         "actions": actions,
                     }
                 )

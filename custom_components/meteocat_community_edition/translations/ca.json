@@ -263,8 +263,8 @@
             "parameter": "Paràmetre de l’estació",
             "operator": "Comparació",
             "threshold": "Llindar",
-            "actions": "Accions",
-            "form_action": "En acabar"
+            "enabled": "Activada",
+            "actions": "Accions"
           }
         }
       },
@@ -338,8 +338,8 @@
           "parameter": "Paràmetre de l’estació",
           "operator": "Comparació",
           "threshold": "Llindar",
-          "actions": "Accions",
-          "form_action": "En acabar"
+          "enabled": "Activada",
+          "actions": "Accions"
         }
       },
       "local_sensors": {

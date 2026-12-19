@@ -263,8 +263,8 @@
             "parameter": "Parámetro de la estación",
             "operator": "Comparación",
             "threshold": "Umbral",
-            "actions": "Acciones",
-            "form_action": "Al terminar"
+            "enabled": "Activada",
+            "actions": "Acciones"
           }
         }
       },
@@ -338,8 +338,8 @@
           "parameter": "Parámetro de la estación",
           "operator": "Comparación",
           "threshold": "Umbral",
-          "actions": "Acciones",
-          "form_action": "Al terminar"
+          "enabled": "Activada",
+          "actions": "Acciones"
         }
       },
       "local_sensors": {

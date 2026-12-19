@@ -185,8 +185,6 @@ def test_station_rule_manager_skips_invalid_configured_rules(hass, monkeypatch):
                 "Afegeix una automatització",
                 "Edita una automatització",
                 "Elimina una automatització",
-                "Desa l’automatització",
-                "Descarta l’automatització",
             ),
         ),
         (
@@ -195,8 +193,6 @@ def test_station_rule_manager_skips_invalid_configured_rules(hass, monkeypatch):
                 "Add an automation",
                 "Edit an automation",
                 "Remove an automation",
-                "Save automation",
-                "Discard automation",
             ),
         ),
         (
@@ -205,14 +201,12 @@ def test_station_rule_manager_skips_invalid_configured_rules(hass, monkeypatch):
                 "Añadir una automatización",
                 "Editar una automatización",
                 "Eliminar una automatización",
-                "Guardar la automatización",
-                "Descartar la automatización",
             ),
         ),
     ],
 )
 async def test_station_automation_menu_labels(hass, language, labels):
-    """Localize the automation management and form action labels."""
+    """Localize the automation management choices."""
     hass.config.language = language
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -250,13 +244,9 @@ async def test_station_automation_menu_labels(hass, language, labels):
         {"rule_action": "add", "rule_id": "existing"}
     )
     result = await flow.async_step_station_rule()
-    selector = next(
-        selector
-        for marker, selector in result["data_schema"].schema.items()
-        if str(marker) == "form_action"
-    )
-    form_labels = [option["label"] for option in selector.config["options"]]
-    assert labels[3:] == tuple(form_labels)
+    assert "form_action" not in {
+        str(marker) for marker in result["data_schema"].schema
+    }
 
 
 @pytest.mark.asyncio
@@ -281,7 +271,6 @@ async def test_station_rule_form_reports_invalid_fields(hass):
 
     result = await flow.async_step_station_rule(
         {
-            "form_action": "save",
             "parameter": "32",
             "operator": "!=",
             "threshold": float("inf"),
@@ -389,7 +378,6 @@ async def test_station_rule_form_rejects_malformed_input_and_state(hass):
 
     result = await flow.async_step_station_rule(
         {
-            "form_action": "invalid",
             "parameter": "unknown",
             "operator": "!=",
             "threshold": "not-a-number",
@@ -398,7 +386,6 @@ async def test_station_rule_form_rejects_malformed_input_and_state(hass):
     )
 
     assert result["errors"] == {
-        "form_action": "invalid_station_rule",
         "parameter": "invalid_station_rule",
         "operator": "invalid_station_rule",
         "threshold": "invalid_station_rule",
@@ -445,16 +432,17 @@ async def test_station_rule_edit_and_remove_existing_rule(hass):
 
     result = await flow.async_step_station_rule(
         {
-            "form_action": "save",
             "parameter": CONF_SENSOR_TEMPERATURE,
             "operator": "<",
             "threshold": 10,
+            "enabled": False,
             "actions": [{"action": "homeassistant.update_entity"}],
         }
     )
     assert result["step_id"] == "station_rules"
     assert flow.updated_options[CONF_STATION_RULES][0]["threshold"] == 10
     assert flow.updated_options[CONF_STATION_RULES][0]["id"] == "existing"
+    assert flow.updated_options[CONF_STATION_RULES][0]["enabled"] is False
 
     result = await flow.async_step_station_rules(
         {"rule_action": "remove", "rule_id": "existing"}
@@ -534,6 +522,49 @@ async def test_external_rules_fire_only_when_condition_crosses_up(hass: HomeAssi
     await hass.async_block_till_done()
     await asyncio.wait_for(completed_actions.get(), timeout=5)
     assert calls == ["temperature threshold", "temperature threshold"]
+
+
+@pytest.mark.asyncio
+async def test_disabled_external_rule_never_runs(hass: HomeAssistant):
+    calls: list[str] = []
+
+    async def record_action(call):
+        calls.append(call.data["value"])
+
+    hass.services.async_register("test", "record_action", record_action)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_API_KEY: "test-key", CONF_MODE: MODE_EXTERNAL},
+        options={
+            CONF_STATION_RULES: [
+                {
+                    "id": "disabled",
+                    "parameter": "32",
+                    "operator": ">",
+                    "threshold": 25,
+                    "enabled": False,
+                    "actions": [
+                        {
+                            "action": "test.record_action",
+                            "data": {"value": "should not run"},
+                        }
+                    ],
+                }
+            ]
+        },
+    )
+    entry.add_to_hass(hass)
+    manager = StationRuleManager(hass, entry)
+    manager.process_external_measurements(
+        [{"variables": [{"codi": 32, "lectures": [{"valor": 20}]}]}]
+    )
+    manager.process_external_measurements(
+        [{"variables": [{"codi": 32, "lectures": [{"valor": 30}]}]}]
+    )
+    await hass.async_block_till_done()
+
+    assert calls == []
+    assert manager._rules == []
 
 
 @pytest.mark.asyncio
@@ -742,17 +773,11 @@ async def test_external_options_flow_saves_station_rule(hass: HomeAssistant):
         result["flow_id"], user_input={"rule_action": "add"}
     )
     assert result["step_id"] == "station_rule"
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], user_input={"form_action": "cancel"}
-    )
-    assert result["step_id"] == "station_rules"
-    assert entry.options.get(CONF_STATION_RULES, []) == []
-
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], user_input={"rule_action": "add"}
-    )
-    assert result["step_id"] == "station_rule"
     rule_schema = result["data_schema"].schema
+    enabled_key = next(
+        marker for marker in rule_schema if str(marker) == "enabled"
+    )
+    assert rule_schema[enabled_key] is bool
     parameter_selector = next(
         selector
         for marker, selector in rule_schema.items()
@@ -772,7 +797,6 @@ async def test_external_options_flow_saves_station_rule(hass: HomeAssistant):
         await hass.config_entries.options.async_configure(
             result["flow_id"],
             user_input={
-                "form_action": "save",
                 "parameter": "34",
                 "operator": ">",
                 "threshold": 25,
@@ -788,10 +812,10 @@ async def test_external_options_flow_saves_station_rule(hass: HomeAssistant):
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
         user_input={
-            "form_action": "save",
             "parameter": "32",
             "operator": ">",
             "threshold": 25,
+            "enabled": False,
             "actions": [
                 {
                     "action": "homeassistant.update_entity",
@@ -810,6 +834,7 @@ async def test_external_options_flow_saves_station_rule(hass: HomeAssistant):
     assert rule["parameter"] == "32"
     assert rule["operator"] == ">"
     assert rule["threshold"] == 25
+    assert rule["enabled"] is False
     assert rule["actions"][0]["action"] == "homeassistant.update_entity"
 
 
@@ -869,7 +894,6 @@ async def test_local_options_flow_saves_rule_for_configured_sensor(
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
         user_input={
-            "form_action": "save",
             "parameter": CONF_SENSOR_TEMPERATURE,
             "operator": "<",
             "threshold": 0,

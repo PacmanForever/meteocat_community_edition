@@ -92,17 +92,6 @@ _STATION_OPERATOR_LABELS = {
     "en": {">": "Greater than", ">=": "At least", "<": "Less than", "<=": "At most"},
     "es": {">": "Mayor que", ">=": "Como mínimo", "<": "Menor que", "<=": "Como máximo"},
 }
-_STATION_RULE_FORM_ACTION_LABELS = {
-    "ca": {
-        "save": "Desa l’automatització",
-        "cancel": "Descarta l’automatització",
-    },
-    "en": {"save": "Save automation", "cancel": "Discard automation"},
-    "es": {
-        "save": "Guardar la automatización",
-        "cancel": "Descartar la automatización",
-    },
-}
 _STATION_RULE_ACTION_LABELS = {
     "ca": {
         "add": "Afegeix una automatització",
@@ -367,17 +356,13 @@ class StationRulesFlowMixin:
         parameter_values = {item["value"] for item in parameters}
 
         if user_input is not None:
-            form_action = user_input.get("form_action", "save")
-            if form_action == "cancel":
-                self._station_rule_edit_id = None
-                return await self.async_step_station_rules()
-            if form_action != "save":
-                errors["form_action"] = "invalid_station_rule"
-
             parameter = user_input.get("parameter")
             operator = user_input.get("operator")
             threshold = user_input.get("threshold")
             actions = user_input.get("actions")
+            enabled = user_input.get(
+                "enabled", current_rule.get("enabled", True)
+            )
             try:
                 numeric_threshold = (
                     math.nan if isinstance(threshold, bool) else float(threshold)
@@ -391,6 +376,8 @@ class StationRulesFlowMixin:
                 errors["operator"] = "invalid_station_rule"
             if not math.isfinite(numeric_threshold):
                 errors["threshold"] = "invalid_station_rule"
+            if not isinstance(enabled, bool):
+                errors["enabled"] = "invalid_station_rule"
             if not isinstance(actions, list) or not actions:
                 errors["actions"] = "station_rule_actions_required"
             else:
@@ -405,6 +392,7 @@ class StationRulesFlowMixin:
                     "parameter": parameter,
                     "operator": operator,
                     "threshold": numeric_threshold,
+                    "enabled": enabled,
                     "actions": actions,
                 }
                 if rule_id:
@@ -424,7 +412,6 @@ class StationRulesFlowMixin:
 
         language = self._station_rule_language()
         operator_labels = _STATION_OPERATOR_LABELS.get(language, {})
-        form_action_labels = _STATION_RULE_FORM_ACTION_LABELS.get(language, {})
         selected_parameter = current_rule.get("parameter")
         schema: dict[Any, Any] = {
             vol.Required(
@@ -457,20 +444,11 @@ class StationRulesFlowMixin:
                 )
             ),
             vol.Required(
+                "enabled", default=current_rule.get("enabled", True)
+            ): bool,
+            vol.Required(
                 "actions", default=current_rule.get("actions", [])
             ): selector.ActionSelector(),
-            vol.Required("form_action", default="save"): selector.SelectSelector(
-                selector.SelectSelectorConfig(
-                    mode=selector.SelectSelectorMode.DROPDOWN,
-                    options=[
-                        {
-                            "value": action,
-                            "label": form_action_labels.get(action, action),
-                        }
-                        for action in ("save", "cancel")
-                    ],
-                )
-            ),
         }
         return self.async_show_form(
             step_id="station_rule",
