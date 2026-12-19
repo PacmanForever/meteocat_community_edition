@@ -5,6 +5,12 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.146] - 2026-12-19
+
+### Canviat
+- La configuració de concentradors només mostra els tipus pendents i informa quan ja estan tots configurats.
+- La configuració d’una estació ofereix un menú navegable d’un sol clic amb les opcions traduïdes.
+
 ## [1.2.145] - 2026-12-19
 
 ### Canviat

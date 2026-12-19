@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch, AsyncMock
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 
 import pytest
+import voluptuous as vol
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.meteocat_community_edition.config_flow import (
     MeteocatConfigFlow,
@@ -117,6 +118,41 @@ async def test_hub_flow_creates_mode_only_entry():
         title="Estacions Meteocat",
         data={CONF_HUB_MODE: MODE_EXTERNAL, CONF_MODE: MODE_EXTERNAL},
     )
+
+
+@pytest.mark.asyncio
+async def test_hub_flow_only_offers_unconfigured_modes():
+    """The hub type selector excludes hub types that already exist."""
+    flow = MeteocatConfigFlow()
+    flow.hass = MagicMock()
+    flow.hass.config_entries.async_entries.return_value = [
+        MagicMock(data={CONF_HUB_MODE: MODE_EXTERNAL})
+    ]
+
+    result = await flow.async_step_user()
+    schema = result["data_schema"]
+
+    assert result["step_id"] == "user"
+    assert schema({CONF_MODE: MODE_LOCAL}) == {CONF_MODE: MODE_LOCAL}
+    with pytest.raises(vol.Invalid):
+        schema({CONF_MODE: MODE_EXTERNAL})
+
+
+@pytest.mark.asyncio
+async def test_hub_flow_aborts_when_all_hub_modes_are_configured():
+    """The hub flow explains that no more hub types can be added."""
+    flow = MeteocatConfigFlow()
+    flow.hass = MagicMock()
+    flow.hass.config_entries.async_entries.return_value = [
+        MagicMock(data={CONF_HUB_MODE: MODE_EXTERNAL}),
+        MagicMock(data={CONF_HUB_MODE: MODE_LOCAL}),
+    ]
+
+    result = await flow.async_step_user()
+
+    assert result["type"] == "abort"
+    assert result["reason"] == "all_hubs_configured"
+
 
 @pytest.mark.asyncio
 async def test_flow_mode_step():

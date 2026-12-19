@@ -51,16 +51,28 @@ def test_add_station_button_translations():
         "en": "Station",
         "es": "Estación",
     }
+    expected_all_hubs_configured = {
+        "ca": "Tots els tipus de concentrador ja estan configurats.",
+        "en": "All hub types are already configured.",
+        "es": "Ya están configurados todos los tipos de concentrador.",
+    }
 
     assert load_strings()["config"]["initiate_flow"]["user"] == expected_labels["en"]
+    assert (
+        load_strings()["config"]["abort"]["all_hubs_configured"]
+        == expected_all_hubs_configured["en"]
+    )
     assert (
         load_strings()["config_subentries"]["station"]["initiate_flow"]["user"]
         == "Add station"
     )
     for language, expected_label in expected_labels.items():
+        config_translation = load_translation(language)["config"]
+        assert config_translation["initiate_flow"]["user"] == expected_label
+        assert config_translation["step"]["user"]["data"]["mode"] == ""
         assert (
-            load_translation(language)["config"]["initiate_flow"]["user"]
-            == expected_label
+            config_translation["abort"]["all_hubs_configured"]
+            == expected_all_hubs_configured[language]
         )
         assert (
             load_translation(language)["config_subentries"]["station"]["entry_type"]
@@ -98,7 +110,11 @@ def test_station_subentry_flow_is_translated_for_all_steps():
         assert expected_steps <= set(station_flow["step"])
         menu_step = station_flow["step"]["init"]
         assert menu_step["description"] == ""
-        assert menu_step["data"] == {"task": ""}
+        assert set(menu_step["menu_options"]) == {
+            "station_settings",
+            "station_rules",
+        }
+        assert all(menu_step["menu_options"].values())
         assert station_flow["step"]["station_rules"]["description"] == ""
         station_settings = station_flow["step"]["station_settings"]
         assert station_settings["title"]
@@ -454,6 +470,20 @@ def test_station_rule_translations_cover_every_options_field():
         "en": "Enabled",
         "es": "Activada",
     }
+    expected_menu_options = {
+        "ca": {
+            "station_settings": "Configurar l’estació",
+            "station_rules": "Gestionar automatitzacions  ⚡",
+        },
+        "en": {
+            "station_settings": "Configure station",
+            "station_rules": "Manage automations  ⚡",
+        },
+        "es": {
+            "station_settings": "Configurar la estación",
+            "station_rules": "Gestionar automatizaciones  ⚡",
+        },
+    }
     automation_terms = {
         "ca": ("automatitzacions", "accions"),
         "en": ("automations", "actions"),
@@ -465,15 +495,16 @@ def test_station_rule_translations_cover_every_options_field():
         assert expected_steps <= set(options["step"])
         assert set(strings["error"]) == set(options["error"])
         for step_id in expected_steps:
-            expected_data = set(strings["step"][step_id]["data"])
             translated_step = options["step"][step_id]
-            assert expected_data == set(translated_step["data"])
             assert translated_step["title"]
-            for field, label in translated_step["data"].items():
-                if step_id == "init" and field == "task":
-                    assert label == ""
-                else:
-                    assert label
+            if step_id == "init":
+                assert translated_step["menu_options"] == expected_menu_options[
+                    language
+                ]
+                continue
+            expected_data = set(strings["step"][step_id]["data"])
+            assert expected_data == set(translated_step["data"])
+            assert all(translated_step["data"].values())
         collection_title, item_title, item_label = expected_titles[language]
         assert options["step"]["station_rules"]["title"] == collection_title
         assert options["step"]["station_rule"]["title"] == item_title

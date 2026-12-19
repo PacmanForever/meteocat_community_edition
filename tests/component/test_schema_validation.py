@@ -83,9 +83,9 @@ async def test_options_flow_init_schema_contains_all_fields(hass: HomeAssistant)
     
     result = await flow.async_step_init()
     
-    assert result["type"] == FlowResultType.FORM
+    assert result["type"] == FlowResultType.MENU
     assert result["step_id"] == "init"
-    assert "task" in get_schema_keys(result["data_schema"])
+    assert result["menu_options"] == ["station_settings", "station_rules"]
 
     result = await flow.async_step_station_settings()
     assert result["step_id"] == "station_settings"

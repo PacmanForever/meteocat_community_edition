@@ -32,7 +32,7 @@ async def test_options_flow_init_regression():
 
     # Test async_step_init
     result = await flow.async_step_init()
-    assert result["type"] == "form"
+    assert result["type"] == "menu"
     assert result["step_id"] == "init"
 
 

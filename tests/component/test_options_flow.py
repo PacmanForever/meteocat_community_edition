@@ -17,7 +17,6 @@ from custom_components.meteocat_community_edition.const import (
     CONF_ENABLE_FORECAST_DAILY,
     CONF_ENABLE_FORECAST_HOURLY,
 )
-from custom_components.meteocat_community_edition.hub import STATION_RULES_MARKER
 from custom_components.meteocat_community_edition.config_flow import (
     MeteocatOptionsFlow,
 )
@@ -26,7 +25,7 @@ from custom_components.meteocat_community_edition.config_flow import (
 async def _select_station_settings(hass: HomeAssistant, result: dict):
     """Choose station settings from the options menu."""
     return await hass.config_entries.options.async_configure(
-        result["flow_id"], user_input={"task": "station_settings"}
+        result["flow_id"], user_input={"next_step_id": "station_settings"}
     )
 
 
@@ -48,9 +47,9 @@ async def test_options_flow_init(hass: HomeAssistant):
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
 
-    assert result["type"] == FlowResultType.FORM
+    assert result["type"] == FlowResultType.MENU
     assert result["step_id"] == "init"
-    assert "task" in {str(key) for key in result["data_schema"].schema}
+    assert result["menu_options"] == ["station_settings", "station_rules"]
 
 
 @pytest.mark.asyncio
@@ -71,7 +70,7 @@ async def test_options_flow_menu_can_open_automations(hass: HomeAssistant):
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], user_input={"task": "station_automations"}
+        result["flow_id"], user_input={"next_step_id": "station_rules"}
     )
 
     assert result["type"] == FlowResultType.FORM
@@ -79,36 +78,17 @@ async def test_options_flow_menu_can_open_automations(hass: HomeAssistant):
 
 
 @pytest.mark.asyncio
-async def test_options_flow_menu_labels_are_localized(hass: HomeAssistant):
-    """The two options menu choices use all supported languages."""
+async def test_options_flow_menu_has_station_options(hass: HomeAssistant):
+    """The options menu exposes station settings and automations."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={CONF_API_KEY: "test_key", CONF_MODE: MODE_EXTERNAL},
         options={},
     )
-    expected_labels = {
-        "ca": [
-            "Configurar l’estació",
-            f"Gestionar automatitzacions{STATION_RULES_MARKER}",
-        ],
-        "en": ["Configure station", f"Manage automations{STATION_RULES_MARKER}"],
-        "es": [
-            "Configurar la estación",
-            f"Gestionar automatizaciones{STATION_RULES_MARKER}",
-        ],
-    }
-
     flow = MeteocatOptionsFlow(entry)
     flow.hass = MagicMock()
-    for language, labels in expected_labels.items():
-        flow.hass.config.language = language
-        result = await flow.async_step_init()
-        task_selector = next(
-            selector
-            for marker, selector in result["data_schema"].schema.items()
-            if str(marker) == "task"
-        )
-        assert [option["label"] for option in task_selector.config["options"]] == labels
+    result = await flow.async_step_init()
+    assert result["menu_options"] == ["station_settings", "station_rules"]
 
 @pytest.mark.asyncio
 async def test_options_flow_save(hass: HomeAssistant):

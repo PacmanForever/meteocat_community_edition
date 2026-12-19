@@ -166,7 +166,7 @@ async def test_station_subentry_custom_mapping_submission(hass):
         },
     )
     result = await flow.async_configure(
-        result["flow_id"], {"task": "station_settings"}
+        result["flow_id"], {"next_step_id": "station_settings"}
     )
     result = await flow.async_configure(
         result["flow_id"],
@@ -251,7 +251,7 @@ async def test_station_subentry_automation_removal_is_saved(hass):
         },
     )
     result = await flow.async_configure(
-        result["flow_id"], {"task": "station_automations"}
+        result["flow_id"], {"next_step_id": "station_rules"}
     )
     result = await flow.async_configure(
         result["flow_id"], {"rule_action": "remove", "rule_id": "existing"}

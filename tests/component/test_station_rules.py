@@ -758,7 +758,7 @@ async def test_external_options_flow_saves_station_rule(hass: HomeAssistant):
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
-        user_input={"task": "station_automations"},
+        user_input={"next_step_id": "station_rules"},
     )
     assert result["step_id"] == "station_rules"
     station_rules_schema = result["data_schema"].schema
@@ -874,7 +874,7 @@ async def test_local_options_flow_saves_rule_for_configured_sensor(
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], user_input={"task": "station_automations"}
+        result["flow_id"], user_input={"next_step_id": "station_rules"}
     )
     assert result["step_id"] == "station_rules"
     result = await hass.config_entries.options.async_configure(

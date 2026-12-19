@@ -9,7 +9,7 @@
         "title": "Selecciona el tipus de concentrador",
         "description": "",
         "data": {
-          "mode": "Tipus de concentrador"
+          "mode": ""
         }
       },
       "mode": {
@@ -126,6 +126,7 @@
       "unknown": "Error desconegut"
     },
     "abort": {
+      "all_hubs_configured": "Tots els tipus de concentrador ja estan configurats.",
       "already_configured": "Aquesta estació ja està configurada",
       "reauth_successful": "Re-autenticació completada correctament"
     }
@@ -232,8 +233,9 @@
         "init": {
           "title": "Què vols fer?",
           "description": "",
-          "data": {
-            "task": ""
+          "menu_options": {
+            "station_settings": "Configurar l’estació",
+            "station_rules": "Gestionar automatitzacions  ⚡"
           }
         },
         "station_settings": {
@@ -294,7 +296,6 @@
     "error": {
       "must_select_one_forecast": "Has de seleccionar almenys un tipus de predicció (diària o horària)",
       "invalid_auth": "Clau API invàlida. Si us plau, comprova que la clau API sigui correcta.",
-      "invalid_options_task": "Selecciona què vols configurar.",
       "times_must_differ": "Els horaris d'actualització han de ser diferents",
       "invalid_time_format": "Format d'hora invàlid. Utilitza el format 24h: HH:MM (exemple: 06:00 o 14:30)",
       "required": "Aquest camp és obligatori",
@@ -307,8 +308,9 @@
       "init": {
         "title": "Què vols fer?",
         "description": "",
-        "data": {
-          "task": ""
+        "menu_options": {
+          "station_settings": "Configurar l’estació",
+          "station_rules": "Gestionar automatitzacions  ⚡"
         }
       },
       "station_settings": {

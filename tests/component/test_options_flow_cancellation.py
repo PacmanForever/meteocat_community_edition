@@ -24,7 +24,7 @@ async def _start_station_settings(hass: HomeAssistant, entry_id: str):
     """Open the station settings branch from the options menu."""
     result = await hass.config_entries.options.async_init(entry_id)
     return await hass.config_entries.options.async_configure(
-        result["flow_id"], user_input={"task": "station_settings"}
+        result["flow_id"], user_input={"next_step_id": "station_settings"}
     )
 
 

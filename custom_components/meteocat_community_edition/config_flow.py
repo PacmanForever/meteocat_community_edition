@@ -352,12 +352,14 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         """Create a hub that groups station services of one type."""
+        configured_modes = {
+            entry.data.get(CONF_HUB_MODE)
+            for entry in self.hass.config_entries.async_entries(DOMAIN)
+        }
+
         if user_input is not None:
             mode = user_input[CONF_MODE]
-            if any(
-                entry.data.get(CONF_HUB_MODE) == mode
-                for entry in self.hass.config_entries.async_entries(DOMAIN)
-            ):
+            if mode in configured_modes:
                 return self.async_abort(reason="already_configured")
 
             await self.async_set_unique_id(f"hub_{mode}")
@@ -367,16 +369,21 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 data={CONF_HUB_MODE: mode, CONF_MODE: mode},
             )
 
+        available_modes = {
+            mode: title
+            for mode, title in HUB_TITLES.items()
+            if mode not in configured_modes
+        }
+        if not available_modes:
+            return self.async_abort(reason="all_hubs_configured")
+
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_MODE, default=MODE_EXTERNAL): vol.In(
-                        {
-                            MODE_EXTERNAL: HUB_TITLES[MODE_EXTERNAL],
-                            MODE_LOCAL: HUB_TITLES[MODE_LOCAL],
-                        }
-                    )
+                    vol.Required(
+                        CONF_MODE, default=next(iter(available_modes))
+                    ): vol.In(available_modes)
                 }
             ),
         )
@@ -1054,51 +1061,9 @@ class MeteocatOptionsFlow(StationRulesFlowMixin, config_entries.OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         """Choose which station settings to manage."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            task = user_input.get("task")
-            if task == "station_settings":
-                return await self.async_step_station_settings()
-            if task == "station_automations":
-                return await self.async_step_station_rules()
-            errors["base"] = "invalid_options_task"
-
-        language = self._station_rule_language()
-        task_labels = {
-            "ca": {
-                "station_settings": "Configurar l’estació",
-                "station_automations": "Gestionar automatitzacions",
-            },
-            "en": {
-                "station_settings": "Configure station",
-                "station_automations": "Manage automations",
-            },
-            "es": {
-                "station_settings": "Configurar la estación",
-                "station_automations": "Gestionar automatizaciones",
-            },
-        }.get(language, {
-            "station_settings": "Configure station",
-            "station_automations": "Manage automations",
-        })
-        task_labels["station_automations"] += STATION_RULES_MARKER
-
-        return self.async_show_form(
+        return self.async_show_menu(
             step_id="init",
-            data_schema=vol.Schema(
-                {
-                    vol.Required("task"): selector.SelectSelector(
-                        selector.SelectSelectorConfig(
-                            mode=selector.SelectSelectorMode.LIST,
-                            options=[
-                                {"value": task, "label": label}
-                                for task, label in task_labels.items()
-                            ],
-                        )
-                    )
-                }
-            ),
-            errors=errors,
+            menu_options=["station_settings", "station_rules"],
         )
 
     async def async_step_station_settings(
