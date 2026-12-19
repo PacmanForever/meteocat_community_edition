@@ -91,10 +91,11 @@ Cada estación puede tener automatizaciones que supervisan el umbral de un pará
 
 1. Abre las opciones de la estación y elige **Gestionar automatizaciones**.
 2. Selecciona **Añadir una automatización**, elige un parámetro, una comparación (`>`, `>=`, `<` o `<=`) y un umbral.
-3. Configura una o más acciones con el selector de acciones de Home Assistant y guarda la automatización.
-4. Cuando termines, selecciona **Guardar y terminar**. El flujo de opciones se cerrará después de guardar.
+3. Configura **Intervalo mínimo entre ejecuciones (horas)**. El valor `0` desactiva el intervalo, mientras que un valor superior limita la frecuencia de ejecución después del primer desencadenamiento.
+4. Configura una o más acciones con el selector de acciones de Home Assistant y guarda la automatización.
+5. Cuando termines, selecciona **Guardar y terminar**. El flujo de opciones se cerrará después de guardar.
 
-El desencadenante se activa cuando la condición cambia de **falsa a verdadera**. Por ejemplo, `temperatura > 25` se activa cuando el valor pasa de 25 o menos a más de 25. La primera lectura válida después de iniciar o recargar Home Assistant solo inicializa el desencadenante. En estaciones locales, se evalúa cuando cambia el estado del sensor seleccionado. En estaciones Meteocat, se evalúa cuando se obtienen correctamente nuevas medidas, no durante las actualizaciones que solo consultan la predicción. Los umbrales utilizan el valor numérico de origen, sin conversión de unidades. Cada automatización requiere al menos una acción y no hace falta crear una automatización independiente de Home Assistant.
+El desencadenante se activa cuando la condición cambia de **falsa a verdadera**. Por ejemplo, `temperatura > 25` se activa cuando el valor pasa de 25 o menos a más de 25. El intervalo mínimo evita ejecuciones repetidas cuando el valor oscila alrededor del umbral. Durante el intervalo se ignoran los nuevos cruces. Cuando termina, la condición debe volver a ser falsa y cruzar de nuevo a verdadera. Configura el intervalo a `0` para ejecutar en cada cruce. La primera lectura válida después de iniciar o recargar Home Assistant solo inicializa el desencadenante. En estaciones locales, se evalúa cuando cambia el estado del sensor seleccionado. En estaciones Meteocat, se evalúa cuando se obtienen correctamente nuevas medidas, no durante las actualizaciones que solo consultan la predicción. Los umbrales utilizan el valor numérico de origen, sin conversión de unidades. Cada automatización requiere al menos una acción y no hace falta crear una automatización independiente de Home Assistant.
 
 ## Entidades
 
@@ -112,7 +113,7 @@ El desencadenante se activa cuando la condición cambia de **falsa a verdadera**
 
 ## Versionado
 
-- La versión actual del manifest es `1.2.142` y coincide con el último tag de git.
+- La versión actual del manifest es `1.2.148` y coincide con el último tag de git.
 
 ## Tests
 

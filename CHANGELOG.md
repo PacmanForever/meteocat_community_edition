@@ -5,6 +5,11 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.148] - 2026-12-20
+
+### Afegit
+- Interval mínim configurable entre execucions de cada automatització de llindar, per evitar repeticions quan el valor oscil·la al voltant del llindar. El valor `0` desactiva l’interval.
+
 ## [1.2.147] - 2026-12-20
 
 ### Afegit

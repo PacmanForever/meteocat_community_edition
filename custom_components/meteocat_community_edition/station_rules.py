@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+from datetime import datetime, timedelta
 from typing import Any
 
 import voluptuous as vol
@@ -13,6 +14,7 @@ from homeassistant.core import Context, Event, HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.script import Script
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_MODE,
@@ -157,6 +159,7 @@ class StationRuleManager:
                 parameter = rule.get("parameter")
                 operator = rule.get("operator")
                 threshold = _numeric_value(rule.get("threshold"))
+                cooldown_hours = _numeric_value(rule.get("cooldown_hours", 0))
                 actions = rule.get("actions")
                 enabled = rule.get("enabled", True)
                 if (
@@ -165,6 +168,9 @@ class StationRuleManager:
                     or not isinstance(operator, str)
                     or operator not in _OPERATORS
                     or threshold is None
+                    or cooldown_hours is None
+                    or cooldown_hours < 0
+                    or not cooldown_hours.is_integer()
                     or not isinstance(enabled, bool)
                     or not isinstance(actions, list)
                     or not actions
@@ -190,6 +196,7 @@ class StationRuleManager:
                         "parameter": parameter,
                         "operator": operator,
                         "threshold": threshold,
+                        "cooldown_hours": int(cooldown_hours),
                         "enabled": enabled,
                         "actions": actions,
                     }
@@ -198,6 +205,7 @@ class StationRuleManager:
         self._last_conditions: dict[str, bool | None] = {
             rule["id"]: None for rule in self._rules
         }
+        self._last_triggered: dict[str, datetime] = {}
         self._action_locks: dict[str, asyncio.Lock] = {}
         self._remove_local_listener: Any = None
 
@@ -266,7 +274,16 @@ class StationRuleManager:
         condition = condition_matches(value, rule["operator"], rule["threshold"])
         previous_condition = self._last_conditions[rule_id]
         if previous_condition is False and condition:
-            self._schedule_actions(rule)
+            now = dt_util.utcnow()
+            cooldown = timedelta(hours=rule["cooldown_hours"])
+            last_triggered = self._last_triggered.get(rule_id)
+            if (
+                not cooldown
+                or last_triggered is None
+                or now - last_triggered >= cooldown
+            ):
+                self._last_triggered[rule_id] = now
+                self._schedule_actions(rule)
         self._last_conditions[rule_id] = condition
 
     def _schedule_actions(self, rule: dict[str, Any]) -> None:

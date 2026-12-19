@@ -269,11 +269,12 @@
         },
         "station_rule": {
           "title": "Configura una automatització de l’estació",
-          "description": "L’acció s’executarà quan la condició passi de falsa a certa. Els paràmetres Meteocat s’avaluen quan s’actualitzen les mesures. El llindar es compara amb el valor numèric de la font, sense conversió d’unitats.",
+          "description": "L’acció s’executarà quan la condició passi de falsa a certa. Els paràmetres Meteocat s’avaluen quan s’actualitzen les mesures. El llindar es compara amb el valor numèric de la font, sense conversió d’unitats. L’interval mínim evita execucions repetides quan el valor oscil·la; posa’l a 0 per desactivar-lo.",
           "data": {
             "parameter": "Paràmetre de l’estació",
             "operator": "Comparació",
             "threshold": "Llindar",
+            "cooldown_hours": "Interval mínim entre execucions (hores)",
             "enabled": "Activada",
             "actions": "Accions"
           }
@@ -352,11 +353,12 @@
       },
       "station_rule": {
         "title": "Configura una automatització de l’estació",
-        "description": "L’acció s’executarà quan la condició passi de falsa a certa. Els paràmetres Meteocat s’avaluen quan s’actualitzen les mesures. El llindar es compara amb el valor numèric de la font, sense conversió d’unitats.",
+        "description": "L’acció s’executarà quan la condició passi de falsa a certa. Els paràmetres Meteocat s’avaluen quan s’actualitzen les mesures. El llindar es compara amb el valor numèric de la font, sense conversió d’unitats. L’interval mínim evita execucions repetides quan el valor oscil·la; posa’l a 0 per desactivar-lo.",
         "data": {
           "parameter": "Paràmetre de l’estació",
           "operator": "Comparació",
           "threshold": "Llindar",
+          "cooldown_hours": "Interval mínim entre execucions (hores)",
           "enabled": "Activada",
           "actions": "Accions"
         }

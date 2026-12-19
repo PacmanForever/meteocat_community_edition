@@ -405,6 +405,9 @@ class StationRulesFlowMixin:
             parameter = user_input.get("parameter")
             operator = user_input.get("operator")
             threshold = user_input.get("threshold")
+            cooldown_hours = user_input.get(
+                "cooldown_hours", current_rule.get("cooldown_hours", 0)
+            )
             actions = user_input.get("actions")
             enabled = user_input.get(
                 "enabled", current_rule.get("enabled", True)
@@ -422,6 +425,20 @@ class StationRulesFlowMixin:
                 errors["operator"] = "invalid_station_rule"
             if not math.isfinite(numeric_threshold):
                 errors["threshold"] = "invalid_station_rule"
+            try:
+                numeric_cooldown = (
+                    math.nan
+                    if isinstance(cooldown_hours, bool)
+                    else float(cooldown_hours)
+                )
+            except (TypeError, ValueError, OverflowError):
+                numeric_cooldown = math.nan
+            if (
+                not math.isfinite(numeric_cooldown)
+                or numeric_cooldown < 0
+                or not numeric_cooldown.is_integer()
+            ):
+                errors["cooldown_hours"] = "invalid_station_rule"
             if not isinstance(enabled, bool):
                 errors["enabled"] = "invalid_station_rule"
             if not isinstance(actions, list) or not actions:
@@ -438,6 +455,7 @@ class StationRulesFlowMixin:
                     "parameter": parameter,
                     "operator": operator,
                     "threshold": numeric_threshold,
+                    "cooldown_hours": int(numeric_cooldown),
                     "enabled": enabled,
                     "actions": actions,
                 }
@@ -487,6 +505,16 @@ class StationRulesFlowMixin:
                 selector.NumberSelectorConfig(
                     mode=selector.NumberSelectorMode.BOX,
                     step=0.1,
+                )
+            ),
+            vol.Required(
+                "cooldown_hours",
+                default=current_rule.get("cooldown_hours", 0),
+            ): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    mode=selector.NumberSelectorMode.BOX,
+                    min=0,
+                    step=1,
                 )
             ),
             vol.Required(

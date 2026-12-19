@@ -1,5 +1,6 @@
 """Tests for station threshold rules and their configured actions."""
 import asyncio
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
@@ -274,6 +275,7 @@ async def test_station_rule_form_reports_invalid_fields(hass):
             "parameter": "32",
             "operator": "!=",
             "threshold": float("inf"),
+            "cooldown_hours": -1,
             "actions": [],
         }
     )
@@ -281,6 +283,7 @@ async def test_station_rule_form_reports_invalid_fields(hass):
     assert result["errors"] == {
         "operator": "invalid_station_rule",
         "threshold": "invalid_station_rule",
+        "cooldown_hours": "invalid_station_rule",
         "actions": "station_rule_actions_required",
     }
 
@@ -442,6 +445,7 @@ async def test_station_rule_edit_and_remove_existing_rule(hass):
     assert result["step_id"] == "station_rules"
     assert flow.updated_options[CONF_STATION_RULES][0]["threshold"] == 10
     assert flow.updated_options[CONF_STATION_RULES][0]["id"] == "existing"
+    assert flow.updated_options[CONF_STATION_RULES][0]["cooldown_hours"] == 0
     assert flow.updated_options[CONF_STATION_RULES][0]["enabled"] is False
 
     result = await flow.async_step_station_rules(
@@ -539,6 +543,53 @@ async def test_external_rules_fire_only_when_condition_crosses_up(hass: HomeAssi
     await hass.async_block_till_done()
     await asyncio.wait_for(completed_actions.get(), timeout=5)
     assert calls == ["temperature threshold", "temperature threshold"]
+
+
+def test_external_rule_cooldown_suppresses_repeated_crossings(
+    hass: HomeAssistant, monkeypatch
+):
+    """A rule cannot run again until its configured cooldown has elapsed."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_API_KEY: "test-key", CONF_MODE: MODE_EXTERNAL},
+        options={
+            CONF_STATION_RULES: [
+                {
+                    "id": "hot",
+                    "parameter": "32",
+                    "operator": ">",
+                    "threshold": 25,
+                    "cooldown_hours": 2,
+                    "actions": [{"action": "homeassistant.update_entity"}],
+                }
+            ]
+        },
+    )
+    entry.add_to_hass(hass)
+    manager = StationRuleManager(hass, entry)
+    schedule_actions = Mock()
+    manager._schedule_actions = schedule_actions
+    clock = [datetime(2026, 1, 1, tzinfo=timezone.utc)]
+    monkeypatch.setattr(
+        "custom_components.meteocat_community_edition.station_rules.dt_util.utcnow",
+        lambda: clock[0],
+    )
+
+    def update_temperature(value):
+        manager.process_external_measurements(
+            [{"variables": [{"codi": 32, "lectures": [{"valor": value}]}]}]
+        )
+
+    update_temperature(24)
+    update_temperature(26)
+    update_temperature(24)
+    update_temperature(26)
+    assert schedule_actions.call_count == 1
+
+    clock[0] += timedelta(hours=2)
+    update_temperature(24)
+    update_temperature(26)
+    assert schedule_actions.call_count == 2
 
 
 @pytest.mark.asyncio
@@ -832,6 +883,7 @@ async def test_external_options_flow_saves_station_rule(hass: HomeAssistant):
             "parameter": "32",
             "operator": ">",
             "threshold": 25,
+            "cooldown_hours": 3,
             "enabled": False,
             "actions": [
                 {
@@ -851,6 +903,7 @@ async def test_external_options_flow_saves_station_rule(hass: HomeAssistant):
     assert rule["parameter"] == "32"
     assert rule["operator"] == ">"
     assert rule["threshold"] == 25
+    assert rule["cooldown_hours"] == 3
     assert rule["enabled"] is False
     assert rule["actions"][0]["action"] == "homeassistant.update_entity"
 

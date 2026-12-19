@@ -108,8 +108,9 @@ Cada estació pot tenir automatitzacions que vigilen un desencadenant basat en e
 2. Tria **Afegeix una automatització**.
 3. Selecciona un paràmetre, una comparació (`>`, `>=`, `<` o `<=`) i el valor llindar.
 4. Marca o desmarca **Activada**. Si queda desactivada, l’automatització es desa però no s’avalua ni executa accions.
-5. Selecciona una o més accions amb el selector d'accions de Home Assistant.
-6. Prem **Envia** per afegir o desar l’automatització. Quan hagis acabat, tria **Desa i acaba** i prem **Envia** per desar els canvis.
+5. Configura **Interval mínim entre execucions (hores)**. El valor `0` desactiva l’interval, i un valor superior limita la freqüència d’execució després del primer desencadenament.
+6. Selecciona una o més accions amb el selector d'accions de Home Assistant.
+7. Prem **Envia** per afegir o desar l’automatització. Quan hagis acabat, tria **Desa i acaba** i prem **Envia** per desar els canvis.
 
 Per cancel·lar i descartar els canvis pendents, tanca el flux amb la **X** de la capçalera.
 
@@ -119,6 +120,7 @@ Per modificar o eliminar una automatització existent, torna a obrir les opcions
 
 - El desencadenant s’activa quan la condició canvia de **falsa a certa**. Per exemple, `temperatura > 25` s’activa quan el valor numèric passa de 25 o menys a més de 25.
 - L’acció no es repeteix mentre la condició continuï sent certa. Quan torni a ser falsa, l’automatització queda preparada per tornar-se a activar.
+- L’interval mínim evita execucions repetides quan el valor baixa i torna a superar el llindar. Durant l’interval configurat, els nous creuaments s’ignoren. Un cop transcorregut, cal que la condició torni a ser falsa i passi de nou a certa. Amb `0`, s’executa a cada creuament.
 - La primera lectura vàlida després d’iniciar o recarregar Home Assistant només inicialitza el desencadenant, no executa accions. Els valors `unknown`, `unavailable` o no numèrics tampoc no les disparen; la primera lectura vàlida posterior torna a inicialitzar el desencadenant.
 - En una estació local, el desencadenant s’avalua quan canvia l’estat de l’entitat sensor seleccionada.
 - En una estació Meteocat, el desencadenant s’avalua quan s’obtenen correctament mesures noves. No s’avalua en actualitzacions que només obtenen la predicció.
@@ -167,7 +169,7 @@ El càlcul de Magnus és `γ = ln(HR / 100) + 17,625 × T / (243,04 + T)` i `pun
 
 ## Versionat
 
-- La versió actual del manifest és `1.2.147` i coincideix amb l'últim tag de git.
+- La versió actual del manifest és `1.2.148` i coincideix amb l'últim tag de git.
 
 ## Tests
 

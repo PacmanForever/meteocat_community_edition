@@ -269,11 +269,12 @@
         },
         "station_rule": {
           "title": "Configure a station automation",
-          "description": "Actions run when the condition changes from false to true. Meteocat parameters are evaluated when measurements are updated. Thresholds use the source's numeric value without unit conversion.",
+          "description": "Actions run when the condition changes from false to true. Meteocat parameters are evaluated when measurements are updated. Thresholds use the source's numeric value without unit conversion. The minimum interval prevents repeated runs when values oscillate; set it to 0 to disable the interval.",
           "data": {
             "parameter": "Station parameter",
             "operator": "Comparison",
             "threshold": "Threshold",
+            "cooldown_hours": "Minimum interval between runs (hours)",
             "enabled": "Enabled",
             "actions": "Actions"
           }
@@ -352,11 +353,12 @@
       },
       "station_rule": {
         "title": "Configure a station automation",
-        "description": "Actions run when the condition changes from false to true. Meteocat parameters are evaluated when measurements are updated. Thresholds use the source's numeric value without unit conversion.",
+        "description": "Actions run when the condition changes from false to true. Meteocat parameters are evaluated when measurements are updated. Thresholds use the source's numeric value without unit conversion. The minimum interval prevents repeated runs when values oscillate; set it to 0 to disable the interval.",
         "data": {
           "parameter": "Station parameter",
           "operator": "Comparison",
           "threshold": "Threshold",
+          "cooldown_hours": "Minimum interval between runs (hours)",
           "enabled": "Enabled",
           "actions": "Actions"
         }

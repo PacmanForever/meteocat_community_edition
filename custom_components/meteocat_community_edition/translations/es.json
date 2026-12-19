@@ -269,11 +269,12 @@
         },
         "station_rule": {
           "title": "Configurar una automatización de la estación",
-          "description": "La acción se ejecutará cuando la condición pase de falsa a verdadera. Los parámetros Meteocat se evalúan cuando se actualizan las medidas. El umbral se compara con el valor numérico de origen, sin conversión de unidades.",
+          "description": "La acción se ejecutará cuando la condición pase de falsa a verdadera. Los parámetros Meteocat se evalúan cuando se actualizan las medidas. El umbral se compara con el valor numérico de origen, sin conversión de unidades. El intervalo mínimo evita ejecuciones repetidas cuando el valor oscila; ponlo a 0 para desactivarlo.",
           "data": {
             "parameter": "Parámetro de la estación",
             "operator": "Comparación",
             "threshold": "Umbral",
+            "cooldown_hours": "Intervalo mínimo entre ejecuciones (horas)",
             "enabled": "Activada",
             "actions": "Acciones"
           }
@@ -352,11 +353,12 @@
       },
       "station_rule": {
         "title": "Configurar una automatización de la estación",
-        "description": "La acción se ejecutará cuando la condición pase de falsa a verdadera. Los parámetros Meteocat se evalúan cuando se actualizan las medidas. El umbral se compara con el valor numérico de origen, sin conversión de unidades.",
+        "description": "La acción se ejecutará cuando la condición pase de falsa a verdadera. Los parámetros Meteocat se evalúan cuando se actualizan las medidas. El umbral se compara con el valor numérico de origen, sin conversión de unidades. El intervalo mínimo evita ejecuciones repetidas cuando el valor oscila; ponlo a 0 para desactivarlo.",
         "data": {
           "parameter": "Parámetro de la estación",
           "operator": "Comparación",
           "threshold": "Umbral",
+          "cooldown_hours": "Intervalo mínimo entre ejecuciones (horas)",
           "enabled": "Activada",
           "actions": "Acciones"
         }

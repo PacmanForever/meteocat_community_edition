@@ -91,10 +91,11 @@ Each station can have automations that monitor a parameter threshold and run one
 
 1. Open the station options and choose **Manage automations**.
 2. Select **Add an automation**, choose a parameter, a comparison (`>`, `>=`, `<`, or `<=`), and a threshold.
-3. Configure one or more actions with Home Assistant's action selector, then save the automation.
-4. Select **Save and finish** when you are done. The options flow closes after saving.
+3. Set **Minimum interval between runs (hours)**. `0` disables the interval, while a positive value limits how often the automation can run after its first trigger.
+4. Configure one or more actions with Home Assistant's action selector, then save the automation.
+5. Select **Save and finish** when you are done. The options flow closes after saving.
 
-The trigger activates when its condition changes from **false to true**. For example, `temperature > 25` activates when the value changes from 25 or lower to above 25. The first valid reading after Home Assistant starts or reloads only initializes the trigger. For local stations, triggers are evaluated when the selected sensor state changes. For Meteocat stations, they are evaluated after new measurements are successfully retrieved, not during forecast-only updates. Thresholds use the source's numeric value without unit conversion. Each automation requires at least one action, and no separate Home Assistant automation is needed.
+The trigger activates when its condition changes from **false to true**. For example, `temperature > 25` activates when the value changes from 25 or lower to above 25. The minimum interval suppresses repeated runs when the value oscillates around the threshold. During the interval, new crossings are ignored. After it expires, the condition must become false and cross to true again. Set the interval to `0` to run on every crossing. The first valid reading after Home Assistant starts or reloads only initializes the trigger. For local stations, triggers are evaluated when the selected sensor state changes. For Meteocat stations, they are evaluated after new measurements are successfully retrieved, not during forecast-only updates. Thresholds use the source's numeric value without unit conversion. Each automation requires at least one action, and no separate Home Assistant automation is needed.
 
 ## Entities
 
@@ -112,7 +113,7 @@ The trigger activates when its condition changes from **false to true**. For exa
 
 ## Versioning
 
-- The current manifest version is `1.2.142` and matches the latest git tag.
+- The current manifest version is `1.2.148` and matches the latest git tag.
 
 ## Tests
 
