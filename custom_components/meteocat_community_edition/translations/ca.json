@@ -233,7 +233,7 @@
           "title": "Què vols fer?",
           "description": "",
           "data": {
-            "task": " "
+            "task": ""
           }
         },
         "station_settings": {
@@ -308,7 +308,7 @@
         "title": "Què vols fer?",
         "description": "",
         "data": {
-          "task": " "
+          "task": ""
         }
       },
       "station_settings": {
