@@ -1024,8 +1024,11 @@ class MeteocatOptionsFlow(StationRulesFlowMixin, config_entries.OptionsFlow):
         """Save the accumulated changes to the config entry."""
         if subentry_flow := getattr(self, "_subentry_flow", None):
             subentry = self._subentry
-            service_data = {**self.updated_data, **self.updated_options}
-            return await subentry_flow.async_update_and_abort(
+            service_data = dict(self.updated_data)
+            for key, value in self.updated_options.items():
+                if key not in subentry.data or subentry.data[key] != value:
+                    service_data[key] = value
+            return subentry_flow.async_update_and_abort(
                 self.config_entry,
                 subentry,
                 title=station_subentry_title(
@@ -1078,6 +1081,7 @@ class MeteocatOptionsFlow(StationRulesFlowMixin, config_entries.OptionsFlow):
             "station_settings": "Configure station",
             "station_automations": "Manage automations",
         })
+        task_labels["station_automations"] += STATION_RULES_MARKER
 
         return self.async_show_form(
             step_id="init",

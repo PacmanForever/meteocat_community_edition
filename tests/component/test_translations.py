@@ -98,7 +98,8 @@ def test_station_subentry_flow_is_translated_for_all_steps():
         assert expected_steps <= set(station_flow["step"])
         menu_step = station_flow["step"]["init"]
         assert menu_step["description"] == ""
-        assert menu_step["data"] == {"task": ""}
+        assert menu_step["data"] == {"task": " "}
+        assert station_flow["step"]["station_rules"]["description"] == ""
         station_settings = station_flow["step"]["station_settings"]
         assert station_settings["title"]
         assert station_settings["description"]
@@ -464,7 +465,10 @@ def test_station_rule_translations_cover_every_options_field():
             assert expected_data == set(translated_step["data"])
             assert translated_step["title"]
             for field, label in translated_step["data"].items():
-                assert label or (step_id == "init" and field == "task")
+                if step_id == "init" and field == "task":
+                    assert label == " "
+                else:
+                    assert label
         collection_title, item_title, item_label = expected_titles[language]
         assert options["step"]["station_rules"]["title"] == collection_title
         assert options["step"]["station_rule"]["title"] == item_title

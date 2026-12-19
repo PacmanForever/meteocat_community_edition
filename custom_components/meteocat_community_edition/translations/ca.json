@@ -233,7 +233,7 @@
           "title": "Què vols fer?",
           "description": "",
           "data": {
-            "task": ""
+            "task": " "
           }
         },
         "station_settings": {
@@ -250,7 +250,7 @@
         },
         "station_rules": {
           "title": "Automatitzacions de l’estació",
-          "description": "Afegeix automatitzacions que executen accions quan un paràmetre supera el llindar. Les accions només s’executen quan la condició passa de falsa a certa.",
+          "description": "",
           "data": {
             "rule_action": "Què vols fer?",
             "rule_id": "Automatització"
@@ -308,7 +308,7 @@
         "title": "Què vols fer?",
         "description": "",
         "data": {
-          "task": ""
+          "task": " "
         }
       },
       "station_settings": {

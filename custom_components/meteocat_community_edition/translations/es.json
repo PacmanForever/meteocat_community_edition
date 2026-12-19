@@ -233,7 +233,7 @@
           "title": "¿Qué quieres hacer?",
           "description": "",
           "data": {
-            "task": ""
+            "task": " "
           }
         },
         "station_settings": {
@@ -250,7 +250,7 @@
         },
         "station_rules": {
           "title": "Automatizaciones de la estación",
-          "description": "Añade automatizaciones que ejecutan acciones cuando un parámetro supera el umbral. Las acciones solo se ejecutan cuando la condición pasa de falsa a verdadera; la primera lectura solo inicializa el desencadenante.",
+          "description": "",
           "data": {
             "rule_action": "¿Qué quieres hacer?",
             "rule_id": "Automatización"
@@ -308,7 +308,7 @@
         "title": "¿Qué quieres hacer?",
         "description": "",
         "data": {
-          "task": ""
+          "task": " "
         }
       },
       "station_settings": {

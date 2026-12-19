@@ -17,6 +17,7 @@ from custom_components.meteocat_community_edition.const import (
     CONF_ENABLE_FORECAST_DAILY,
     CONF_ENABLE_FORECAST_HOURLY,
 )
+from custom_components.meteocat_community_edition.hub import STATION_RULES_MARKER
 from custom_components.meteocat_community_edition.config_flow import (
     MeteocatOptionsFlow,
 )
@@ -86,9 +87,15 @@ async def test_options_flow_menu_labels_are_localized(hass: HomeAssistant):
         options={},
     )
     expected_labels = {
-        "ca": ["Configurar l’estació", "Gestionar automatitzacions"],
-        "en": ["Configure station", "Manage automations"],
-        "es": ["Configurar la estación", "Gestionar automatizaciones"],
+        "ca": [
+            "Configurar l’estació",
+            f"Gestionar automatitzacions{STATION_RULES_MARKER}",
+        ],
+        "en": ["Configure station", f"Manage automations{STATION_RULES_MARKER}"],
+        "es": [
+            "Configurar la estación",
+            f"Gestionar automatizaciones{STATION_RULES_MARKER}",
+        ],
     }
 
     flow = MeteocatOptionsFlow(entry)

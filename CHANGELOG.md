@@ -5,6 +5,15 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.143] - 2026-12-19
+
+### Arreglat
+- El flux dels serveis d'estació desa correctament la configuració i les automatitzacions sense provocar errors.
+
+### Canviat
+- La pantalla d'automatitzacions ja no mostra el text introductori i identifica l'opció del menú amb ⚡.
+- S'oculta l'etiqueta interna «task» del menú.
+
 ## [1.2.142] - 2026-12-19
 
 ### Arreglat

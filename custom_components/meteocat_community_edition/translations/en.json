@@ -233,7 +233,7 @@
           "title": "What would you like to do?",
           "description": "",
           "data": {
-            "task": ""
+            "task": " "
           }
         },
         "station_settings": {
@@ -250,7 +250,7 @@
         },
         "station_rules": {
           "title": "Station automations",
-          "description": "Add automations that run actions when a parameter crosses its threshold. Actions run only when the condition changes from false to true; the first reading only initializes the trigger.",
+          "description": "",
           "data": {
             "rule_action": "What would you like to do?",
             "rule_id": "Automation"
@@ -308,7 +308,7 @@
         "title": "What would you like to do?",
         "description": "",
         "data": {
-          "task": ""
+          "task": " "
         }
       },
       "station_settings": {
