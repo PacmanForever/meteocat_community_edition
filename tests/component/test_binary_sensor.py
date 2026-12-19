@@ -666,7 +666,7 @@ def test_binary_sensor_device_info_external_mode(mock_coordinator_success, mock_
     
     device_info = sensor.device_info
     assert device_info["name"] == "Granollers YM"
-    assert device_info["model"] == "Estació Externa"
+    assert device_info["model"] == "Estació Meteocat"
     assert device_info["manufacturer"] == MANUFACTURER
     assert device_info["sw_version"] is None
     assert (DOMAIN, "test_entry") in device_info["identifiers"]

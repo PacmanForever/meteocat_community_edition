@@ -63,7 +63,7 @@ En Home Assistant 2026.10 o anterior, busca **Meteocat** en HACS.
 
 Las siguientes pantallas utilizan datos sintéticos de demostración.
 
-![Selección entre el modo de estación externa y local en el flujo de configuración](docs/images/setup-mode.png)
+![Selección entre el modo de estación Meteocat y local en el flujo de configuración](docs/images/setup-mode.png)
 
 *Elige entre las mediciones de una estación Meteocat y las mediciones locales con predicciones de Meteocat.*
 
@@ -258,7 +258,7 @@ Puedes cambiar libremente entre **"Meteocat"** y **"Personalizado"** en cualquie
 
 ## Entidades
 
-### Modo Estación Externa (Medidas y predicción de Meteocat)
+### Modo Estación Meteocat (Medidas y predicción de Meteocat)
 
 Para cada estación configurada se crean:
 
@@ -809,7 +809,7 @@ Debido a que el **plan doméstico** permite pocas consultas al mes, el sistema p
 ### Otras limitaciones
 
 - Las predicciones municipales dependen de la disponibilidad en la API de Meteocat
-- En **Modo Estación Externa**, solo se asocia un municipio cuando el nombre de la estación lo identifica o la comarca contiene un único municipio. Si la coincidencia es ambigua, las predicciones municipales no están disponibles para esa estación.
+- En **Modo Estación Meteocat**, solo se asocia un municipio cuando el nombre de la estación lo identifica o la comarca contiene un único municipio. Si la coincidencia es ambigua, las predicciones municipales no están disponibles para esa estación.
 - Requiere conexión a Internet
 
 ## Troubleshooting

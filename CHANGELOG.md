@@ -5,6 +5,16 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.147] - 2026-12-20
+
+### Afegit
+- Confirmació abans d’eliminar una automatització, amb l’opció de conservar-la.
+
+### Canviat
+- La selecció de concentrador mostra només els tipus pendents com a opcions directes, sense el camp intern `mode`.
+- El nom visible «Estació Externa» passa a ser «Estació Meteocat» a la interfície i la documentació.
+- S'actualitza la captura del flux de configuració i les seves descripcions en català, castellà i anglès.
+
 ## [1.2.146] - 2026-12-19
 
 ### Canviat

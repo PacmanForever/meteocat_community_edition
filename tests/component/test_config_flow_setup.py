@@ -7,7 +7,6 @@ from unittest.mock import MagicMock, patch, AsyncMock
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 
 import pytest
-import voluptuous as vol
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.meteocat_community_edition.config_flow import (
     MeteocatConfigFlow,
@@ -122,7 +121,7 @@ async def test_hub_flow_creates_mode_only_entry():
 
 @pytest.mark.asyncio
 async def test_hub_flow_only_offers_unconfigured_modes():
-    """The hub type selector excludes hub types that already exist."""
+    """The hub menu excludes hub types that already exist."""
     flow = MeteocatConfigFlow()
     flow.hass = MagicMock()
     flow.hass.config_entries.async_entries.return_value = [
@@ -130,12 +129,43 @@ async def test_hub_flow_only_offers_unconfigured_modes():
     ]
 
     result = await flow.async_step_user()
-    schema = result["data_schema"]
 
     assert result["step_id"] == "user"
-    assert schema({CONF_MODE: MODE_LOCAL}) == {CONF_MODE: MODE_LOCAL}
-    with pytest.raises(vol.Invalid):
-        schema({CONF_MODE: MODE_EXTERNAL})
+    assert result["type"] == "menu"
+    assert result["menu_options"] == ["hub_local"]
+
+
+@pytest.mark.asyncio
+async def test_hub_flow_menu_offers_all_unconfigured_modes():
+    """The hub menu shows both station types when neither has been added."""
+    flow = MeteocatConfigFlow()
+    flow.hass = MagicMock()
+    flow.hass.config_entries.async_entries.return_value = []
+
+    result = await flow.async_step_user()
+
+    assert result["type"] == "menu"
+    assert result["menu_options"] == ["hub_external", "hub_local"]
+
+
+@pytest.mark.asyncio
+async def test_hub_flow_menu_choice_creates_selected_hub():
+    """Selecting a hub type creates it directly without a mode form."""
+    flow = MeteocatConfigFlow()
+    flow.hass = MagicMock()
+    flow.hass.config_entries.async_entries.return_value = []
+    flow.async_set_unique_id = AsyncMock()
+    flow._abort_if_unique_id_configured = MagicMock()
+    flow.async_create_entry = MagicMock(return_value={"type": "create_entry"})
+
+    result = await flow.async_step_hub_local()
+
+    assert result == {"type": "create_entry"}
+    flow.async_set_unique_id.assert_awaited_once_with(f"hub_{MODE_LOCAL}")
+    flow.async_create_entry.assert_called_once_with(
+        title="Estacions locals",
+        data={CONF_HUB_MODE: MODE_LOCAL, CONF_MODE: MODE_LOCAL},
+    )
 
 
 @pytest.mark.asyncio

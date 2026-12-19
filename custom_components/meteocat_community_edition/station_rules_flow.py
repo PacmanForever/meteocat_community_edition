@@ -268,12 +268,8 @@ class StationRulesFlowMixin:
                 if selected_rule is None:
                     errors["rule_id"] = "select_station_rule"
                 elif operation == "remove":
-                    self.updated_options[CONF_STATION_RULES] = [
-                        rule
-                        for rule in rules
-                        if not isinstance(rule, dict) or rule.get("id") != rule_id
-                    ]
-                    return await self.async_step_station_rules()
+                    self._station_rule_remove_id = rule_id
+                    return await self.async_step_station_rule_remove_confirmation()
                 else:
                     self._station_rule_edit_id = rule_id
                     return await self.async_step_station_rule()
@@ -331,6 +327,56 @@ class StationRulesFlowMixin:
             data_schema=vol.Schema(schema),
             errors=errors,
         )
+
+    async def async_step_station_rule_remove_confirmation(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Ask the user to confirm removal of the selected rule."""
+        rule_id = getattr(self, "_station_rule_remove_id", None)
+        rules = self.updated_options.get(CONF_STATION_RULES, [])
+        if not isinstance(rules, list) or not any(
+            isinstance(rule, dict) and rule.get("id") == rule_id
+            for rule in rules
+        ):
+            self._station_rule_remove_id = None
+            return await self.async_step_station_rules(
+                {"rule_action": "remove", "rule_id": rule_id}
+            )
+
+        return self.async_show_menu(
+            step_id="station_rule_remove_confirmation",
+            menu_options=["station_rule_remove", "station_rule_keep"],
+        )
+
+    async def async_step_station_rule_remove(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Remove the selected rule after confirmation."""
+        rule_id = getattr(self, "_station_rule_remove_id", None)
+        rules = self.updated_options.get(CONF_STATION_RULES, [])
+        if not isinstance(rules, list) or not any(
+            isinstance(rule, dict) and rule.get("id") == rule_id
+            for rule in rules
+        ):
+            self._station_rule_remove_id = None
+            return await self.async_step_station_rules(
+                {"rule_action": "remove", "rule_id": rule_id}
+            )
+
+        self.updated_options[CONF_STATION_RULES] = [
+            rule
+            for rule in rules
+            if not isinstance(rule, dict) or rule.get("id") != rule_id
+        ]
+        self._station_rule_remove_id = None
+        return await self.async_step_station_rules()
+
+    async def async_step_station_rule_keep(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Cancel rule removal and return to the rule list."""
+        self._station_rule_remove_id = None
+        return await self.async_step_station_rules()
 
     async def async_step_station_rule(
         self, user_input: dict[str, Any] | None = None

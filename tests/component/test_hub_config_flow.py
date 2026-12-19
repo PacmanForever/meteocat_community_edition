@@ -256,6 +256,11 @@ async def test_station_subentry_automation_removal_is_saved(hass):
     result = await flow.async_configure(
         result["flow_id"], {"rule_action": "remove", "rule_id": "existing"}
     )
+    assert result["step_id"] == "station_rule_remove_confirmation"
+    result = await flow.async_configure(
+        result["flow_id"], {"next_step_id": "station_rule_remove"}
+    )
+    assert result["step_id"] == "station_rules"
     result = await flow.async_configure(
         result["flow_id"], {"rule_action": "done"}
     )

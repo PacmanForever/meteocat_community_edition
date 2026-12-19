@@ -358,34 +358,48 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         }
 
         if user_input is not None:
-            mode = user_input[CONF_MODE]
-            if mode in configured_modes:
-                return self.async_abort(reason="already_configured")
+            return await self._async_create_hub(user_input[CONF_MODE])
 
-            await self.async_set_unique_id(f"hub_{mode}")
-            self._abort_if_unique_id_configured()
-            return self.async_create_entry(
-                title=HUB_TITLES[mode],
-                data={CONF_HUB_MODE: mode, CONF_MODE: mode},
-            )
-
-        available_modes = {
-            mode: title
-            for mode, title in HUB_TITLES.items()
-            if mode not in configured_modes
-        }
+        available_modes = set(HUB_TITLES) - configured_modes
         if not available_modes:
             return self.async_abort(reason="all_hubs_configured")
 
-        return self.async_show_form(
+        menu_options = []
+        if MODE_EXTERNAL in available_modes:
+            menu_options.append("hub_external")
+        if MODE_LOCAL in available_modes:
+            menu_options.append("hub_local")
+
+        return self.async_show_menu(
             step_id="user",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        CONF_MODE, default=next(iter(available_modes))
-                    ): vol.In(available_modes)
-                }
-            ),
+            menu_options=menu_options,
+        )
+
+    async def async_step_hub_external(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Create a hub for Meteocat stations."""
+        return await self._async_create_hub(MODE_EXTERNAL)
+
+    async def async_step_hub_local(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Create a hub for local stations."""
+        return await self._async_create_hub(MODE_LOCAL)
+
+    async def _async_create_hub(self, mode: str) -> FlowResult:
+        """Create a hub if its mode is not already configured."""
+        if any(
+            entry.data.get(CONF_HUB_MODE) == mode
+            for entry in self.hass.config_entries.async_entries(DOMAIN)
+        ):
+            return self.async_abort(reason="already_configured")
+
+        await self.async_set_unique_id(f"hub_{mode}")
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(
+            title=HUB_TITLES[mode],
+            data={CONF_HUB_MODE: mode, CONF_MODE: mode},
         )
 
     @classmethod
@@ -900,6 +914,27 @@ class MeteocatStationSubentryFlow(config_entries.ConfigSubentryFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.SubentryFlowResult:
         return await self._async_options_step("async_step_station_rule", user_input)
+
+    async def async_step_station_rule_remove_confirmation(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.SubentryFlowResult:
+        return await self._async_options_step(
+            "async_step_station_rule_remove_confirmation", user_input
+        )
+
+    async def async_step_station_rule_remove(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.SubentryFlowResult:
+        return await self._async_options_step(
+            "async_step_station_rule_remove", user_input
+        )
+
+    async def async_step_station_rule_keep(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.SubentryFlowResult:
+        return await self._async_options_step(
+            "async_step_station_rule_keep", user_input
+        )
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None

@@ -56,8 +56,26 @@ def test_add_station_button_translations():
         "en": "All hub types are already configured.",
         "es": "Ya están configurados todos los tipos de concentrador.",
     }
+    expected_hub_menu = {
+        "ca": {
+            "hub_external": "Estacions Meteocat",
+            "hub_local": "Estacions locals",
+        },
+        "en": {
+            "hub_external": "Meteocat stations",
+            "hub_local": "Local stations",
+        },
+        "es": {
+            "hub_external": "Estaciones Meteocat",
+            "hub_local": "Estaciones locales",
+        },
+    }
 
     assert load_strings()["config"]["initiate_flow"]["user"] == expected_labels["en"]
+    assert (
+        load_strings()["config"]["step"]["user"]["menu_options"]
+        == expected_hub_menu["en"]
+    )
     assert (
         load_strings()["config"]["abort"]["all_hubs_configured"]
         == expected_all_hubs_configured["en"]
@@ -69,7 +87,10 @@ def test_add_station_button_translations():
     for language, expected_label in expected_labels.items():
         config_translation = load_translation(language)["config"]
         assert config_translation["initiate_flow"]["user"] == expected_label
-        assert config_translation["step"]["user"]["data"]["mode"] == ""
+        assert (
+            config_translation["step"]["user"]["menu_options"]
+            == expected_hub_menu[language]
+        )
         assert (
             config_translation["abort"]["all_hubs_configured"]
             == expected_all_hubs_configured[language]
@@ -83,6 +104,24 @@ def test_add_station_button_translations():
                 "initiate_flow"
             ]["user"]
         )
+
+
+def test_external_station_labels_use_meteocat_name():
+    """User-facing external station labels identify Meteocat by name."""
+    expected_titles = {
+        "ca": "Selecciona una estació Meteocat",
+        "en": "Select Meteocat Station",
+        "es": "Selecciona una estación Meteocat",
+    }
+
+    for language, expected_title in expected_titles.items():
+        translation = load_translation(language)
+        assert translation["config"]["step"]["station"]["title"] == expected_title
+        assert (
+            translation["config_subentries"]["station"]["step"]["station"]["title"]
+            == expected_title
+        )
+        assert "Meteocat" in translation["config"]["step"]["mode"]["description"]
 
 
 def test_station_subentry_flow_is_translated_for_all_steps():
@@ -99,6 +138,7 @@ def test_station_subentry_flow_is_translated_for_all_steps():
         "init",
         "station_settings",
         "station_rules",
+        "station_rule_remove_confirmation",
         "station_rule",
     }
 
@@ -116,6 +156,15 @@ def test_station_subentry_flow_is_translated_for_all_steps():
         }
         assert all(menu_step["menu_options"].values())
         assert station_flow["step"]["station_rules"]["description"] == ""
+        removal_confirmation = station_flow["step"][
+            "station_rule_remove_confirmation"
+        ]
+        assert removal_confirmation["title"]
+        assert set(removal_confirmation["menu_options"]) == {
+            "station_rule_remove",
+            "station_rule_keep",
+        }
+        assert all(removal_confirmation["menu_options"].values())
         station_settings = station_flow["step"]["station_settings"]
         assert station_settings["title"]
         assert station_settings["description"]
@@ -445,6 +494,7 @@ def test_station_rule_translations_cover_every_options_field():
         "init",
         "station_settings",
         "station_rules",
+        "station_rule_remove_confirmation",
         "station_rule",
     }
 
@@ -484,6 +534,20 @@ def test_station_rule_translations_cover_every_options_field():
             "station_rules": "Gestionar automatizaciones  ⚡",
         },
     }
+    expected_remove_menu_options = {
+        "ca": {
+            "station_rule_remove": "Eliminar automatització",
+            "station_rule_keep": "Conservar automatització",
+        },
+        "en": {
+            "station_rule_remove": "Remove automation",
+            "station_rule_keep": "Keep automation",
+        },
+        "es": {
+            "station_rule_remove": "Eliminar automatización",
+            "station_rule_keep": "Conservar automatización",
+        },
+    }
     automation_terms = {
         "ca": ("automatitzacions", "accions"),
         "en": ("automations", "actions"),
@@ -501,6 +565,11 @@ def test_station_rule_translations_cover_every_options_field():
                 assert translated_step["menu_options"] == expected_menu_options[
                     language
                 ]
+                continue
+            if step_id == "station_rule_remove_confirmation":
+                assert translated_step["menu_options"] == (
+                    expected_remove_menu_options[language]
+                )
                 continue
             expected_data = set(strings["step"][step_id]["data"])
             assert expected_data == set(translated_step["data"])

@@ -8,13 +8,14 @@
       "user": {
         "title": "Select station hub type",
         "description": "",
-        "data": {
-          "mode": ""
+        "menu_options": {
+          "hub_external": "Meteocat stations",
+          "hub_local": "Local stations"
         }
       },
       "mode": {
         "title": "Configure New Station",
-        "description": "External Station: Measurements and forecast from Meteocat\n\nLocal Station: Local measurements and forecast from Meteocat",
+        "description": "Meteocat Station: Measurements and forecast from Meteocat\n\nLocal Station: Local measurements and forecast from Meteocat",
         "data": {
           "mode": "What type of station do you want to create?"
         }
@@ -27,7 +28,7 @@
         }
       },
       "station": {
-        "title": "Select External Station",
+        "title": "Select Meteocat Station",
         "description": "",
         "data": {
           "station_code": "Station"
@@ -154,7 +155,7 @@
           }
         },
         "station": {
-          "title": "Select External Station",
+          "title": "Select Meteocat Station",
           "description": "",
           "data": {
             "station_code": "Station"
@@ -258,6 +259,14 @@
             "rule_id": "Automation"
           }
         },
+        "station_rule_remove_confirmation": {
+          "title": "Remove this automation?",
+          "description": "",
+          "menu_options": {
+            "station_rule_remove": "Remove automation",
+            "station_rule_keep": "Keep automation"
+          }
+        },
         "station_rule": {
           "title": "Configure a station automation",
           "description": "Actions run when the condition changes from false to true. Meteocat parameters are evaluated when measurements are updated. Thresholds use the source's numeric value without unit conversion.",
@@ -331,6 +340,14 @@
         "data": {
           "rule_action": "What would you like to do?",
           "rule_id": "Automation"
+        }
+      },
+      "station_rule_remove_confirmation": {
+        "title": "Remove this automation?",
+        "description": "",
+        "menu_options": {
+          "station_rule_remove": "Remove automation",
+          "station_rule_keep": "Keep automation"
         }
       },
       "station_rule": {

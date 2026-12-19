@@ -134,7 +134,7 @@ class MeteocatRefreshMeasurementsButton(CoordinatorEntity[MeteocatCoordinator], 
             "name": device_name,
             "manufacturer": MANUFACTURER,
             "sw_version": None,
-            "model": "Estació Externa",
+            "model": "Estació Meteocat",
         }
 
     @property
@@ -195,7 +195,7 @@ class MeteocatRefreshForecastButton(CoordinatorEntity[MeteocatCoordinator], Butt
             "name": device_name,
             "manufacturer": MANUFACTURER,
             "sw_version": None,
-            "model": "Estació Externa" if mode == MODE_EXTERNAL else "Estació Local",
+            "model": "Estació Meteocat" if mode == MODE_EXTERNAL else "Estació Local",
         }
 
     @property
@@ -252,7 +252,7 @@ class MeteocatRefreshAlertsButton(
             "name": device_name,
             "manufacturer": MANUFACTURER,
             "sw_version": None,
-            "model": "Estació Externa" if mode == MODE_EXTERNAL else "Estació Local",
+            "model": "Estació Meteocat" if mode == MODE_EXTERNAL else "Estació Local",
         }
 
     @property
@@ -300,7 +300,7 @@ class MeteocatRefreshQuotesButton(
             "name": device_name,
             "manufacturer": MANUFACTURER,
             "sw_version": None,
-            "model": "Estació Externa" if mode == MODE_EXTERNAL else "Estació Local",
+            "model": "Estació Meteocat" if mode == MODE_EXTERNAL else "Estació Local",
         }
 
     @property

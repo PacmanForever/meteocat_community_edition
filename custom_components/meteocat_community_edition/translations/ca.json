@@ -8,13 +8,14 @@
       "user": {
         "title": "Selecciona el tipus de concentrador",
         "description": "",
-        "data": {
-          "mode": ""
+        "menu_options": {
+          "hub_external": "Estacions Meteocat",
+          "hub_local": "Estacions locals"
         }
       },
       "mode": {
         "title": "Configura la nova estació",
-        "description": "Estació Externa: Mesures i predicció de Meteocat\n\nEstació Local: Mesures locals i predicció de Meteocat",
+        "description": "Estació Meteocat: Mesures i predicció de Meteocat\n\nEstació Local: Mesures locals i predicció de Meteocat",
         "data": {
           "mode": "Quina mena d'estació vols crear?"
         }
@@ -27,7 +28,7 @@
         }
       },
       "station": {
-        "title": "Selecciona una estació externa",
+        "title": "Selecciona una estació Meteocat",
         "description": "",
         "data": {
           "station_code": "Estació"
@@ -154,7 +155,7 @@
           }
         },
         "station": {
-          "title": "Selecciona una estació externa",
+          "title": "Selecciona una estació Meteocat",
           "description": "",
           "data": {
             "station_code": "Estació"
@@ -258,6 +259,14 @@
             "rule_id": "Automatització"
           }
         },
+        "station_rule_remove_confirmation": {
+          "title": "Vols eliminar aquesta automatització?",
+          "description": "",
+          "menu_options": {
+            "station_rule_remove": "Eliminar automatització",
+            "station_rule_keep": "Conservar automatització"
+          }
+        },
         "station_rule": {
           "title": "Configura una automatització de l’estació",
           "description": "L’acció s’executarà quan la condició passi de falsa a certa. Els paràmetres Meteocat s’avaluen quan s’actualitzen les mesures. El llindar es compara amb el valor numèric de la font, sense conversió d’unitats.",
@@ -331,6 +340,14 @@
         "data": {
           "rule_action": "Què vols fer?",
           "rule_id": "Automatització"
+        }
+      },
+      "station_rule_remove_confirmation": {
+        "title": "Vols eliminar aquesta automatització?",
+        "description": "",
+        "menu_options": {
+          "station_rule_remove": "Eliminar automatització",
+          "station_rule_keep": "Conservar automatització"
         }
       },
       "station_rule": {

@@ -447,6 +447,23 @@ async def test_station_rule_edit_and_remove_existing_rule(hass):
     result = await flow.async_step_station_rules(
         {"rule_action": "remove", "rule_id": "existing"}
     )
+    assert result["step_id"] == "station_rule_remove_confirmation"
+    assert result["menu_options"] == [
+        "station_rule_remove",
+        "station_rule_keep",
+    ]
+    assert flow.updated_options[CONF_STATION_RULES][0]["id"] == "existing"
+
+    result = await flow.async_step_station_rule_keep()
+    assert result["step_id"] == "station_rules"
+    assert flow.updated_options[CONF_STATION_RULES][0]["id"] == "existing"
+
+    result = await flow.async_step_station_rules(
+        {"rule_action": "remove", "rule_id": "existing"}
+    )
+    assert result["step_id"] == "station_rule_remove_confirmation"
+
+    result = await flow.async_step_station_rule_remove()
     assert result["step_id"] == "station_rules"
     assert flow.updated_options[CONF_STATION_RULES] == []
 

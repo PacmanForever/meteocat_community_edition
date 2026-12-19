@@ -144,7 +144,7 @@ class MeteocatWeather(SingleCoordinatorWeatherEntity[MeteocatCoordinator]):
             "name": f"{station_name} {station_code}",
             "manufacturer": MANUFACTURER,
             "sw_version": None,
-            "model": "Estació Externa",
+            "model": "Estació Meteocat",
         }
 
     async def async_added_to_hass(self) -> None:

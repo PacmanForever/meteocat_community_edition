@@ -70,7 +70,7 @@ En Home Assistant 2026.10 o anterior, cerca **Meteocat** a HACS.
 
 Les pantalles següents utilitzen dades sintètiques de demostració.
 
-![Selecció entre el mode d'estació externa i local al flux de configuració](docs/images/setup-mode.png)
+![Selecció entre el mode d'estació Meteocat i local al flux de configuració](docs/images/setup-mode.png)
 
 *Tria entre les mesures d'una estació Meteocat i les mesures locals amb predicció de Meteocat.*
 
@@ -134,7 +134,7 @@ Per modificar o eliminar una automatització existent, torna a obrir les opcions
 
 ### Notes sobre el comportament de la icona (Condició)
 
-- **Mode Estació Externa**: La condició (icona de l'entitat weather) es determina a partir de la predicció oficial disponible per al municipi associat a l'estació.
+- **Mode Estació Meteocat**: La condició (icona de l'entitat weather) es determina a partir de la predicció oficial disponible per al municipi associat a l'estació.
   - Si tens activada la **predicció horària**, es prioritza l'`estatCel` corresponent a l'hora actual.
   - Si no hi ha dada horària usable, es fa servir la **predicció diària** només si està activada a la configuració de l'estació.
   - Si desactives la predicció diària per estalviar consum, no s'utilitza com a fallback.
@@ -167,7 +167,7 @@ El càlcul de Magnus és `γ = ln(HR / 100) + 17,625 × T / (243,04 + T)` i `pun
 
 ## Versionat
 
-- La versió actual del manifest és `1.2.146` i coincideix amb l'últim tag de git.
+- La versió actual del manifest és `1.2.147` i coincideix amb l'últim tag de git.
 
 ## Tests
 
@@ -317,7 +317,7 @@ Pots canviar lliurement entre **"Meteocat"** i **"Personalitzat"** en qualsevol 
 
 La integració crea diferents entitats segons el mode configurat:
 
-### Mode Estació Externa (Mesures i predicció de Meteocat)
+### Mode Estació Meteocat (Mesures i predicció de Meteocat)
 
 Aquest mode està pensat per obtenir dades d'una estació meteorològica oficial del Meteocat.
 
@@ -780,7 +780,7 @@ Degut a que el **pla domèstic** permet poques consultes al mes, el sistema perm
 ### Altres limitacions
 
 - Les prediccions municipals depenen de la disponibilitat a l'API de Meteocat
-- En **Mode Estació Externa**, només s'associa un municipi quan es pot identificar pel nom de l'estació o de manera única dins la comarca. Si no es pot determinar sense ambigüitat, les prediccions municipals no estan disponibles per a aquella estació.
+- En **Mode Estació Meteocat**, només s'associa un municipi quan es pot identificar pel nom de l'estació o de manera única dins la comarca. Si no es pot determinar sense ambigüitat, les prediccions municipals no estan disponibles per a aquella estació.
 - Requereix connexió a Internet
 
 ## Troubleshooting

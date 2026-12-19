@@ -654,7 +654,7 @@ class MeteocatUpdateStatusBinarySensor(CoordinatorEntity[MeteocatCoordinator], B
         
         # Set device info to group with other entities
         if mode == MODE_EXTERNAL:
-            model = "Estació Externa"
+            model = "Estació Meteocat"
         else:
             model = "Estació Local"
         

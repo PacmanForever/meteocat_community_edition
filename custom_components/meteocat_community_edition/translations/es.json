@@ -8,13 +8,14 @@
       "user": {
         "title": "Selecciona el tipo de concentrador",
         "description": "",
-        "data": {
-          "mode": ""
+        "menu_options": {
+          "hub_external": "Estaciones Meteocat",
+          "hub_local": "Estaciones locales"
         }
       },
       "mode": {
         "title": "Configura la nueva estación",
-        "description": "Estación Externa: Mediciones y predicción de Meteocat\n\nEstación Local: Mediciones locales y predicción de Meteocat",
+        "description": "Estación Meteocat: Mediciones y predicción de Meteocat\n\nEstación Local: Mediciones locales y predicción de Meteocat",
         "data": {
           "mode": "¿Qué tipo de estación quieres crear?"
         }
@@ -27,7 +28,7 @@
         }
       },
       "station": {
-        "title": "Selecciona una estación externa",
+        "title": "Selecciona una estación Meteocat",
         "description": "",
         "data": {
           "station_code": "Estación"
@@ -154,7 +155,7 @@
           }
         },
         "station": {
-          "title": "Selecciona una estación externa",
+          "title": "Selecciona una estación Meteocat",
           "description": "",
           "data": {
             "station_code": "Estación"
@@ -258,6 +259,14 @@
             "rule_id": "Automatización"
           }
         },
+        "station_rule_remove_confirmation": {
+          "title": "¿Quieres eliminar esta automatización?",
+          "description": "",
+          "menu_options": {
+            "station_rule_remove": "Eliminar automatización",
+            "station_rule_keep": "Conservar automatización"
+          }
+        },
         "station_rule": {
           "title": "Configurar una automatización de la estación",
           "description": "La acción se ejecutará cuando la condición pase de falsa a verdadera. Los parámetros Meteocat se evalúan cuando se actualizan las medidas. El umbral se compara con el valor numérico de origen, sin conversión de unidades.",
@@ -331,6 +340,14 @@
         "data": {
           "rule_action": "¿Qué quieres hacer?",
           "rule_id": "Automatización"
+        }
+      },
+      "station_rule_remove_confirmation": {
+        "title": "¿Quieres eliminar esta automatización?",
+        "description": "",
+        "menu_options": {
+          "station_rule_remove": "Eliminar automatización",
+          "station_rule_keep": "Conservar automatización"
         }
       },
       "station_rule": {
