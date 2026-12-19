@@ -87,12 +87,12 @@ The following screens use synthetic demo data.
 
 ### Station threshold automations
 
-Each station can have automations that monitor a parameter threshold and run one or more Home Assistant actions when the trigger condition is met. The automations step is always the last step in the station options flow. Select **Save and finish** if you do not want to add or edit any.
+Each station can have automations that monitor a parameter threshold and run one or more Home Assistant actions when the trigger condition is met. When opening station options, choose **Configure station** or **Manage automations**. These are separate flows, and each saves and closes independently. Reopen station options to use the other one.
 
-1. Open the station options and continue to **Station automations**.
+1. Open the station options and choose **Manage automations**.
 2. Select **Add an automation**, choose a parameter, a comparison (`>`, `>=`, `<`, or `<=`), and a threshold.
 3. Configure one or more actions with Home Assistant's action selector, then save the automation.
-4. Select **Save and finish** when you are done.
+4. Select **Save and finish** when you are done. The options flow closes after saving.
 
 The trigger activates when its condition changes from **false to true**. For example, `temperature > 25` activates when the value changes from 25 or lower to above 25. The first valid reading after Home Assistant starts or reloads only initializes the trigger. For local stations, triggers are evaluated when the selected sensor state changes. For Meteocat stations, they are evaluated after new measurements are successfully retrieved, not during forecast-only updates. Thresholds use the source's numeric value without unit conversion. Each automation requires at least one action, and no separate Home Assistant automation is needed.
 
@@ -112,7 +112,7 @@ The trigger activates when its condition changes from **false to true**. For exa
 
 ## Versioning
 
-- The current manifest version is `1.2.140` and matches the latest git tag.
+- The current manifest version is `1.2.141` and matches the latest git tag.
 
 ## Tests
 

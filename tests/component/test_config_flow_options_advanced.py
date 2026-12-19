@@ -186,7 +186,7 @@ async def test_options_init_fixes_invalid_mapping_type(hass, mock_config_entry):
     flow.hass.config_entries = MagicMock()
     
     # Run step init with no input to trigger the fix logic
-    await flow.async_step_init()
+    await flow.async_step_station_settings()
     
     # Verify it was corrected internally
     assert flow.updated_data["mapping_type"] == "meteocat"
@@ -207,7 +207,7 @@ async def test_options_init_fixes_invalid_forecast_flags(hass, mock_config_entry
     flow.hass = MagicMock()
     flow.hass.config_entries = MagicMock()
     
-    await flow.async_step_init()
+    await flow.async_step_station_settings()
     
     # Verify it was corrected internally
     assert flow.updated_data["enable_forecast_daily"] is True
@@ -228,7 +228,7 @@ async def test_options_init_migrates_api_key(hass, mock_config_entry):
     flow.hass = MagicMock()
     flow.hass.config_entries = MagicMock()
     
-    await flow.async_step_init()
+    await flow.async_step_station_settings()
     
     # Verify it was migrated internally
     assert flow.updated_data["api_key"] == "migrated_key"
@@ -242,7 +242,7 @@ async def test_options_init_missing_api_key_error(hass, mock_config_entry):
     flow = MeteocatOptionsFlow(mock_config_entry)
     flow.hass = MagicMock()
     
-    result = await flow.async_step_init()
+    result = await flow.async_step_station_settings()
     # It shows the form but with errors
     assert result["type"] == "form"
     assert result["errors"]["base"] == "invalid_auth"
@@ -263,7 +263,7 @@ async def test_options_init_must_select_one_forecast_error(hass, mock_config_ent
         "update_time_1": "08:00"
     }
     
-    result = await flow.async_step_init(user_input)
+    result = await flow.async_step_station_settings(user_input)
     assert result["errors"]["base"] == "must_select_one_forecast"
 
 async def test_options_init_saves_changes(hass, mock_config_entry):
@@ -291,7 +291,7 @@ async def test_options_init_saves_changes(hass, mock_config_entry):
     # Mocking async_step_local_sensors because it is called after successful save in local mode
     with patch.object(flow, "async_step_local_sensors", return_value={"type": "done"}):
         
-        await flow.async_step_init(user_input)
+        await flow.async_step_station_settings(user_input)
         
         # Verify changes happened internally
         assert flow.updated_options["update_time_1"] == "09:00"
@@ -397,23 +397,21 @@ async def test_options_custom_mapping_logic_valid(hass, mock_config_entry):
     
     with patch.object(
         flow,
-        "async_step_station_rules",
-        return_value={"type": "station_rules"},
-    ) as station_rules_step:
+        "_finish_station_settings",
+        return_value={"type": "settings_finished"},
+    ) as finish_settings:
         result = await flow.async_step_condition_mapping_custom({
             "local_condition_entity": "sensor.test",
             "sunny": "1",
             "rainy": "2"
         })
         
-        mock_update = flow.hass.config_entries.async_update_entry
-        assert not mock_update.called
         assert flow.updated_data["custom_condition_mapping"] == {
             "1": "sunny",
             "2": "rainy",
         }
-        station_rules_step.assert_awaited_once()
-        assert result["type"] == "station_rules"
+        finish_settings.assert_awaited_once()
+        assert result["type"] == "settings_finished"
 
 
 async def test_options_custom_mapping_logic_empty(hass, mock_config_entry):

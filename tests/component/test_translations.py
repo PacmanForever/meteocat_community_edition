@@ -161,7 +161,9 @@ def test_smp_alert_label_says_only_at_0700_in_all_languages():
             == expected_label
         )
         assert (
-            translation["options"]["step"]["init"]["data"]["enable_smp_alerts"]
+            translation["options"]["step"]["station_settings"]["data"][
+                "enable_smp_alerts"
+            ]
             == expected_label
         )
 
@@ -171,7 +173,9 @@ def test_smp_alert_label_says_only_at_0700_in_all_languages():
         == expected_labels["en"]
     )
     assert (
-        strings["options"]["step"]["init"]["data"]["enable_smp_alerts"]
+        strings["options"]["step"]["station_settings"]["data"][
+            "enable_smp_alerts"
+        ]
         == expected_labels["en"]
     )
 
@@ -407,6 +411,7 @@ def test_station_rule_translations_cover_every_options_field():
     strings = load_strings()["options"]
     expected_steps = {
         "init",
+        "station_settings",
         "station_rules",
         "station_rule",
     }
@@ -428,6 +433,11 @@ def test_station_rule_translations_cover_every_options_field():
             "Automatización",
         ),
     }
+    automation_terms = {
+        "ca": ("automatitzacions", "accions"),
+        "en": ("automations", "actions"),
+        "es": ("automatizaciones", "acciones"),
+    }
 
     for language in ("ca", "en", "es"):
         options = load_translation(language)["options"]
@@ -446,10 +456,8 @@ def test_station_rule_translations_cover_every_options_field():
         assert (
             options["step"]["station_rules"]["data"]["rule_id"] == item_label
         )
-        assert "trigger" in options["step"]["station_rules"]["description"].lower() or (
-            "desencadenant"
-            in options["step"]["station_rules"]["description"].lower()
-        )
+        description = options["step"]["station_rules"]["description"].lower()
+        assert all(term in description for term in automation_terms[language])
 
     assert (
         load_translation("ca")["options"]["step"]["station_rule"]["data"][

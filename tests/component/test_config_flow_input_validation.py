@@ -143,7 +143,7 @@ async def test_options_init_boolean_input_validation():
     }
     
     with patch.object(flow, "async_step_local_sensors", return_value={"type": "done"}):
-        await flow.async_step_init(user_input)
+        await flow.async_step_station_settings(user_input)
         
         # Verify call to update_entry has booleans
         update_call = flow.hass.config_entries.async_update_entry

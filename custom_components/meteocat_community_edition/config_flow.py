@@ -877,6 +877,13 @@ class MeteocatStationSubentryFlow(config_entries.ConfigSubentryFlow):
     ) -> config_entries.SubentryFlowResult:
         return await self._async_options_step("async_step_init", user_input)
 
+    async def async_step_station_settings(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.SubentryFlowResult:
+        return await self._async_options_step(
+            "async_step_station_settings", user_input
+        )
+
     async def async_step_station_rules(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.SubentryFlowResult:
@@ -1043,7 +1050,65 @@ class MeteocatOptionsFlow(StationRulesFlowMixin, config_entries.OptionsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Manage the options."""
+        """Choose which station settings to manage."""
+        errors: dict[str, str] = {}
+        api_key = self.updated_data.get(CONF_API_KEY) or self.updated_options.get(
+            CONF_API_KEY
+        )
+        if not api_key:
+            errors["base"] = "invalid_auth"
+        else:
+            self.api_key = api_key
+
+        if user_input is not None and not errors:
+            task = user_input.get("task")
+            if task == "station_settings":
+                return await self.async_step_station_settings()
+            if task == "station_automations":
+                return await self.async_step_station_rules()
+            errors["base"] = "invalid_options_task"
+
+        language = self._station_rule_language()
+        task_labels = {
+            "ca": {
+                "station_settings": "Configurar l’estació",
+                "station_automations": "Gestionar automatitzacions",
+            },
+            "en": {
+                "station_settings": "Configure station",
+                "station_automations": "Manage automations",
+            },
+            "es": {
+                "station_settings": "Configurar la estación",
+                "station_automations": "Gestionar automatizaciones",
+            },
+        }.get(language, {
+            "station_settings": "Configure station",
+            "station_automations": "Manage automations",
+        })
+
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("task"): selector.SelectSelector(
+                        selector.SelectSelectorConfig(
+                            mode=selector.SelectSelectorMode.LIST,
+                            options=[
+                                {"value": task, "label": label}
+                                for task, label in task_labels.items()
+                            ],
+                        )
+                    )
+                }
+            ),
+            errors=errors,
+        )
+
+    async def async_step_station_settings(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Edit schedules, local sensors, and weather condition mapping."""
         errors: dict[str, str] = {}
         
         # Fix invalid mapping_type in entry data before any processing
@@ -1141,7 +1206,7 @@ class MeteocatOptionsFlow(StationRulesFlowMixin, config_entries.OptionsFlow):
                     else:
                         _LOGGER.debug("Finishing options flow for external mode, entry data keys: %s", 
                                     list(self.updated_data.keys()))
-                        return await self.async_step_station_rules()
+                        return await self._finish_station_settings()
 
         # Prepare description placeholders
         description_placeholders = {}
@@ -1229,11 +1294,17 @@ class MeteocatOptionsFlow(StationRulesFlowMixin, config_entries.OptionsFlow):
             pass
 
         return self.async_show_form(
-            step_id="init",
+            step_id="station_settings",
             data_schema=vol.Schema(schema_dict),
             description_placeholders=description_placeholders,
             errors=errors,
         )
+
+    async def _finish_station_settings(self) -> FlowResult:
+        """Save station settings and close the options flow."""
+        if result := await self._save_changes():
+            return result
+        return self.async_create_entry(title="", data=None)
 
     async def async_step_local_sensors(
         self, user_input: dict[str, Any] | None = None
@@ -1359,7 +1430,7 @@ class MeteocatOptionsFlow(StationRulesFlowMixin, config_entries.OptionsFlow):
                 # Otherwise, go to sensors configuration
                 mode = self.updated_data.get(CONF_MODE)
                 if mode == MODE_LOCAL and CONF_SENSOR_TEMPERATURE in self.updated_data:
-                    return await self.async_step_station_rules()
+                    return await self._finish_station_settings()
                 else:
                     return await self.async_step_local_sensors()
                 
@@ -1438,7 +1509,7 @@ class MeteocatOptionsFlow(StationRulesFlowMixin, config_entries.OptionsFlow):
                     self.updated_data["custom_condition_mapping"] = parsed_mapping
                     self.updated_data["local_condition_entity"] = local_entity
                     
-                    return await self.async_step_station_rules()
+                    return await self._finish_station_settings()
 
         # Build schema with pre-fills
         schema_dict = {

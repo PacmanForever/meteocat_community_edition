@@ -11,15 +11,23 @@ from homeassistant.helpers import device_registry as dr
 
 from .const import CONF_HUB_MODE, CONF_STATION_RULES, DOMAIN
 
-STATION_RULES_MARKER = "  ⚡"
+STATION_RULES_MARKER = "\u2002\u2002⚡"
+_LEGACY_STATION_RULES_MARKERS = ("  ⚡", " ⚡", " 📜", " ⚙️")
 _STATION_CONFIG_TITLE_PREFIX = "Configuració de: "
+
+
+def _remove_station_rules_marker(title: str) -> str:
+    """Remove a current or legacy station rules marker from a title."""
+    for marker in (STATION_RULES_MARKER, *_LEGACY_STATION_RULES_MARKERS):
+        title = title.removesuffix(marker)
+    return title
 
 
 def station_title_with_rule_marker(
     title: str, data: dict[str, Any]
 ) -> str:
     """Append the rules marker to a station title only while it has rules."""
-    base_title = title.removesuffix(STATION_RULES_MARKER)
+    base_title = _remove_station_rules_marker(title)
     rules = data.get(CONF_STATION_RULES)
     if isinstance(rules, list) and rules:
         return f"{base_title}{STATION_RULES_MARKER}"
@@ -47,9 +55,8 @@ def station_device_name(
         if device_name:
             return device_name
 
-    return (
+    return _remove_station_rules_marker(
         fallback_title.removeprefix(_STATION_CONFIG_TITLE_PREFIX)
-        .removesuffix(STATION_RULES_MARKER)
     )
 
 

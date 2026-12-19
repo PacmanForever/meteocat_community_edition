@@ -64,7 +64,7 @@ async def test_config_flow_update_times_schema_contains_all_fields():
 
 @pytest.mark.asyncio
 async def test_options_flow_init_schema_contains_all_fields(hass: HomeAssistant):
-    """Test that the init step in options flow contains all expected fields."""
+    """Test that the menu and station settings expose their expected fields."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={
@@ -85,6 +85,10 @@ async def test_options_flow_init_schema_contains_all_fields(hass: HomeAssistant)
     
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "init"
+    assert "task" in get_schema_keys(result["data_schema"])
+
+    result = await flow.async_step_station_settings()
+    assert result["step_id"] == "station_settings"
     
     schema_keys = get_schema_keys(result["data_schema"])
     

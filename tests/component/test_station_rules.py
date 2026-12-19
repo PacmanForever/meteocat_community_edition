@@ -727,11 +727,7 @@ async def test_external_options_flow_saves_station_rule(hass: HomeAssistant):
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
-        user_input={
-            CONF_UPDATE_TIME_1: "06:00",
-            CONF_ENABLE_FORECAST_DAILY: True,
-            CONF_ENABLE_FORECAST_HOURLY: False,
-        },
+        user_input={"task": "station_automations"},
     )
     assert result["step_id"] == "station_rules"
     station_rules_schema = result["data_schema"].schema
@@ -853,26 +849,7 @@ async def test_local_options_flow_saves_rule_for_configured_sensor(
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"],
-        user_input={
-            CONF_UPDATE_TIME_1: "06:00",
-            CONF_ENABLE_FORECAST_DAILY: True,
-            CONF_ENABLE_FORECAST_HOURLY: False,
-        },
-    )
-    assert result["step_id"] == "local_sensors"
-
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"],
-        user_input={
-            CONF_SENSOR_TEMPERATURE: "sensor.outdoor_temperature",
-            CONF_SENSOR_HUMIDITY: "sensor.outdoor_humidity",
-        },
-    )
-    assert result["step_id"] == "condition_mapping_type"
-
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], user_input={"mapping_type": "meteocat"}
+        result["flow_id"], user_input={"task": "station_automations"}
     )
     assert result["step_id"] == "station_rules"
     result = await hass.config_entries.options.async_configure(

@@ -48,7 +48,7 @@ async def test_options_init_boolean_conversion_coverage(hass):
     flow.hass.config_entries.async_update_entry = MagicMock()
     
     # Run init step (user_input=None)
-    result = await flow.async_step_init()
+    result = await flow.async_step_station_settings()
     
     assert result["type"] == "form"
     schema = result["data_schema"]

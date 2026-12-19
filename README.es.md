@@ -87,12 +87,12 @@ Las siguientes pantallas utilizan datos sintéticos de demostración.
 
 ### Automatizaciones por umbral de la estación
 
-Cada estación puede tener automatizaciones que supervisan el umbral de un parámetro y ejecutan una o varias acciones de Home Assistant cuando se cumple el desencadenante. El paso de automatizaciones siempre aparece al final del flujo de opciones de la estación. Selecciona **Guardar y terminar** si no quieres añadir ni editar ninguna.
+Cada estación puede tener automatizaciones que supervisan el umbral de un parámetro y ejecutan una o varias acciones de Home Assistant cuando se cumple el desencadenante. Al abrir las opciones de la estación, elige **Configurar la estación** o **Gestionar automatizaciones**. Son flujos independientes y cada uno guarda y se cierra por separado. Vuelve a abrir las opciones para usar el otro.
 
-1. Abre las opciones de la estación y continúa hasta **Automatizaciones de la estación**.
+1. Abre las opciones de la estación y elige **Gestionar automatizaciones**.
 2. Selecciona **Añadir una automatización**, elige un parámetro, una comparación (`>`, `>=`, `<` o `<=`) y un umbral.
 3. Configura una o más acciones con el selector de acciones de Home Assistant y guarda la automatización.
-4. Cuando termines, selecciona **Guardar y terminar**.
+4. Cuando termines, selecciona **Guardar y terminar**. El flujo de opciones se cerrará después de guardar.
 
 El desencadenante se activa cuando la condición cambia de **falsa a verdadera**. Por ejemplo, `temperatura > 25` se activa cuando el valor pasa de 25 o menos a más de 25. La primera lectura válida después de iniciar o recargar Home Assistant solo inicializa el desencadenante. En estaciones locales, se evalúa cuando cambia el estado del sensor seleccionado. En estaciones Meteocat, se evalúa cuando se obtienen correctamente nuevas medidas, no durante las actualizaciones que solo consultan la predicción. Los umbrales utilizan el valor numérico de origen, sin conversión de unidades. Cada automatización requiere al menos una acción y no hace falta crear una automatización independiente de Home Assistant.
 
@@ -112,7 +112,7 @@ El desencadenante se activa cuando la condición cambia de **falsa a verdadera**
 
 ## Versionado
 
-- La versión actual del manifest es `1.2.140` y coincide con el último tag de git.
+- La versión actual del manifest es `1.2.141` y coincide con el último tag de git.
 
 ## Tests
 

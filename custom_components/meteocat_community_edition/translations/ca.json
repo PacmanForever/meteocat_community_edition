@@ -243,7 +243,7 @@
         },
         "station_rules": {
           "title": "Automatitzacions de l’estació",
-          "description": "Afegeix automatitzacions que executen accions quan un paràmetre supera el llindar. Les accions només s’executen quan la condició passa de falsa a certa; la primera lectura només inicialitza el desencadenant.",
+          "description": "Afegeix automatitzacions que executen accions quan un paràmetre supera el llindar. Les accions només s’executen quan la condició passa de falsa a certa.",
           "data": {
             "rule_action": "Què vols fer?",
             "rule_id": "Automatització"
@@ -287,6 +287,7 @@
     "error": {
       "must_select_one_forecast": "Has de seleccionar almenys un tipus de predicció (diària o horària)",
       "invalid_auth": "Clau API invàlida. Si us plau, comprova que la clau API sigui correcta.",
+      "invalid_options_task": "Selecciona què vols configurar.",
       "times_must_differ": "Els horaris d'actualització han de ser diferents",
       "invalid_time_format": "Format d'hora invàlid. Utilitza el format 24h: HH:MM (exemple: 06:00 o 14:30)",
       "required": "Aquest camp és obligatori",
@@ -297,6 +298,13 @@
     },
     "step": {
       "init": {
+        "title": "Configuració de l’estació",
+        "description": "Què vols fer?",
+        "data": {
+          "task": "Tria una opció"
+        }
+      },
+      "station_settings": {
         "title": "Actualitzacions automàtiques de prediccions",
         "description": "ATENCIÓ: Com més hores d'actualització, prediccions i avisos activis, més quota consumiràs i potser no arribes a final de mes.\n\nIndica a quines hores vols que s'actualitzi:",
         "data": {
@@ -310,7 +318,7 @@
       },
       "station_rules": {
         "title": "Automatitzacions de l’estació",
-        "description": "Afegeix automatitzacions que executen accions quan un paràmetre supera el llindar. Les accions només s’executen quan la condició passa de falsa a certa; la primera lectura només inicialitza el desencadenant.",
+        "description": "Afegeix automatitzacions que executen accions quan un paràmetre supera el llindar. Les accions només s’executen quan la condició passa de falsa a certa.",
         "data": {
           "rule_action": "Què vols fer?",
           "rule_id": "Automatització"

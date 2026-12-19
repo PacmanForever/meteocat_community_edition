@@ -29,6 +29,14 @@ async def _complete_station_rules(hass: HomeAssistant, result: dict):
     return result
 
 
+async def _start_station_settings(hass: HomeAssistant, entry_id: str):
+    """Open the station settings branch from the options menu."""
+    result = await hass.config_entries.options.async_init(entry_id)
+    return await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={"task": "station_settings"}
+    )
+
+
 @pytest.mark.asyncio
 async def test_options_flow_local_cancellation_no_save(hass: HomeAssistant):
     """Test that changes are not saved if the flow is not completed (Local Mode)."""
@@ -51,9 +59,9 @@ async def test_options_flow_local_cancellation_no_save(hass: HomeAssistant):
     entry.add_to_hass(hass)
 
     # 2. Start Options Flow
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "station_settings"
 
     # 3. Modify Step 1 (Init) - Change Update Time
     user_input_init = {
@@ -125,7 +133,7 @@ async def test_options_flow_local_success_save(hass: HomeAssistant):
     entry.add_to_hass(hass)
 
     # 2. Start Options Flow
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
 
     # 3. Modify Step 1 (Init)
     result = await hass.config_entries.options.async_configure(
@@ -181,7 +189,7 @@ async def test_options_flow_custom_mapping_save(hass: HomeAssistant):
     entry.add_to_hass(hass)
 
     # 2. Start Options Flow
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
 
     # Step 1: Init
     result = await hass.config_entries.options.async_configure(

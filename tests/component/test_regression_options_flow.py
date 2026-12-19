@@ -63,7 +63,7 @@ async def test_options_flow_forecast_validation_local_mode():
         CONF_ENABLE_FORECAST_HOURLY: False
     }
 
-    result = await flow.async_step_init(user_input)
+    result = await flow.async_step_station_settings(user_input)
     assert result["type"] == "form"
     assert "errors" in result
     assert result["errors"]["base"] == "must_select_one_forecast"
@@ -99,7 +99,7 @@ async def test_options_flow_forecast_validation_external_mode():
         CONF_ENABLE_FORECAST_HOURLY: False
     }
 
-    result = await flow.async_step_init(user_input)
+    result = await flow.async_step_station_settings(user_input)
     assert result["type"] == "form"
     assert "errors" in result
     assert result["errors"]["base"] == "must_select_one_forecast"
@@ -132,7 +132,7 @@ async def test_options_flow_forecast_validation_success():
         CONF_ENABLE_FORECAST_HOURLY: False
     }
 
-    result = await flow.async_step_init(user_input)
+    result = await flow.async_step_station_settings(user_input)
     print(f"Result: {result}")
     # For local mode, it should continue to the next step (local_sensors)
     assert result["type"] == "form"

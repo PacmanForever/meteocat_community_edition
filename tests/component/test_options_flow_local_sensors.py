@@ -40,6 +40,14 @@ async def _complete_station_rules(hass: HomeAssistant, result: dict):
     return result
 
 
+async def _start_station_settings(hass: HomeAssistant, entry_id: str):
+    """Open the station settings branch from the options menu."""
+    result = await hass.config_entries.options.async_init(entry_id)
+    return await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={"task": "station_settings"}
+    )
+
+
 @pytest.mark.asyncio
 async def test_options_flow_local_sensors(hass: HomeAssistant):
     """Test options flow for Local Mode allows reconfiguring sensors."""
@@ -59,10 +67,10 @@ async def test_options_flow_local_sensors(hass: HomeAssistant):
     entry.add_to_hass(hass)
 
     # Initialize options flow
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
 
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "station_settings"
 
     # Submit init step (no changes to options)
     user_input_init = {
@@ -104,7 +112,6 @@ async def test_options_flow_local_sensors(hass: HomeAssistant):
         )
 
     # Should finish and update entry
-    result = await _complete_station_rules(hass, result)
     assert result["type"] == FlowResultType.CREATE_ENTRY
     assert entry.data[CONF_SENSOR_TEMPERATURE] == "sensor.new_temp"
     assert entry.data[CONF_SENSOR_HUMIDITY] == "sensor.new_hum"
@@ -127,10 +134,10 @@ async def test_options_flow_local_switch_to_custom_mapping(hass: HomeAssistant):
     entry.add_to_hass(hass)
 
     # Initialize options flow
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
 
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "station_settings"
 
     # Submit init step (no mapping type in init anymore)
     user_input_init = {
@@ -214,10 +221,10 @@ async def test_options_flow_local_switch_to_meteocat_mapping(hass: HomeAssistant
     entry.add_to_hass(hass)
 
     # Initialize options flow
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
 
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "station_settings"
 
     # Submit init step (no mapping type in init anymore)
     user_input_init = {
@@ -286,10 +293,10 @@ async def test_options_flow_local_edit_custom_mapping(hass: HomeAssistant):
     entry.add_to_hass(hass)
 
     # Initialize options flow
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
 
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "station_settings"
 
     # Submit init step (no mapping type in init anymore)
     user_input_init = {
@@ -374,10 +381,10 @@ async def test_options_flow_local_edit_meteocat_mapping(hass: HomeAssistant):
     entry.add_to_hass(hass)
 
     # Initialize options flow
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
 
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "station_settings"
 
     # Submit init step (no mapping type in init anymore)
     user_input_init = {
@@ -446,10 +453,10 @@ async def test_options_flow_local_sensors_validation_errors(hass: HomeAssistant)
     entry.add_to_hass(hass)
 
     # Initialize options flow
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
 
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "station_settings"
 
     # Submit init step
     user_input_init = {
@@ -516,10 +523,10 @@ async def test_options_flow_local_no_changes(hass: HomeAssistant):
     entry.add_to_hass(hass)
 
     # Initialize options flow
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
 
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "station_settings"
 
     # Submit init step with same values
     user_input_init = {
@@ -584,9 +591,9 @@ async def test_options_flow_api_key_preservation_full_sequence(hass: HomeAssista
     entry.add_to_hass(hass)
 
     # Step 1: Initialize options flow
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "station_settings"
 
     # Step 2: Submit init step with time changes
     user_input_init = {
@@ -665,9 +672,9 @@ async def test_options_flow_no_initial_mapping_type(hass: HomeAssistant):
     entry.add_to_hass(hass)
 
     # Initialize options flow
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "station_settings"
 
     # Submit init step
     user_input_init = {
@@ -727,9 +734,9 @@ async def test_options_flow_external_station_api_key_preservation(hass: HomeAssi
     entry.add_to_hass(hass)
 
     # Initialize options flow
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "station_settings"
 
     # After init, API key should still be in data
     assert entry.data[CONF_API_KEY] == "original_api_key"
@@ -772,9 +779,9 @@ async def test_options_flow_api_key_migration_from_options(hass: HomeAssistant):
     entry.add_to_hass(hass)
 
     # Initialize options flow - should migrate API key
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "station_settings"
 
     # NOTE: Migration happens in memory, not immediately to entry.
     # Must complete flow to verify.
@@ -818,9 +825,9 @@ async def test_options_flow_multiple_edits_preserve_data(hass: HomeAssistant):
     entry.add_to_hass(hass)
 
     # FIRST EDIT: Change update time
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "station_settings"
 
     user_input_init = {
         CONF_UPDATE_TIME_1: "08:00",  # Change time
@@ -861,9 +868,9 @@ async def test_options_flow_multiple_edits_preserve_data(hass: HomeAssistant):
     assert entry.options[CONF_UPDATE_TIME_1] == "08:00"
 
     # SECOND EDIT: Change sensors
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "station_settings"
 
     user_input_init2 = {
         CONF_UPDATE_TIME_1: "08:00",  # Keep same
@@ -928,9 +935,9 @@ async def test_options_flow_change_mapping_type_then_edit_again(hass: HomeAssist
     entry.add_to_hass(hass)
 
     # FIRST EDIT: Change mapping type to custom
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "station_settings"
 
     user_input_init = {
         CONF_UPDATE_TIME_1: "06:00",
@@ -985,9 +992,9 @@ async def test_options_flow_change_mapping_type_then_edit_again(hass: HomeAssist
     assert "custom_condition_mapping" in entry.data
 
     # SECOND EDIT: Change update time after mapping type change
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "station_settings"
 
     user_input_init2 = {
         CONF_UPDATE_TIME_1: "10:00",  # Change time
@@ -1065,9 +1072,9 @@ async def test_options_flow_switch_mapping_types_multiple_times(hass: HomeAssist
     entry.add_to_hass(hass)
 
     # EDIT 1: Switch to custom
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "station_settings"
 
     user_input_init = {
         CONF_UPDATE_TIME_1: "06:00",
@@ -1119,9 +1126,9 @@ async def test_options_flow_switch_mapping_types_multiple_times(hass: HomeAssist
     assert "custom_condition_mapping" in entry.data
 
     # EDIT 2: Switch back to meteocat
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "station_settings"
 
     user_input_init2 = {
         CONF_UPDATE_TIME_1: "06:00",
@@ -1163,9 +1170,9 @@ async def test_options_flow_switch_mapping_types_multiple_times(hass: HomeAssist
     assert entry.data[CONF_API_KEY] == "original_api_key"
 
     # EDIT 3: Switch to custom again
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "station_settings"
 
     user_input_init3 = {
         CONF_UPDATE_TIME_1: "06:00",
@@ -1241,9 +1248,9 @@ async def test_options_flow_invalid_mapping_type_auto_correction(hass: HomeAssis
     entry.add_to_hass(hass)
 
     # Initialize options flow - should auto-correct invalid mapping_type
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "station_settings"
 
     # NOTE: Entry is NOT updated immediately anymore. 
     # We must proceed through the flow to verify the correction is saved at the end.
@@ -1306,9 +1313,9 @@ async def test_options_flow_invalid_forecast_booleans_auto_correction(hass: Home
     entry.add_to_hass(hass)
 
     # Start options flow
-    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await _start_station_settings(hass, entry.entry_id)
     assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "init"
+    assert result["step_id"] == "station_settings"
 
     # NOTE: Entry is NOT updated immediately anymore. 
     # We must proceed through the flow to verify the correction is saved at the end.

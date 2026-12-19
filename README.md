@@ -100,19 +100,19 @@ Les pantalles següents utilitzen dades sintètiques de demostració.
 
 ### Automatitzacions de llindar de l’estació
 
-Cada estació pot tenir automatitzacions que vigilen un desencadenant basat en el llindar d’un paràmetre i executen una o més accions de Home Assistant quan es compleix. El pas d’automatitzacions apareix al final del flux d’opcions de l’estació. Si no en vols afegir o editar cap, selecciona **Desa i acaba**.
+Cada estació pot tenir automatitzacions que vigilen un desencadenant basat en el llindar d’un paràmetre i executen una o més accions de Home Assistant quan es compleix. En obrir les opcions de l’estació, tria **Configurar l’estació** o **Gestionar automatitzacions**. Són fluxos independents i cadascun desa i es tanca per separat. Torna a obrir les opcions per entrar a l’altre.
 
 #### Crear i gestionar automatitzacions
 
-1. Obre la configuració de l’estació corresponent i continua fins al pas final d’automatitzacions.
-2. Al pas d’automatitzacions, tria **Afegeix una automatització**.
+1. Obre les opcions de l’estació corresponent i tria **Gestionar automatitzacions**.
+2. Tria **Afegeix una automatització**.
 3. Selecciona un paràmetre, una comparació (`>`, `>=`, `<` o `<=`) i el valor llindar.
 4. Selecciona una o més accions amb el selector d'accions de Home Assistant.
-5. Desa l’automatització i, quan hagis acabat, tria **Desa i acaba**.
+5. Desa l’automatització i, quan hagis acabat, tria **Desa i acaba**. El flux es tancarà després de desar.
 
-Si decideixes no crear o no desar una automatització mentre la configures, tria **Descarta l’automatització**; tornaràs al pas de gestió sense sortir de la configuració de l’estació.
+Si decideixes no crear o no desar una automatització mentre la configures, tria **Descarta l’automatització**; tornaràs al menú de gestió d’automatitzacions sense sortir del seu flux.
 
-Per modificar o eliminar una automatització existent, torna a obrir la configuració de l’estació, selecciona **Edita una automatització** o **Elimina una automatització** al pas final i tria l’automatització corresponent. Els canvis es desen en acabar la reconfiguració.
+Per modificar o eliminar una automatització existent, torna a obrir les opcions de l’estació, tria **Gestionar automatitzacions** i selecciona **Edita una automatització** o **Elimina una automatització**. Els canvis es desen en acabar aquest flux.
 
 #### Quan s'executen les accions
 
@@ -166,7 +166,7 @@ El càlcul de Magnus és `γ = ln(HR / 100) + 17,625 × T / (243,04 + T)` i `pun
 
 ## Versionat
 
-- La versió actual del manifest és `1.2.140` i coincideix amb l'últim tag de git.
+- La versió actual del manifest és `1.2.141` i coincideix amb l'últim tag de git.
 
 ## Tests
 

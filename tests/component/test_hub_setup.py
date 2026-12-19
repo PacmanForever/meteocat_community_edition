@@ -69,7 +69,7 @@ def _hub_with_stations():
 @pytest.mark.parametrize(
     ("rules", "expected_title"),
     [
-        ([{"id": "hot"}], "Configuració de: Granollers YM  ⚡"),
+        ([{"id": "hot"}], "Configuració de: Granollers YM\u2002\u2002⚡"),
         ([], "Configuració de: Granollers YM"),
     ],
 )
@@ -183,18 +183,18 @@ async def test_station_subentry_title_tracks_device_name_changes(hass):
         assert await async_setup_entry(hass, hub)
 
     subentry = next(iter(hub.subentries.values()))
-    assert subentry.title == "Configuració de: Estació preferida  ⚡"
+    assert subentry.title == "Configuració de: Estació preferida\u2002\u2002⚡"
 
     hass.config_entries.async_reload = AsyncMock()
     device_registry.async_update_device(
         device.id, name_by_user="Estació actualitzada"
     )
     await hass.async_block_till_done()
-    assert subentry.title == "Configuració de: Estació actualitzada  ⚡"
+    assert subentry.title == "Configuració de: Estació actualitzada\u2002\u2002⚡"
 
     device_registry.async_update_device(device.id, name_by_user=None)
     await hass.async_block_till_done()
-    assert subentry.title == "Configuració de: Granollers YM  ⚡"
+    assert subentry.title == "Configuració de: Granollers YM\u2002\u2002⚡"
 
 
 @pytest.mark.asyncio

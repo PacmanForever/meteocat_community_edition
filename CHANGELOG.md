@@ -5,6 +5,13 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.141] - 2026-12-19
+
+### Canviat
+- La configuració de l’estació i la gestió d’automatitzacions s’obren des d’opcions separades i es desen de manera independent.
+- El marcador ⚡ de les estacions amb automatitzacions té més espai respecte del nom i es netegen els marcadors antics en actualitzar-lo.
+- Simplificada la descripció catalana de les automatitzacions de l’estació.
+
 ## [1.2.140] - 2026-12-19
 
 ### Canviat

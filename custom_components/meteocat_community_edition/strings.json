@@ -287,6 +287,7 @@
     "error": {
       "must_select_one_forecast": "You must select at least one forecast type (daily or hourly)",
       "invalid_auth": "Invalid API key. Please check that the API key is correct.",
+      "invalid_options_task": "Select what you want to configure.",
       "times_must_differ": "Update times must be different",
       "invalid_time_format": "Invalid time format. Use 24h format: HH:MM (example: 06:00 or 14:30)",
       "required": "This field is required",
@@ -297,6 +298,13 @@
     },
     "step": {
       "init": {
+        "title": "Station settings",
+        "description": "What would you like to do?",
+        "data": {
+          "task": "Choose an option"
+        }
+      },
+      "station_settings": {
         "title": "Automatic Forecast Updates",
         "description": "Indicate at what times you want it to update:\n\nATTENTION: The more update times and forecast types you enable, the more quota will be consumed. If consumption is too high, your monthly quota may run out before the end of the month. SMP alerts make one additional request daily at 07:00 when enabled.",
         "data": {
