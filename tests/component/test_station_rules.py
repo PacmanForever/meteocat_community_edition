@@ -182,9 +182,9 @@ def test_station_rule_manager_skips_invalid_configured_rules(hass, monkeypatch):
         (
             "ca",
             (
-                "Afegeix una automatització",
-                "Edita una automatització",
-                "Elimina una automatització",
+                "Afegir una automatització",
+                "Editar una automatització",
+                "Eliminar una automatització",
             ),
         ),
         (

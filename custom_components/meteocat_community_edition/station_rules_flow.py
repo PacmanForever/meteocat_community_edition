@@ -94,10 +94,10 @@ _STATION_OPERATOR_LABELS = {
 }
 _STATION_RULE_ACTION_LABELS = {
     "ca": {
-        "add": "Afegeix una automatització",
-        "edit": "Edita una automatització",
-        "remove": "Elimina una automatització",
-        "done": "Desa i acaba",
+        "add": "Afegir una automatització",
+        "edit": "Editar una automatització",
+        "remove": "Eliminar una automatització",
+        "done": "Desar i acabar",
     },
     "en": {
         "add": "Add an automation",
