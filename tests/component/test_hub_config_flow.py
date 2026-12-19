@@ -152,10 +152,10 @@ async def test_station_rules_marker_updates_subentry_title(hass):
     await options_flow._save_changes()
 
     assert subentry_flow.async_update_and_abort.call_args.kwargs["title"] == (
-        "Configuració de: Granollers YM ⚙️"
+        "Configuració de: Granollers YM  ⚡"
     )
 
-    subentry.title = "Configuració de: Granollers YM ⚙️"
+    subentry.title = "Configuració de: Granollers YM  ⚡"
     options_flow.updated_options[CONF_STATION_RULES] = []
     await options_flow._save_changes()
 

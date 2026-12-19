@@ -242,15 +242,15 @@
           }
         },
         "station_rules": {
-          "title": "Regles de l’estació",
-          "description": "Afegeix regles que executen accions quan el valor d’un paràmetre creua el llindar. Les condicions inicials no executen accions.",
+          "title": "Automatitzacions de l’estació",
+          "description": "Afegeix automatitzacions que executen accions quan un paràmetre supera el llindar. Les accions només s’executen quan la condició passa de falsa a certa; la primera lectura només inicialitza el desencadenant.",
           "data": {
             "rule_action": "Què vols fer?",
-            "rule_id": "Regla"
+            "rule_id": "Automatització"
           }
         },
         "station_rule": {
-          "title": "Configura una regla de l’estació",
+          "title": "Configura una automatització de l’estació",
           "description": "L’acció s’executarà quan la condició passi de falsa a certa. Els paràmetres Meteocat s’avaluen quan s’actualitzen les mesures. El llindar es compara amb el valor numèric de la font, sense conversió d’unitats.",
           "data": {
             "parameter": "Paràmetre de l’estació",
@@ -274,8 +274,8 @@
         "invalid_condition": "Condició no vàlida. Revisa les condicions climàtiques compatibles.",
         "unknown": "Error desconegut",
         "no_station_rule_parameters": "No hi ha paràmetres numèrics disponibles per a aquesta estació.",
-        "select_station_rule": "Selecciona una regla vàlida.",
-        "invalid_station_rule": "La regla no és vàlida.",
+        "select_station_rule": "Selecciona una automatització vàlida.",
+        "invalid_station_rule": "L’automatització no és vàlida.",
         "station_rule_actions_required": "Configura almenys una acció."
       },
       "abort": {
@@ -291,8 +291,8 @@
       "invalid_time_format": "Format d'hora invàlid. Utilitza el format 24h: HH:MM (exemple: 06:00 o 14:30)",
       "required": "Aquest camp és obligatori",
       "no_station_rule_parameters": "No hi ha paràmetres numèrics disponibles per a aquesta estació.",
-      "select_station_rule": "Selecciona una regla vàlida.",
-      "invalid_station_rule": "La regla no és vàlida.",
+      "select_station_rule": "Selecciona una automatització vàlida.",
+      "invalid_station_rule": "L’automatització no és vàlida.",
       "station_rule_actions_required": "Configura almenys una acció."
     },
     "step": {
@@ -309,15 +309,15 @@
         }
       },
       "station_rules": {
-        "title": "Regles de l’estació",
-        "description": "Afegeix regles que executen accions quan el valor d’un paràmetre creua el llindar. Les condicions inicials no executen accions.",
+        "title": "Automatitzacions de l’estació",
+        "description": "Afegeix automatitzacions que executen accions quan un paràmetre supera el llindar. Les accions només s’executen quan la condició passa de falsa a certa; la primera lectura només inicialitza el desencadenant.",
         "data": {
           "rule_action": "Què vols fer?",
-          "rule_id": "Regla"
+          "rule_id": "Automatització"
         }
       },
       "station_rule": {
-        "title": "Configura una regla de l’estació",
+        "title": "Configura una automatització de l’estació",
         "description": "L’acció s’executarà quan la condició passi de falsa a certa. Els paràmetres Meteocat s’avaluen quan s’actualitzen les mesures. El llindar es compara amb el valor numèric de la font, sense conversió d’unitats.",
         "data": {
           "parameter": "Paràmetre de l’estació",
@@ -431,7 +431,7 @@
         "name": "Índex ESI (Literal)",
         "state": {
           "snow": "Neu",
-          "mixed": "Mixta",
+          "mixed": "Aiguaneu",
           "rain": "Pluja"
         }
       },

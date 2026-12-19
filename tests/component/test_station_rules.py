@@ -176,6 +176,90 @@ def test_station_rule_manager_skips_invalid_configured_rules(hass, monkeypatch):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("language", "labels"),
+    [
+        (
+            "ca",
+            (
+                "Afegeix una automatització",
+                "Edita una automatització",
+                "Elimina una automatització",
+                "Desa l’automatització",
+                "Descarta l’automatització",
+            ),
+        ),
+        (
+            "en",
+            (
+                "Add an automation",
+                "Edit an automation",
+                "Remove an automation",
+                "Save automation",
+                "Discard automation",
+            ),
+        ),
+        (
+            "es",
+            (
+                "Añadir una automatización",
+                "Editar una automatización",
+                "Eliminar una automatización",
+                "Guardar la automatización",
+                "Descartar la automatización",
+            ),
+        ),
+    ],
+)
+async def test_station_automation_menu_labels(hass, language, labels):
+    """Localize the automation management and form action labels."""
+    hass.config.language = language
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            CONF_API_KEY: "test-key",
+            CONF_MODE: MODE_LOCAL,
+            CONF_SENSOR_TEMPERATURE: "sensor.temperature",
+        },
+        options={
+            CONF_STATION_RULES: [
+                {
+                    "id": "existing",
+                    "parameter": CONF_SENSOR_TEMPERATURE,
+                    "operator": ">",
+                    "threshold": 10,
+                    "actions": [{"action": "homeassistant.update_entity"}],
+                }
+            ]
+        },
+    )
+    entry.add_to_hass(hass)
+    flow = MeteocatOptionsFlow(entry)
+    flow.hass = hass
+
+    result = await flow.async_step_station_rules()
+    selector = next(
+        selector
+        for marker, selector in result["data_schema"].schema.items()
+        if str(marker) == "rule_action"
+    )
+    menu_labels = [option["label"] for option in selector.config["options"]]
+    assert labels[:3] == tuple(menu_labels[:3])
+
+    await flow.async_step_station_rules(
+        {"rule_action": "add", "rule_id": "existing"}
+    )
+    result = await flow.async_step_station_rule()
+    selector = next(
+        selector
+        for marker, selector in result["data_schema"].schema.items()
+        if str(marker) == "form_action"
+    )
+    form_labels = [option["label"] for option in selector.config["options"]]
+    assert labels[3:] == tuple(form_labels)
+
+
+@pytest.mark.asyncio
 async def test_station_rule_form_reports_invalid_fields(hass):
     entry = MockConfigEntry(
         domain=DOMAIN,

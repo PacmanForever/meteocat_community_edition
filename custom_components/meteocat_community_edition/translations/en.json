@@ -242,15 +242,15 @@
           }
         },
         "station_rules": {
-          "title": "Station rules",
-          "description": "Add rules that run actions when a parameter value crosses its threshold. Initial conditions do not run actions.",
+          "title": "Station automations",
+          "description": "Add automations that run actions when a parameter crosses its threshold. Actions run only when the condition changes from false to true; the first reading only initializes the trigger.",
           "data": {
             "rule_action": "What would you like to do?",
-            "rule_id": "Rule"
+            "rule_id": "Automation"
           }
         },
         "station_rule": {
-          "title": "Configure a station rule",
+          "title": "Configure a station automation",
           "description": "Actions run when the condition changes from false to true. Meteocat parameters are evaluated when measurements are updated. Thresholds use the source's numeric value without unit conversion.",
           "data": {
             "parameter": "Station parameter",
@@ -274,8 +274,8 @@
         "invalid_condition": "Invalid condition. Check the supported weather conditions.",
         "unknown": "Unknown error",
         "no_station_rule_parameters": "No numeric parameters are available for this station.",
-        "select_station_rule": "Select a valid rule.",
-        "invalid_station_rule": "The rule is invalid.",
+        "select_station_rule": "Select a valid automation.",
+        "invalid_station_rule": "The automation is invalid.",
         "station_rule_actions_required": "Configure at least one action."
       },
       "abort": {
@@ -291,8 +291,8 @@
       "invalid_time_format": "Invalid time format. Use 24h format: HH:MM (example: 06:00 or 14:30)",
       "required": "This field is required",
       "no_station_rule_parameters": "No numeric parameters are available for this station.",
-      "select_station_rule": "Select a valid rule.",
-      "invalid_station_rule": "The rule is invalid.",
+      "select_station_rule": "Select a valid automation.",
+      "invalid_station_rule": "The automation is invalid.",
       "station_rule_actions_required": "Configure at least one action."
     },
     "step": {
@@ -309,15 +309,15 @@
         }
       },
       "station_rules": {
-        "title": "Station rules",
-        "description": "Add rules that run actions when a parameter value crosses its threshold. Initial conditions do not run actions.",
+        "title": "Station automations",
+        "description": "Add automations that run actions when a parameter crosses its threshold. Actions run only when the condition changes from false to true; the first reading only initializes the trigger.",
         "data": {
           "rule_action": "What would you like to do?",
-          "rule_id": "Rule"
+          "rule_id": "Automation"
         }
       },
       "station_rule": {
-        "title": "Configure a station rule",
+        "title": "Configure a station automation",
         "description": "Actions run when the condition changes from false to true. Meteocat parameters are evaluated when measurements are updated. Thresholds use the source's numeric value without unit conversion.",
         "data": {
           "parameter": "Station parameter",
@@ -433,7 +433,7 @@
         "name": "European Snow Index (ESI) (Literal)",
         "state": {
           "snow": "Snow",
-          "mixed": "Mixed",
+          "mixed": "Sleet",
           "rain": "Rain"
         }
       },

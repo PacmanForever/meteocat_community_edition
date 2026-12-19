@@ -242,15 +242,15 @@
           }
         },
         "station_rules": {
-          "title": "Reglas de la estación",
-          "description": "Añade reglas que ejecutan acciones cuando el valor de un parámetro cruza el umbral. Las condiciones iniciales no ejecutan acciones.",
+          "title": "Automatizaciones de la estación",
+          "description": "Añade automatizaciones que ejecutan acciones cuando un parámetro supera el umbral. Las acciones solo se ejecutan cuando la condición pasa de falsa a verdadera; la primera lectura solo inicializa el desencadenante.",
           "data": {
             "rule_action": "¿Qué quieres hacer?",
-            "rule_id": "Regla"
+            "rule_id": "Automatización"
           }
         },
         "station_rule": {
-          "title": "Configurar una regla de la estación",
+          "title": "Configurar una automatización de la estación",
           "description": "La acción se ejecutará cuando la condición pase de falsa a verdadera. Los parámetros Meteocat se evalúan cuando se actualizan las medidas. El umbral se compara con el valor numérico de origen, sin conversión de unidades.",
           "data": {
             "parameter": "Parámetro de la estación",
@@ -274,8 +274,8 @@
         "invalid_condition": "Condición no válida. Revisa las condiciones climáticas compatibles.",
         "unknown": "Error desconocido",
         "no_station_rule_parameters": "No hay parámetros numéricos disponibles para esta estación.",
-        "select_station_rule": "Selecciona una regla válida.",
-        "invalid_station_rule": "La regla no es válida.",
+        "select_station_rule": "Selecciona una automatización válida.",
+        "invalid_station_rule": "La automatización no es válida.",
         "station_rule_actions_required": "Configura al menos una acción."
       },
       "abort": {
@@ -291,8 +291,8 @@
       "invalid_time_format": "Formato de hora inválido. Usa el formato 24h: HH:MM (ejemplo: 06:00 o 14:30)",
       "required": "Este campo es obligatorio",
       "no_station_rule_parameters": "No hay parámetros numéricos disponibles para esta estación.",
-      "select_station_rule": "Selecciona una regla válida.",
-      "invalid_station_rule": "La regla no es válida.",
+      "select_station_rule": "Selecciona una automatización válida.",
+      "invalid_station_rule": "La automatización no es válida.",
       "station_rule_actions_required": "Configura al menos una acción."
     },
     "step": {
@@ -309,15 +309,15 @@
         }
       },
       "station_rules": {
-        "title": "Reglas de la estación",
-        "description": "Añade reglas que ejecutan acciones cuando el valor de un parámetro cruza el umbral. Las condiciones iniciales no ejecutan acciones.",
+        "title": "Automatizaciones de la estación",
+        "description": "Añade automatizaciones que ejecutan acciones cuando un parámetro supera el umbral. Las acciones solo se ejecutan cuando la condición pasa de falsa a verdadera; la primera lectura solo inicializa el desencadenante.",
         "data": {
           "rule_action": "¿Qué quieres hacer?",
-          "rule_id": "Regla"
+          "rule_id": "Automatización"
         }
       },
       "station_rule": {
-        "title": "Configurar una regla de la estación",
+        "title": "Configurar una automatización de la estación",
         "description": "La acción se ejecutará cuando la condición pase de falsa a verdadera. Los parámetros Meteocat se evalúan cuando se actualizan las medidas. El umbral se compara con el valor numérico de origen, sin conversión de unidades.",
         "data": {
           "parameter": "Parámetro de la estación",
@@ -432,7 +432,7 @@
         "name": "Índice ESI (Literal)",
         "state": {
           "snow": "Nieve",
-          "mixed": "Mixta",
+          "mixed": "Aguanieve",
           "rain": "Lluvia"
         }
       },

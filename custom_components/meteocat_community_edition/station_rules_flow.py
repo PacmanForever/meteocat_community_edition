@@ -93,27 +93,33 @@ _STATION_OPERATOR_LABELS = {
     "es": {">": "Mayor que", ">=": "Como mínimo", "<": "Menor que", "<=": "Como máximo"},
 }
 _STATION_RULE_FORM_ACTION_LABELS = {
-    "ca": {"save": "Desa la regla", "cancel": "Descarta la regla"},
-    "en": {"save": "Save rule", "cancel": "Discard rule"},
-    "es": {"save": "Guardar la regla", "cancel": "Descartar la regla"},
+    "ca": {
+        "save": "Desa l’automatització",
+        "cancel": "Descarta l’automatització",
+    },
+    "en": {"save": "Save automation", "cancel": "Discard automation"},
+    "es": {
+        "save": "Guardar la automatización",
+        "cancel": "Descartar la automatización",
+    },
 }
 _STATION_RULE_ACTION_LABELS = {
     "ca": {
-        "add": "Afegeix una regla",
-        "edit": "Edita una regla",
-        "remove": "Elimina una regla",
+        "add": "Afegeix una automatització",
+        "edit": "Edita una automatització",
+        "remove": "Elimina una automatització",
         "done": "Desa i acaba",
     },
     "en": {
-        "add": "Add a rule",
-        "edit": "Edit a rule",
-        "remove": "Remove a rule",
+        "add": "Add an automation",
+        "edit": "Edit an automation",
+        "remove": "Remove an automation",
         "done": "Save and finish",
     },
     "es": {
-        "add": "Añadir una regla",
-        "edit": "Editar una regla",
-        "remove": "Eliminar una regla",
+        "add": "Añadir una automatización",
+        "edit": "Editar una automatización",
+        "remove": "Eliminar una automatización",
         "done": "Guardar y terminar",
     },
 }
@@ -288,13 +294,22 @@ class StationRulesFlowMixin:
         language = self._station_rule_language()
         labels = _STATION_RULE_ACTION_LABELS.get(language, {})
         operation_options = [
-            {"value": "add", "label": labels.get("add", "Add a rule")},
+            {
+                "value": "add",
+                "label": labels.get("add", "Add an automation"),
+            },
             {"value": "done", "label": labels.get("done", "Save and finish")},
         ]
         if rules:
             operation_options[1:1] = [
-                {"value": "edit", "label": labels.get("edit", "Edit a rule")},
-                {"value": "remove", "label": labels.get("remove", "Remove a rule")},
+                {
+                    "value": "edit",
+                    "label": labels.get("edit", "Edit an automation"),
+                },
+                {
+                    "value": "remove",
+                    "label": labels.get("remove", "Remove an automation"),
+                },
             ]
 
         schema: dict[Any, Any] = {

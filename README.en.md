@@ -85,6 +85,17 @@ The following screens use synthetic demo data.
 
 - **Mapping example**: An example mapping is provided on the screen to make configuration easier.
 
+### Station threshold automations
+
+Each station can have automations that monitor a parameter threshold and run one or more Home Assistant actions when the trigger condition is met. The automations step is always the last step in the station options flow. Select **Save and finish** if you do not want to add or edit any.
+
+1. Open the station options and continue to **Station automations**.
+2. Select **Add an automation**, choose a parameter, a comparison (`>`, `>=`, `<`, or `<=`), and a threshold.
+3. Configure one or more actions with Home Assistant's action selector, then save the automation.
+4. Select **Save and finish** when you are done.
+
+The trigger activates when its condition changes from **false to true**. For example, `temperature > 25` activates when the value changes from 25 or lower to above 25. The first valid reading after Home Assistant starts or reloads only initializes the trigger. For local stations, triggers are evaluated when the selected sensor state changes. For Meteocat stations, they are evaluated after new measurements are successfully retrieved, not during forecast-only updates. Thresholds use the source's numeric value without unit conversion. Each automation requires at least one action, and no separate Home Assistant automation is needed.
+
 ## Entities
 
 - **Update buttons**: The "Refresh Measurements" and "Refresh Forecast" buttons now always show an icon.
@@ -101,7 +112,7 @@ The following screens use synthetic demo data.
 
 ## Versioning
 
-- The current manifest version is `1.2.138` and matches the latest git tag.
+- The current manifest version is `1.2.140` and matches the latest git tag.
 
 ## Tests
 

@@ -5,6 +5,13 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.140] - 2026-12-19
+
+### Canviat
+- La configuració d'accions amb desencadenants s'anomena «Automatitzacions de l’estació» a la interfície i a la documentació en els tres idiomes.
+- El marcador d'estacions amb automatitzacions passa a ser ⚡, amb més espai respecte del nom.
+- La categoria mixta de l’ESI es tradueix com «Aiguaneu», «Sleet» i «Aguanieve».
+
 ## [1.2.139] - 2026-12-18
 
 ### Afegit

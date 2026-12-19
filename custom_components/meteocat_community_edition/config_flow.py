@@ -18,6 +18,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .api import MeteocatAPI, MeteocatAPIError
 from .station_rules_flow import StationRulesFlowMixin
 from .hub import (
+    STATION_RULES_MARKER,
     station_device_name,
     station_subentry_title,
     station_title_with_rule_marker,
@@ -571,7 +572,7 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         station_options = OrderedDict(
             (
                 station.get("codi"),
-                f"{station.get('nom')} ⚙️"
+                f"{station.get('nom')}{STATION_RULES_MARKER}"
                 if str(station.get("codi")) in station_codes_with_rules
                 else station.get("nom"),
             )

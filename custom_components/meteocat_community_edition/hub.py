@@ -11,7 +11,7 @@ from homeassistant.helpers import device_registry as dr
 
 from .const import CONF_HUB_MODE, CONF_STATION_RULES, DOMAIN
 
-_STATION_RULES_MARKER = " ⚙️"
+STATION_RULES_MARKER = "  ⚡"
 _STATION_CONFIG_TITLE_PREFIX = "Configuració de: "
 
 
@@ -19,10 +19,10 @@ def station_title_with_rule_marker(
     title: str, data: dict[str, Any]
 ) -> str:
     """Append the rules marker to a station title only while it has rules."""
-    base_title = title.removesuffix(_STATION_RULES_MARKER)
+    base_title = title.removesuffix(STATION_RULES_MARKER)
     rules = data.get(CONF_STATION_RULES)
     if isinstance(rules, list) and rules:
-        return f"{base_title}{_STATION_RULES_MARKER}"
+        return f"{base_title}{STATION_RULES_MARKER}"
     return base_title
 
 
@@ -31,7 +31,7 @@ def station_subentry_title(device_name: str, data: dict[str, Any]) -> str:
     title = f"{_STATION_CONFIG_TITLE_PREFIX}{device_name}"
     rules = data.get(CONF_STATION_RULES)
     if isinstance(rules, list) and rules:
-        return f"{title}{_STATION_RULES_MARKER}"
+        return f"{title}{STATION_RULES_MARKER}"
     return title
 
 
@@ -49,7 +49,7 @@ def station_device_name(
 
     return (
         fallback_title.removeprefix(_STATION_CONFIG_TITLE_PREFIX)
-        .removesuffix(_STATION_RULES_MARKER)
+        .removesuffix(STATION_RULES_MARKER)
     )
 
 

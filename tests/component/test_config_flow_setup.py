@@ -196,7 +196,7 @@ async def test_station_list_marks_stations_with_rules(hass):
     selector = next(iter(result["data_schema"].schema.values()))
 
     assert selector.container == {
-        "X1": "Station 1 ⚙️",
+        "X1": "Station 1  ⚡",
         "X2": "Station 2",
     }
 

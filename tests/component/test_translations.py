@@ -341,9 +341,9 @@ def test_esi_sensor_translations():
         "es": ("Índice ESI", "Índice ESI (Literal)"),
     }
     expected_states = {
-        "ca": {"snow": "Neu", "mixed": "Mixta", "rain": "Pluja"},
-        "en": {"snow": "Snow", "mixed": "Mixed", "rain": "Rain"},
-        "es": {"snow": "Nieve", "mixed": "Mixta", "rain": "Lluvia"},
+        "ca": {"snow": "Neu", "mixed": "Aiguaneu", "rain": "Pluja"},
+        "en": {"snow": "Snow", "mixed": "Sleet", "rain": "Rain"},
+        "es": {"snow": "Nieve", "mixed": "Aguanieve", "rain": "Lluvia"},
     }
 
     for language, (numeric_name, literal_name) in expected_names.items():
@@ -403,12 +403,30 @@ def test_update_state_binary_sensor_translations():
 
 
 def test_station_rule_translations_cover_every_options_field():
-    """Ensure every supported language translates the complete rules flow."""
+    """Ensure every language describes the station automation flow consistently."""
     strings = load_strings()["options"]
     expected_steps = {
         "init",
         "station_rules",
         "station_rule",
+    }
+
+    expected_titles = {
+        "ca": (
+            "Automatitzacions de l’estació",
+            "Configura una automatització de l’estació",
+            "Automatització",
+        ),
+        "en": (
+            "Station automations",
+            "Configure a station automation",
+            "Automation",
+        ),
+        "es": (
+            "Automatizaciones de la estación",
+            "Configurar una automatización de la estación",
+            "Automatización",
+        ),
     }
 
     for language in ("ca", "en", "es"):
@@ -422,16 +440,22 @@ def test_station_rule_translations_cover_every_options_field():
             assert translated_step["title"]
             for label in translated_step["data"].values():
                 assert label
+        collection_title, item_title, item_label = expected_titles[language]
+        assert options["step"]["station_rules"]["title"] == collection_title
+        assert options["step"]["station_rule"]["title"] == item_title
+        assert (
+            options["step"]["station_rules"]["data"]["rule_id"] == item_label
+        )
+        assert "trigger" in options["step"]["station_rules"]["description"].lower() or (
+            "desencadenant"
+            in options["step"]["station_rules"]["description"].lower()
+        )
 
     assert (
         load_translation("ca")["options"]["step"]["station_rule"]["data"][
             "parameter"
         ]
         == "Paràmetre de l’estació"
-    )
-    assert (
-        load_translation("es")["options"]["step"]["station_rules"]["title"]
-        == "Reglas de la estación"
     )
 
 
