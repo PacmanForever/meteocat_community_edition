@@ -56,7 +56,7 @@ def mock_entry_local():
 
 @pytest.fixture
 def mock_entry_external():
-    """Create a mock config entry for external mode."""
+    """Create a mock config entry for Meteocat station mode."""
     entry = MagicMock()
     entry.entry_id = "test_entry_external"
     entry.data = {

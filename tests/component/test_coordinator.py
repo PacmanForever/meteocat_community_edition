@@ -307,7 +307,7 @@ async def test_coordinator_none_api_key(mock_hass, mock_api):
 
 @pytest.mark.asyncio
 async def test_coordinator_schedule_next_update_external_mode_midnight(mock_hass, mock_api):
-    """Test _schedule_next_update for external mode around midnight."""
+    """Test _schedule_next_update for Meteocat stations around midnight."""
     entry = MagicMock()
     entry.data = {
         "api_key": "test_key",

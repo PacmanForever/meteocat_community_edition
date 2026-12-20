@@ -125,7 +125,7 @@ def test_condition_from_forecast_fallback(mock_coordinator, mock_entry):
 
 
 def test_external_condition_prefers_hourly_over_daily(mock_coordinator, mock_entry):
-    """Test external mode prioritizes hourly forecast for the current hour."""
+    """Test Meteocat station mode prioritizes hourly forecast for the current hour."""
     mock_coordinator.data = {
         "measurements": [],
         "forecast": {
@@ -161,7 +161,7 @@ def test_external_condition_prefers_hourly_over_daily(mock_coordinator, mock_ent
 
 
 def test_external_condition_falls_back_to_daily_when_hourly_has_no_match(mock_coordinator, mock_entry):
-    """Test external mode falls back to daily forecast when hourly data is unusable."""
+    """Test Meteocat station mode falls back to daily forecast when hourly data is unusable."""
     mock_coordinator.data = {
         "measurements": [],
         "forecast": {
@@ -197,7 +197,7 @@ def test_external_condition_falls_back_to_daily_when_hourly_has_no_match(mock_co
 
 
 def test_external_condition_ignores_daily_when_disabled(mock_coordinator, mock_entry):
-    """Test external mode does not use daily forecast when it is disabled in config."""
+    """Test Meteocat station mode does not use daily forecast when it is disabled in config."""
     mock_entry.data["enable_forecast_daily"] = False
     mock_entry.data["enable_forecast_hourly"] = True
     mock_coordinator.data = {

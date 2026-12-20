@@ -322,7 +322,7 @@ async def test_flow_update_times_step_estacio():
     assert call_args["data"][CONF_UPDATE_TIME_1] == "08:00"
     assert call_args["data"][CONF_UPDATE_TIME_2] == "20:00"
     assert call_args["data"][CONF_ENABLE_SMP_ALERTS] is True
-    # Regression test: ensure API key is included in external station entry data
+    # Regression test: ensure API key is included in Meteocat station entry data
     assert call_args["data"][CONF_API_KEY] == "valid_key"
     assert call_args["data"][CONF_MODE] == MODE_EXTERNAL
 
@@ -583,7 +583,7 @@ async def test_coordinator_handles_missing_api_key():
 
 @pytest.mark.asyncio
 async def test_flow_external_mode_creates_entry_with_correct_mode():
-    """Test that external mode station entries include the correct mode in data."""
+    """Test that Meteocat station entries include the correct mode in data."""
     from custom_components.meteocat_community_edition.config_flow import MeteocatConfigFlow
     from unittest.mock import MagicMock, AsyncMock
     

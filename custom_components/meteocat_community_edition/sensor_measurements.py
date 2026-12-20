@@ -118,7 +118,7 @@ class MeteocatXemaSensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):
             "name": f"{entity_name} {station_code}",
             "manufacturer": MANUFACTURER,
             "sw_version": None,
-            "model": "Estaci\u00f3 XEMA",
+            "model": "Estaci\u00f3 Meteocat",
         }
 
     @property

@@ -5,6 +5,15 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.149] - 2026-12-20
+
+### Canviat
+- S'unifica la nomenclatura visible «Estació Meteocat» a les entitats, dispositius i documentació, mantenint els identificadors interns per compatibilitat.
+- S'actualitza la captura del selector de tipus de concentrador.
+
+### Arreglat
+- L'atribució de l'entitat meteorològica ja no presenta l'estació com a «externa».
+
 ## [1.2.148] - 2026-12-20
 
 ### Afegit
@@ -17,7 +26,7 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
 ### Canviat
 - La selecció de concentrador mostra només els tipus pendents com a opcions directes, sense el camp intern `mode`.
-- El nom visible «Estació Externa» passa a ser «Estació Meteocat» a la interfície i la documentació.
+- S'unifica el nom visible «Estació Meteocat» a la interfície i la documentació.
 - S'actualitza la captura del flux de configuració i les seves descripcions en català, castellà i anglès.
 
 ## [1.2.146] - 2026-12-19
@@ -71,7 +80,7 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 ## [1.2.139] - 2026-12-18
 
 ### Afegit
-- Sensors numèric i literal de l’European Snow Index (ESI), disponibles en mode local i extern i traduïts als tres idiomes.
+- Sensors numèric i literal de l’European Snow Index (ESI), disponibles per a les estacions locals i Meteocat i traduïts als tres idiomes.
 
 ## [1.2.138] - 2026-12-18
 
@@ -200,7 +209,7 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 ## [1.2.120] - 2026-12-01
 
 ### Afegit
-- Botó per actualitzar manualment els avisos SMP, disponible en mode local i extern quan els avisos estan activats.
+- Botó per actualitzar manualment els avisos SMP, disponible a les estacions locals i Meteocat quan els avisos estan activats.
 - Estats «Sí/No» per als sensors binaris de glaçada, pluja, vent i xafogor.
 
 ### Arreglat
@@ -446,7 +455,7 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 ## [1.2.90] - 2026-05-02
 
 ### Arreglat
-- **Condició climàtica externa**: L'entitat `weather` en mode Estació Externa ara prioritza correctament la predicció horària per determinar la condició actual i només fa fallback a la predicció diària si està activada a la configuració.
+- **Condició climàtica de l’Estació Meteocat**: L'entitat `weather` de l’Estació Meteocat ara prioritza correctament la predicció horària per determinar la condició actual i només fa fallback a la predicció diària si està activada a la configuració.
 - **Consum de quota**: La predicció diària ja no s'utilitza com a fallback quan està desactivada explícitament per estalviar consultes.
 - **Seguretat de logs**: Eliminada l'exposició de dades sensibles de configuració i fragments de la clau API als logs del coordinator.
 - **Reautenticació**: Eliminat codi mort al flux de reautenticació.
@@ -454,7 +463,7 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 - **Traduccions**: Corregides cadenes en castellà amb cometes sobreres.
 
 ### Canviat
-- **Documentació**: Actualitzada la descripció del comportament de la condició climàtica al README i als docstrings per reflectir el funcionament real en mode extern i local.
+- **Documentació**: Actualitzada la descripció del comportament de la condició climàtica al README i als docstrings per reflectir el funcionament real de les estacions Meteocat i locals.
 
 ### Tests
 - Afegits tests de regressió per validar la prioritat de la predicció horària, el fallback a la diària i el respecte a la configuració de consum.
@@ -479,13 +488,13 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 - **Actualització solar**: La icona del temps ara s'actualitza automàticament a la sortida i posta de sol (localitzada a l'estació).
 
 ### Canviat
-- **Atribució**: Clarificada la font de les dades en l'entity weather ("Estació X (externa/local)").
+- **Atribució**: Clarificada la font de les dades en l'entity weather ("Estació X (Meteocat/local)").
 - **Requirements**: Actualitzada la documentació sobre gestió d'errors.
 
 ## [1.2.86] - 2026-01-10
 
 ### Arreglat
-- **Inicialització**: Forçada l'actualització inicial dels sensors UTCI i Beaufort en mode extern si el coordinador ja té dades. Evita l'estat "Desconegut" a l'inici.
+- **Inicialització**: Forçada l'actualització inicial dels sensors UTCI i Beaufort per a l’Estació Meteocat si el coordinador ja té dades. Evita l'estat "Desconegut" a l'inici.
 - **Mode Local**: Assegurat que el sensor Beaufort funcioni encara que faltin sensors de temperatura/humitat (necessaris per UTCI però no per Beaufort).
 
 ## [1.2.85] - 2026-01-10
@@ -538,7 +547,7 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 ## [1.2.78] - 2026-01-10
 
 ### Corregit
-- **UTCI Externa**: Corregit error on el sensor UTCI en mode estació externa mostrava "Desconegut".
+- **UTCI de l’Estació Meteocat**: Corregit error on el sensor UTCI de l’Estació Meteocat mostrava "Desconegut".
   - El sensor intentava llegir les dades de l'API en un format incorrecte ("mesures").
   - S'ha actualitzat per llegir l'estructura correcta ("measurements" -> llista d'estacions -> variables).
 
@@ -569,7 +578,7 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 - **Sensors UTCI**: Nous sensors per a l'Índex Climàtic Tèrmic Universal (UTCI).
   - Sensor numèric (ºC) calculat en base a temperatura, humitat i vent.
   - Sensor literal (Estat de Confort Tèrmic) amb text descriptiu i icona dinàmica.
-  - Disponibles tant en mode Estació Externa (XEMA) com Local (si tenen sensors).
+  - Disponibles tant per a les estacions Meteocat (XEMA) com per a les locals (si tenen sensors).
 - **Tests**: Incrementada la cobertura de tests al 96% amb nous tests per a UTCI.
 
 ### Corregit
@@ -677,7 +686,7 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 ## [1.2.54] - 2026-01-07
 
 ### Corregit
-- **Last Measurements Update**: El sensor "Última actualització mesures" en el mode d'estació externa ara només s'actualitza quan realment es descarreguen mesures, no quan s'actualitza només la predicció.
+- **Last Measurements Update**: El sensor "Última actualització mesures" de les estacions Meteocat ara només s'actualitza quan realment es descarreguen mesures, no quan s'actualitza només la predicció.
 - **Configuració**: Corregit l'ordre del llistat de mapeig de condicions personalitzat a les opcions. Ara es mostra ordenat numèricament (ex: 0, 1, 2, 10...) en lloc d'alfabèticament.
 
 ## [1.2.53] - 2026-01-07
@@ -748,7 +757,7 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 ## [1.2.36] - 2025-12-21
 
 ### Millorat
-- **Organització de Sensors per Categories**: Reorganitzats els sensors d'entitats per millorar la interfície d'usuari. Els sensors geogràfics (Comarca, Municipi, Província, Latitud, Longitud) i de temps d'actualització (Hora d'actualització 1, 2, 3) ara apareixen a la categoria "configuració" en lloc de barrejar-se amb sensors de mesura o diagnòstic, tant per estacions externes com locals.
+- **Organització de Sensors per Categories**: Reorganitzats els sensors d'entitats per millorar la interfície d'usuari. Els sensors geogràfics (Comarca, Municipi, Província, Latitud, Longitud) i de temps d'actualització (Hora d'actualització 1, 2, 3) ara apareixen a la categoria "configuració" en lloc de barrejar-se amb sensors de mesura o diagnòstic, tant per a les estacions Meteocat com per a les locals.
 
 ### Corregit
 - **Interfície de Configuració de Prediccions**: Corregida la visualització dels controls de predicció horària i diària per mostrar checkboxes en lloc de selectors True/False, millorant la usabilitat en la creació i edició d'estacions.
@@ -792,9 +801,9 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 ## [1.2.30] - 2025-12-14
 
 ### Corregit
-- **API Key Preservation per Estacions Externes**: Solucionat el problema de pèrdua d'API key durant l'edició d'opcions d'estacions externes. Ara l'API key es valida i migra automàticament des d'opcions a dades durant l'inici del flux d'opcions, independentment dels canvis d'usuari.
+- **API Key Preservation per Estacions Meteocat**: Solucionat el problema de pèrdua d'API key durant l'edició d'opcions d'estacions Meteocat. Ara l'API key es valida i migra automàticament des d'opcions a dades durant l'inici del flux d'opcions, independentment dels canvis d'usuari.
 - **Robustesa del Flux d'Opcions**: Millorada la lògica de migració d'API key per assegurar que sempre estigui disponible, amb logging detallat per depuració.
-- **Tests de Migració**: Afegits tests integrals per verificar la preservació i migració d'API key en estacions externes, amb verificacions intermèdies per assegurar la integritat en cada pas.
+- **Tests de Migració**: Afegits tests integrals per verificar la preservació i migració d'API key en estacions Meteocat, amb verificacions intermèdies per assegurar la integritat en cada pas.
 
 ### Millorat
 - **Separació de Lògica**: Refactoritzada la lògica d'opcions per separar la migració d'API key dels canvis de configuració d'usuari, fent el codi més mantenible i robust.
@@ -826,7 +835,7 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 ## [1.2.26] - 2025-12-14
 
 ### Corregit
-- **Corrupció d'estacions externes**: S'ha corregit un error crític on editar una estació externa o reiniciar Home Assistant provocava que l'estació quedés corrupta amb error d'autenticació 403. Ara es valida que la clau API existeixi abans de guardar els canvis.
+- **Corrupció d'estacions Meteocat**: S'ha corregit un error crític on editar una estació Meteocat o reiniciar Home Assistant provocava que l'estació quedés corrupta amb error d'autenticació 403. Ara es valida que la clau API existeixi abans de guardar els canvis.
 
 ## [1.2.25] - 2025-12-14
 
@@ -835,7 +844,7 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 ## [1.2.25] - 2025-12-13
 
 ### Corregit
-- **Corrupció d'estacions externes**: S'ha corregit un error crític on editar una estació externa o reiniciar Home Assistant provocava que l'estació quedés corrupta amb error d'autenticació 403. Ara es valida que la clau API existeixi abans de guardar els canvis.
+- **Corrupció d'estacions Meteocat**: S'ha corregit un error crític on editar una estació Meteocat o reiniciar Home Assistant provocava que l'estació quedés corrupta amb error d'autenticació 403. Ara es valida que la clau API existeixi abans de guardar els canvis.
 
 ## [1.2.24] - 2025-12-13
 
@@ -846,7 +855,7 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
 ### Millorat
 - **Manteniment**: Versió de manteniment amb millores internes.
-- **Documentació**: S'ha documentat que els títols de les pantalles d'opcions mostren "Configura la predicció de Meteocat" per estacions externes i "Configura l'estació local" per estacions locals, tal com està implementat al codi.
+- **Documentació**: S'ha documentat que els títols de les pantalles d'opcions mostren "Configura la predicció de Meteocat" per a les estacions Meteocat i "Configura l'estació local" per a les estacions locals, tal com està implementat al codi.
 
 ## [1.2.22] - 2025-12-13
 
@@ -939,7 +948,7 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 ## [1.2.10] - 2025-12-11
 
 ### Millorat
-- **Títols de pantalles d'opcions millorats**: Les pantalles d'edició d'estacions externes mostren "Configuració estació externa [nom estació]" i les locals mostren "Configuració estació local [nom municipi]"
+- **Títols de pantalles d'opcions millorats**: Les pantalles d'edició d'estacions Meteocat mostren "Configuració Estació Meteocat [nom estació]" i les locals mostren "Configuració estació local [nom municipi]"
 - **Text del camp mapping_type corregit**: Canviat a "Tipus de mapeig per la condició climàtica" per ser més descriptiu
 - **Traduccions actualitzades**: Millores en els fitxers de traducció per a millor usabilitat
 
@@ -998,7 +1007,7 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 - L'entitat weather local ara utilitza un nom per defecte quan no hi ha informació de municipi
 - S'assegura que la informació de municipi i comarca es guarda sempre als entries del mode local
 - S'afegeixen millores de robustesa al config flow per gestionar casos on les dades d'API són incompletes
-- **Millora del mode local**: Ara té paritat completa amb el mode extern (sensors disponibles, entitat weather, etc.)
+- **Millora del mode local**: Ara té paritat completa amb el mode Estació Meteocat (sensors disponibles, entitat weather, etc.)
 - S'afegeixen logs de debug per ajudar en el diagnòstic de problemes futurs
 
 ### Millorat
@@ -1011,7 +1020,7 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 - **Correcció crítica**: Millor gestió d'entrades existents sense clau API
 - S'afegeixen missatges d'error clars per a entrades antigues que falten la clau API
 - S'afegeixen tests de regressió per prevenir que el problema torni a ocórrer
-- **Correcció crítica**: S'arregla que les estacions locals es creaven incorrectament com a mode extern
+- **Correcció crítica**: S'arregla que les estacions locals es creaven incorrectament com a mode Estació Meteocat
 - S'assegura que el camp CONF_MODE s'inclou correctament a totes les entrades de configuració
 - S'afegeixen tests de regressió per verificar que el mode es configura correctament
 
@@ -1038,7 +1047,7 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 - Correcció d'icones de botons per utilitzar icones vàlides de Material Design
 
 ### Corregit
-- Correcció d'errors en la configuració d'estacions externes amb mapeig personalitzat
+- Correcció d'errors en la configuració d'estacions Meteocat amb mapeig personalitzat
 - Assegurar que les dades d'API es propaguen correctament en totes les configuracions
 - Validació de traduccions corregida per complir amb els requisits de Home Assistant
 
@@ -1106,7 +1115,7 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 - Conversió automàtica de la velocitat del vent a km/h a l'entitat Weather (abans en m/s).
 
 ### Corregit
-- Millores de robustesa i cobertura de tests per a la lògica de sensors locals i externs, especialment per a la velocitat del vent i la configuració avançada.
+- Millores de robustesa i cobertura de tests per a la lògica de sensors de les estacions locals i Meteocat, especialment per a la velocitat del vent i la configuració avançada.
 
 ---
 ## [1.0.8] - 2025-12-09
@@ -1157,7 +1166,7 @@ Primera versió estable de la integració Meteocat Community Edition per a Home 
 
 ### Afegit
 
-- **Mode Estació (XEMA)**: Integració completa amb estacions meteorològiques XEMA
+- **Mode Estació Meteocat**: Integració completa amb estacions meteorològiques Meteocat
   - Dades meteorològiques en temps real
   - Entitat Weather amb condicions actuals i prediccions
   - Suport per a múltiples estacions

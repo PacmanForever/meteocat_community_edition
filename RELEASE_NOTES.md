@@ -7,10 +7,10 @@
 ## ⚡ Canvis
 - **Script de cobertura**: El fitxer `scripts/update_coverage.py` deixa de marcar-se com executable.
 
-# v1.2.90 - Correcció de la Condició Climàtica Externa i Neteja Interna
+# v1.2.90 - Correcció de la Condició Climàtica de l’Estació Meteocat i Neteja Interna
 
 ## 🐛 Correccions
-- **Condició climàtica externa**: L'entitat `weather` en mode Estació Externa ara prioritza correctament la predicció horària per calcular la condició actual.
+- **Condició climàtica de l’Estació Meteocat**: L'entitat `weather` de l’Estació Meteocat ara prioritza correctament la predicció horària per calcular la condició actual.
 - **Fallback controlat**: La predicció diària només s'utilitza com a fallback si està activada a la configuració de l'estació.
 - **Estalvi de quota**: Si la predicció diària està desactivada per reduir consum, ja no es consulta com a font de condició climàtica.
 - **Seguretat de logs**: Eliminada l'exposició de dades sensibles i fragments de la clau API als logs del coordinator.
@@ -19,7 +19,7 @@
 - **Traduccions**: Corregides cadenes en castellà amb cometes sobreres.
 
 ## ⚡ Canvis
-- **Documentació**: Actualitzada la descripció del comportament de la condició climàtica al README i als docstrings per reflectir el funcionament real en mode extern i local.
+- **Documentació**: Actualitzada la descripció del comportament de la condició climàtica al README i als docstrings per reflectir el funcionament real de les estacions Meteocat i locals.
 
 ## ✅ Validació
 - Afegits tests de regressió per a la prioritat entre predicció horària i diària.
@@ -28,7 +28,7 @@
 # v1.2.86 - Correcció Inicialització Sensors UTCI/Beaufort
 
 ## 🐛 Correccions
-- **Inicialització**: Solucionat un problema on els sensors UTCI i Beaufort apareixien com a "Desconeguts" en reiniciar Home Assistant fins a la següent actualització programada (en mode Estació XEMA). Ara s'inicialitzen immediatament si ja hi ha dades disponibles.
+- **Inicialització**: Solucionat un problema on els sensors UTCI i Beaufort apareixien com a "Desconeguts" en reiniciar Home Assistant fins a la següent actualització programada (en mode Estació Meteocat). Ara s'inicialitzen immediatament si ja hi ha dades disponibles.
 - **Mode Local**: Millorada la robustesa del sensor Beaufort en mode local quan només es configura el sensor de vent (sense temperatura/humitat).
 
 # v1.2.85 - Correcció Càlcul Beaufort

@@ -122,7 +122,7 @@ def _get_device_for_entry(
 
 
 class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
-    """Coordinator for Meteocat data (handles both External and Local modes)."""
+    """Coordinate data updates for Meteocat station and local modes."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         """Initialize the coordinator."""
@@ -131,7 +131,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.station_code = entry.data.get(CONF_STATION_CODE)
         self.municipality_code = entry.data.get(CONF_MUNICIPALITY_CODE)
         
-        # If municipality code is not set (external mode), try to get it from station_municipality_code
+        # If the Meteocat station has no municipality code, try station_municipality_code.
         if not self.municipality_code and self.mode == MODE_EXTERNAL:
             self.municipality_code = entry.data.get("station_municipality_code")
         
@@ -874,7 +874,7 @@ class MeteocatCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return False
 
     async def _async_update_data(self) -> dict[str, Any]:
-        """Fetch all data (External + Local)."""
+        """Fetch all data for the configured station mode."""
 
         if self._skip_initial_api_update:
             self._skip_initial_api_update = False

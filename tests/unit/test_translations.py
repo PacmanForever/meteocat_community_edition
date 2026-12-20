@@ -45,7 +45,7 @@ def test_options_flow_description_content():
 
 
 def test_options_flow_title_content():
-    """Test that options flow title is correct for external station configuration."""
+    """Test that options flow title is correct for Meteocat station configuration."""
     
     # Catalan
     ca = load_translation("ca")

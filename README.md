@@ -34,7 +34,7 @@ Integració **comunitària** i **no oficial** per a Home Assistant del Servei Me
 
 ## Característiques
 
-- 🌡️ **Dades meteorològiques actualitzades** de les estacions XEMA
+- 🌡️ **Dades meteorològiques actualitzades** de les estacions Meteocat
 - 📊 **Prediccions horàries** (72 hores) i **diàries** (8 dies)
 - 📈 **Sensors de quotes API** per controlar l'ús
 - 🏢 **Múltiples estacions** configurables
@@ -50,7 +50,7 @@ Integració **comunitària** i **no oficial** per a Home Assistant del Servei Me
 1. A Home Assistant 2026.11 o posterior, ves a **Configuració** > **Mercat**.
 2. Cerca **Meteocat** al catàleg i selecciona **Instal·la**.
 3. Afegeix la integració i tria el tipus de concentrador:
-   - **Estacions Meteocat** per a estacions XEMA.
+   - **Estacions Meteocat** per consultar mesures i prediccions de les estacions.
    - **Estacions locals** per combinar sensors propis amb prediccions oficials.
 4. Dins del concentrador, selecciona **Afegir estació** per configurar cada estació com a servei independent. Cada estació té la seva pròpia clau API i configuració.
 
@@ -70,7 +70,7 @@ En Home Assistant 2026.10 o anterior, cerca **Meteocat** a HACS.
 
 Les pantalles següents utilitzen dades sintètiques de demostració.
 
-![Selecció entre el mode d'estació Meteocat i local al flux de configuració](docs/images/setup-mode.png)
+![Selecció entre els concentradors d’estacions Meteocat i locals al flux de configuració](docs/images/setup-mode.png)
 
 *Tria entre les mesures d'una estació Meteocat i les mesures locals amb predicció de Meteocat.*
 
@@ -169,7 +169,7 @@ El càlcul de Magnus és `γ = ln(HR / 100) + 17,625 × T / (243,04 + T)` i `pun
 
 ## Versionat
 
-- La versió actual del manifest és `1.2.148` i coincideix amb l'últim tag de git.
+- La versió actual del manifest és `1.2.149` i coincideix amb l'últim tag de git.
 
 ## Tests
 
@@ -189,7 +189,7 @@ El càlcul de Magnus és `γ = ln(HR / 100) + 17,625 × T / (243,04 + T)` i `pun
 2. Fes clic a **Afegir integració**
 3. Cerca **Meteocat (Community Edition)**
 4. Introdueix la teva **clau API**
-5. Selecciona **"Estació XEMA"**
+5. Selecciona **"Estacions Meteocat"** i afegeix una estació.
 6. Selecciona la **comarca**
 7. Selecciona l'**estació meteorològica**
 8. Configura les **hores d'actualització** (per defecte 06:00 i 14:00)
@@ -327,7 +327,7 @@ Aquest mode està pensat per obtenir dades d'una estació meteorològica oficial
 
 | Tipus | Entitat | Descripció |
 |-------|---------|------------|
-| **Weather** | `weather.{estacio}_{codi}` | Entitat principal. Mostra l'estat actual (temperatura, humitat, vent, pressió, pluja) obtingut de l'estació XEMA i la predicció (horària i diària) del municipi on es troba l'estació. |
+| **Weather** | `weather.{estacio}_{codi}` | Entitat principal. Mostra l'estat actual (temperatura, humitat, vent, pressió, pluja) obtingut de l'Estació Meteocat i la predicció (horària i diària) del municipi on es troba l'estació. |
 | **Sensor** | `sensor.{estacio}_{codi}_precipitation` | Precipitació diària acumulada (mm) (Si l'estació en disposa). |
 | **Sensor** | `sensor.{estacio}_{codi}_utci_index` | Índex UTCI (Sensació tèrmica). Només disponible si l'estació té Temperatura, Humitat i Vent. |
 | **Sensor** | `sensor.{estacio}_{codi}_utci_literal` | Estat de Confort Tèrmic. Text i icona que indica el nivell d'estrès tèrmic basat en l'UTCI. |
@@ -338,7 +338,7 @@ Aquest mode està pensat per obtenir dades d'una estació meteorològica oficial
 | **Binary Sensor** | `binary_sensor.{estacio}_{codi}_update_state` | Indica l'estat de l'última actualització (`OFF` = Correcte, `ON` = Error). |
 | **Binary Sensor** | `binary_sensor.{estacio}_{codi}_freezing` | «Està glaçant» si la temperatura és ≤ 0 °C (quan la variable de temperatura està disponible). |
 | **Binary Sensor** | `binary_sensor.{estacio}_{codi}_windy` | «Fa vent» si la velocitat del vent és > 0 (quan la variable de vent està disponible). |
-| **Binary Sensor** | `binary_sensor.{estacio}_{codi}_muggy` | «Fa xafogor» quan el punt de rosada calculat amb temperatura i humitat XEMA és ≥ 18 °C. No necessita la mesura del vent. |
+| **Binary Sensor** | `binary_sensor.{estacio}_{codi}_muggy` | «Fa xafogor» quan el punt de rosada calculat amb temperatura i humitat de l'Estació Meteocat és ≥ 18 °C. No necessita la mesura del vent. |
 | **Sensor** | `sensor.{estacio}_{codi}_last_update` | Timestamp de l'última actualització de mesures (horària). |
 | **Sensor** | `sensor.{estacio}_{codi}_next_update` | Timestamp de la pròxima actualització de mesures (horària). |
 | **Sensor** | `sensor.{estacio}_{codi}_last_forecast_update` | Timestamp de l'última actualització de predicció. |
@@ -352,7 +352,7 @@ Aquest mode està pensat per obtenir dades d'una estació meteorològica oficial
 | **Sensor** | `sensor.{estacio}_{codi}_provincia_name` | Nom de la província (si disponible). |
 | **Button** | `button.{estacio}_{codi}_refresh` | Botó per forçar una actualització manual immediata. |
 
-Els sensors binaris calculats en mode extern només es creen si l'estació ofereix les mesures necessàries. No es crea el sensor «Està plovent»: la precipitació XEMA és acumulada i no representa intensitat instantània. El grup **Diagnòstics** del dispositiu mostra les hores d'actualització, l'estat activat/desactivat de les prediccions diària i horària, i les dades d'ubicació disponibles.
+Els sensors binaris calculats per a l’Estació Meteocat només es creen si l'estació ofereix les mesures necessàries. No es crea el sensor «Està plovent»: la precipitació de l'Estació Meteocat és acumulada i no representa intensitat instantània. El grup **Diagnòstics** del dispositiu mostra les hores d'actualització, l'estat activat/desactivat de les prediccions diària i horària, i les dades d'ubicació disponibles.
 
 ### Mode Estació Local (Mesures locals i predicció de Meteocat)
 
@@ -475,13 +475,13 @@ La integració està **optimitzada per estalviar quota de l'API** i assegurar qu
 
 Les dades s'actualitzen de la següent manera:
 
-1. **Dades de l'estació (XEMA)**: S'actualitzen **cada hora** (al minut 0).
+1. **Dades de l'Estació Meteocat**: S'actualitzen **cada hora** (al minut 0).
 2. **Prediccions i Quotes**: S'actualitzen **NOMÉS** a les hores programades (per defecte a les **06:00** i **14:00**).
 3. **Manualment**: Quan prems el botó "Actualitzar dades" (s'actualitza tot).
 
 #### Consum de quota per actualització
 
-**Mode Estació (XEMA)**:
+**Mode Estació Meteocat**:
 - **Cada hora**: 1 crida (measurements + quotes)
 - **A les hores de predicció**: 3 crides addicionals (forecast + hourly + quotes)
 - **Mitjana diària**: ~30 crides (24 hores × 1 + 2 prediccions × 3)
@@ -498,14 +498,14 @@ El sensor «Dies disponibles predicció/avisos» estima el consum del pla `Predi
 
 | Mode | Crides/dia | Crides/mes | Quota restant* | Actualitzacions manuals disponibles |
 |------|-----------|-----------|----------------|-------------------------------------|
-| **Estació XEMA** | ~30 | ~900 | ~100 | ~3/dia (100÷30) |
+| **Estació Meteocat** | ~30 | ~900 | ~100 | ~3/dia (100÷30) |
 | **Estació Local** | ~6 | ~180 | ~820 | ~27/dia (820÷30) |
 
 \* Assumint quota de 1000 crides/mes (pla Predicció estàndard)
 
 #### Memòria cau persistent de prediccions
 
-Les prediccions es desen a disc i es poden reutilitzar després d'un reinici de Home Assistant si corresponen al municipi configurat i tenen com a màxim 24 hores. Si no hi ha una predicció utilitzable o té més de 24 hores, es consulta de nou l'API en la primera actualització després de l'arrencada. Això s'aplica tant al **Mode Estació XEMA** com al **Mode Estació Local**; en mode XEMA, les mesures de l'estació es continuen actualitzant en iniciar-se. Els avisos SMP també es restauren del disc; si estan activats i no hi ha dades restaurables, es consulten en iniciar-se.
+Les prediccions es desen a disc i es poden reutilitzar després d'un reinici de Home Assistant si corresponen al municipi configurat i tenen com a màxim 24 hores. Si no hi ha una predicció utilitzable o té més de 24 hores, es consulta de nou l'API en la primera actualització després de l'arrencada. Això s'aplica tant al **Mode Estació Meteocat** com al **Mode Estació Local**; en mode Estació Meteocat, les mesures de l'estació es continuen actualitzant en iniciar-se. Els avisos SMP també es restauren del disc; si estan activats i no hi ha dades restaurables, es consulten en iniciar-se.
 
 La memòria cau no canvia els horaris programats de les prediccions. S'esborra quan s'elimina l'entrada corresponent de la integració.
 
@@ -530,7 +530,7 @@ Exemples de configuració:
 Cada entrada crea un botó **"Actualitzar dades"** que et permet forçar una actualització immediata quan la necessitis:
 
 - No afecta les actualitzacions programades
-- Consumeix quota de l'API (5 crides en mode Estació XEMA, 4 en mode Estació Local)
+- Consumeix quota de l'API (5 crides en mode Estació Meteocat, 4 en mode Estació Local)
 - Útil per obtenir dades fresques abans d'un esdeveniment o viatge
 
 ## Esdeveniments
@@ -539,7 +539,7 @@ Cada entrada de la integració dispara un **esdeveniment** (`meteocat_community_
 
 Aquest esdeveniment conté la següent informació:
 
-- **`mode`**: Mode de l'entrada (`external` o `local`)
+- **`mode`**: Valor intern del mode (`external` per a l’Estació Meteocat, `local` per a l’Estació Local)
 - **`station_code`**: Codi de l'estació (només en Mode Estació)
 - **`municipality_code`**: Codi del municipi (si està disponible)
 - **`timestamp`**: Moment exacte de l'actualització (ISO 8601)
@@ -594,7 +594,7 @@ automation:
 
 ## Detall dels sensors de predicció
 
-Tant en el **Mode Estació XEMA** com en el **Mode Estació Local**, es creen sensors addicionals amb les dades de predicció en brut. Això és útil si vols crear targetes personalitzades o automatitzacions avançades.
+Tant en el **Mode Estació Meteocat** com en el **Mode Estació Local**, es creen sensors addicionals amb les dades de predicció en brut. Això és útil si vols crear targetes personalitzades o automatitzacions avançades.
 
 ### Sensors disponibles
 

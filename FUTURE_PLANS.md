@@ -39,5 +39,5 @@ To avoid extra API calls or complex text mapping for the `condition` (icon):
 - Make these fields optional (if not provided, value is None).
 
 ## Renaming (Current Step)
-- **Mode Estació** -> **Mode Estació Externa** (Uses XEMA station data).
+- **Mode Estació** -> **Estació Meteocat** (uses station data from Meteocat).
 - **Mode Municipi** -> **Mode Estació Local** (Uses Forecast + Local Sensors).

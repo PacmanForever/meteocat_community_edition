@@ -779,7 +779,7 @@ async def test_hourly_only_forecast_is_not_refetched_each_hour(
 async def test_external_schedule_includes_exact_forecast_time(
     mock_hass, mock_entry_estacio, mock_api
 ):
-    """External mode schedules a forecast run at the configured minute."""
+    """Meteocat station mode schedules a forecast run at the configured minute."""
     from homeassistant.util import dt as dt_util
 
     mock_entry_estacio.data["update_time_1"] = "08:30"

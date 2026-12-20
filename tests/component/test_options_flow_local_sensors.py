@@ -703,7 +703,7 @@ async def test_options_flow_no_initial_mapping_type(hass: HomeAssistant):
 
 @pytest.mark.asyncio
 async def test_options_flow_external_station_api_key_preservation(hass: HomeAssistant):
-    """Test that API key is preserved when editing external station options."""
+    """Test that API key is preserved when editing Meteocat station options."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={
@@ -735,7 +735,7 @@ async def test_options_flow_external_station_api_key_preservation(hass: HomeAssi
         result["flow_id"], user_input=user_input_init
     )
 
-    # For external mode, should finish immediately
+    # Meteocat station mode should finish immediately.
     assert result["type"] == FlowResultType.CREATE_ENTRY
     
     # CRITICAL: Verify API key is still preserved
@@ -768,7 +768,7 @@ async def test_options_flow_api_key_migration_from_options(hass: HomeAssistant):
     # NOTE: Migration happens in memory, not immediately to entry.
     # Must complete flow to verify.
 
-    # Submit init step (External mode finishes here)
+    # Submit init step (Meteocat station mode finishes here).
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], 
         user_input={

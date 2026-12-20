@@ -220,7 +220,7 @@ When suggesting changes or new features:
 7. **Bug fixes**: Every bug fix must include a regression test that reproduces the issue and verifies the fix.
 
 ### Important context
-- Station Mode (XEMA): Real-time data + forecasts
+- Meteocat Station Mode: Real-time data + forecasts
 - Municipal Mode: Forecasts only (to complement local stations)
 - Diagnostic sensors: `EntityCategory.DIAGNOSTIC`
 - Device grouping: All entities under a single device

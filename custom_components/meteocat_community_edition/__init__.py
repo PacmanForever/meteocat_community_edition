@@ -3,7 +3,7 @@
 This integration provides weather data from the Meteocat API for Catalonia.
 
 Platforms:
-- Weather: Weather entity (MODE_EXTERNAL only)
+- Weather: Weather entity for both Meteocat station and local modes
 - Sensor: All data sensors (forecasts, measurements, timestamps, quotas, geographic)
 - Binary Sensor: Health monitoring, calculated conditions, and SMP alerts
 - Button: Manual data refresh
@@ -204,7 +204,7 @@ async def _async_setup_legacy_entry(
     
     entry.runtime_data = coordinator
     
-    # Load all platforms for both modes (External and Local)
+    # Load all platforms for both Meteocat station and local modes
     # Weather entity is now supported in both modes
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     coordinator._schedule_next_update()

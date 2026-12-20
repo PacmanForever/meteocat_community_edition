@@ -340,7 +340,7 @@ async def test_partial_forecast_response_is_not_persisted(hass):
 
 @pytest.mark.asyncio
 async def test_external_startup_refreshes_measurements_but_reuses_forecast(hass):
-    """External mode keeps current station measurements fresh on startup."""
+    """Meteocat stations keep current measurements fresh on startup."""
     entry = make_entry(MODE_EXTERNAL)
     coordinator = MeteocatCoordinator(hass, entry)
     api = make_api()

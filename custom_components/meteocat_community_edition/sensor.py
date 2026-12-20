@@ -328,7 +328,7 @@ async def _async_setup_station(
         MeteocatUpdateTimeSensor(coordinator, entry, entity_name, entity_name_with_code, mode, 2, station_code if mode == MODE_EXTERNAL else None),
     ])
     
-    # Add forecast update sensors (only for external mode)
+    # Add forecast update sensors for Meteocat stations only.
     if mode == MODE_EXTERNAL:
         entities.extend([
             MeteocatNextForecastUpdateSensor(coordinator, entry, entity_name, entity_name_with_code, station_code),
@@ -341,7 +341,7 @@ async def _async_setup_station(
             MeteocatUpdateTimeSensor(coordinator, entry, entity_name, entity_name_with_code, mode, 3, station_code if mode == MODE_EXTERNAL else None)
         )
     
-    # Add station location sensors (only for external mode)
+    # Add station location sensors for Meteocat stations only.
     if mode == MODE_EXTERNAL:
         entities.extend([
             MeteocatAltitudeSensor(coordinator, entry, entity_name, entity_name_with_code, station_code),

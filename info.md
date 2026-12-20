@@ -6,7 +6,7 @@
 
 ## ✨ Característiques principals
 
-### 📡 Mode Estació XEMA
+### 📡 Mode Estació Meteocat
 Dades meteorològiques **en temps real** de les estacions oficials del Meteocat:
 - 🌡️ Temperatura, humitat, pressió
 - 💨 Vent (velocitat i direcció)
@@ -41,11 +41,11 @@ Registra't a [apidocs.meteocat.gencat.cat](https://apidocs.meteocat.gencat.cat/)
 
 ### Pas 2: Afegir integració
 
-**Opció A - Mode Estació XEMA** (dades en temps real + prediccions)
+**Opció A - Mode Estació Meteocat** (dades en temps real + prediccions)
 1. Configuració → Dispositius i Serveis → **Afegir integració**
 2. Cerca **"Meteocat (Community Edition)"**
 3. Introdueix la **clau API**
-4. Selecciona **"Estació XEMA"**
+4. Selecciona **"Estacions Meteocat"** i afegeix una estació
 5. Tria **comarca** i **estació**
 6. Configura **hores d'actualització** (opcional)
 

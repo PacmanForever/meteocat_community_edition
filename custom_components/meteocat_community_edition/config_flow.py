@@ -431,7 +431,7 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_mode(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Handle the mode selection step - XEMA station or municipal forecasts."""
+        """Handle the mode selection step for Meteocat stations or local forecasts."""
         if user_input is not None:
             self.mode = user_input[CONF_MODE]
             return await self.async_step_comarca()
@@ -731,7 +731,7 @@ class MeteocatConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 if self.mode == MODE_EXTERNAL:
                     _LOGGER.info("Creating entry with title: %s %s", self.station_name, self.station_code)
                     entry_data = {
-                        CONF_MODE: MODE_EXTERNAL,  # Add mode for external station
+                        CONF_MODE: MODE_EXTERNAL,  # Add mode for Meteocat station
                         CONF_API_KEY: self.api_key,
                         CONF_MODE: MODE_EXTERNAL,
                         CONF_STATION_CODE: self.station_code,
@@ -1200,8 +1200,10 @@ class MeteocatOptionsFlow(StationRulesFlowMixin, config_entries.OptionsFlow):
                     if mode == MODE_LOCAL:
                         return await self.async_step_local_sensors()
                     else:
-                        _LOGGER.debug("Finishing options flow for external mode, entry data keys: %s", 
-                                    list(self.updated_data.keys()))
+                        _LOGGER.debug(
+                            "Finishing options flow for Meteocat station mode, entry data keys: %s",
+                            list(self.updated_data.keys()),
+                        )
                         return await self._finish_station_settings()
 
         # Prepare description placeholders

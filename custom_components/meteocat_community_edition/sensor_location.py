@@ -66,7 +66,7 @@ class MeteocatAltitudeSensor(CoordinatorEntity[MeteocatCoordinator], SensorEntit
             "name": self._device_name,
             "manufacturer": MANUFACTURER,
             "sw_version": None,
-            "model": "Estaci\u00f3 XEMA",
+            "model": "Estaci\u00f3 Meteocat",
         }
 
         self._attr_entity_registry_enabled_default = True
@@ -141,7 +141,7 @@ class MeteocatLatitudeSensor(CoordinatorEntity[MeteocatCoordinator], SensorEntit
             "name": self._device_name,
             "manufacturer": MANUFACTURER,
             "sw_version": None,
-            "model": "Estaci\u00f3 XEMA",
+            "model": "Estaci\u00f3 Meteocat",
         }
 
         self._attr_entity_registry_enabled_default = True
@@ -214,7 +214,7 @@ class MeteocatLongitudeSensor(CoordinatorEntity[MeteocatCoordinator], SensorEnti
             "name": self._device_name,
             "manufacturer": MANUFACTURER,
             "sw_version": None,
-            "model": "Estaci\u00f3 XEMA",
+            "model": "Estaci\u00f3 Meteocat",
         }
 
         self._attr_entity_registry_enabled_default = True
@@ -604,7 +604,7 @@ class MeteocatStationComarcaNameSensor(SensorEntity):
             "name": self._device_name,
             "manufacturer": MANUFACTURER,
             "sw_version": None,
-            "model": "Estaci\u00f3 XEMA",
+            "model": "Estaci\u00f3 Meteocat",
         }
 
         self._attr_entity_registry_enabled_default = True
@@ -667,7 +667,7 @@ class MeteocatStationMunicipalityNameSensor(SensorEntity):
             "name": self._device_name,
             "manufacturer": MANUFACTURER,
             "sw_version": None,
-            "model": "Estaci\u00f3 XEMA",
+            "model": "Estaci\u00f3 Meteocat",
         }
 
         self._attr_entity_registry_enabled_default = True
@@ -729,7 +729,7 @@ class MeteocatStationProvinciaNameSensor(SensorEntity):
             "name": self._device_name,
             "manufacturer": MANUFACTURER,
             "sw_version": None,
-            "model": "Estaci\u00f3 XEMA",
+            "model": "Estaci\u00f3 Meteocat",
         }
 
         self._attr_available = True

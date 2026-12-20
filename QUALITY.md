@@ -164,7 +164,7 @@ En proposar canvis o funcionalitat:
 7. **Correcció d'errors**: Tot bug fix ha d'incloure un test de regressió que reprodueixi l'error i verifiqui la solució.
 
 ### Context important
-- Mode Estació (XEMA): Dades en temps real + prediccions
+- Mode Estació Meteocat: Dades en temps real + prediccions
 - Mode Municipal: Només prediccions (per complementar estacions locals)
 - Sensors diagnòstic: `EntityCategory.DIAGNOSTIC`
 - Device grouping: Totes les entitats sota un únic dispositiu

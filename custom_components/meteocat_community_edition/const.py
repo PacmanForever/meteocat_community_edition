@@ -48,7 +48,7 @@ MODE_EXTERNAL: Final = "external"
 MODE_LOCAL: Final = "local"
 
 # Mode labels (used in config flow)
-MODE_EXTERNAL_LABEL: Final = "Externa"
+MODE_EXTERNAL_LABEL: Final = "Estació Meteocat"
 MODE_LOCAL_LABEL: Final = "Local"
 
 # Update times (defaults)

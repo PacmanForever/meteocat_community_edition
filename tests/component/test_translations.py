@@ -107,7 +107,7 @@ def test_add_station_button_translations():
 
 
 def test_external_station_labels_use_meteocat_name():
-    """User-facing external station labels identify Meteocat by name."""
+    """User-facing Meteocat station labels use the Meteocat name."""
     expected_titles = {
         "ca": "Selecciona una estació Meteocat",
         "en": "Select Meteocat Station",

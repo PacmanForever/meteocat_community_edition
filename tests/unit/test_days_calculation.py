@@ -63,7 +63,7 @@ class MockSensor:
 # Test cases
 coordinator = MockCoordinator()
 
-print("--- Test 1: External Mode, XEMA Plan ---")
+print("--- Test 1: Meteocat Station Mode, XEMA Plan ---")
 s1 = MockSensor(coordinator, "XEMA", MODE_EXTERNAL)
 print(f"Result: {s1.native_value}")
 

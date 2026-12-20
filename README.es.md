@@ -34,7 +34,7 @@ Integración **comunitaria** y **no oficial** para Home Assistant del Servicio M
 
 ## Características
 
-- 🌡️ **Datos meteorológicos actualizados** de las estaciones XEMA
+- 🌡️ **Datos meteorológicos actualizados** de las estaciones Meteocat
 - 📊 **Predicciones horarias** (72 horas) y **diarias** (8 días)
 - 📈 **Sensores de cuotas API** para controlar el uso
 - 🏢 **Múltiples estaciones** configurables
@@ -63,7 +63,7 @@ En Home Assistant 2026.10 o anterior, busca **Meteocat** en HACS.
 
 Las siguientes pantallas utilizan datos sintéticos de demostración.
 
-![Selección entre el modo de estación Meteocat y local en el flujo de configuración](docs/images/setup-mode.png)
+![Selección entre los concentradores de estaciones Meteocat y locales en el flujo de configuración](docs/images/setup-mode.png)
 
 *Elige entre las mediciones de una estación Meteocat y las mediciones locales con predicciones de Meteocat.*
 
@@ -113,7 +113,7 @@ El desencadenante se activa cuando la condición cambia de **falsa a verdadera**
 
 ## Versionado
 
-- La versión actual del manifest es `1.2.148` y coincide con el último tag de git.
+- La versión actual del manifest es `1.2.149` y coincide con el último tag de git.
 
 ## Tests
 
@@ -133,7 +133,7 @@ El desencadenante se activa cuando la condición cambia de **falsa a verdadera**
 2. Haz clic en **Añadir integración**
 3. Busca **Meteocat (Community Edition)**
 4. Introduce tu **clave API**
-5. Selecciona **"Estación XEMA"**
+5. Selecciona **"Estaciones Meteocat"** y añade una estación.
 6. Selecciona la **comarca**
 7. Selecciona la **estación meteorológica**
 8. Configura las **horas de actualización** (por defecto 06:00 y 14:00)
@@ -325,7 +325,7 @@ Para cada estación configurada se crean:
 
 > **Nota:** Todas las entidades se agrupan bajo un único dispositivo con nombre "{Estación} {Código}" (ej: "Barcelona YM")
 >
-> El grupo **Diagnósticos** del dispositivo incluye las horas configuradas, el estado activado/desactivado de las predicciones diaria y horaria y los datos de ubicación disponibles. La precipitación XEMA es acumulada, no intensidad instantánea, por lo que no se crea un sensor binario externo «Lloviendo».
+> El grupo **Diagnósticos** del dispositivo incluye las horas configuradas, el estado activado/desactivado de las predicciones diaria y horaria y los datos de ubicación disponibles. La precipitación de la estación Meteocat es acumulada, no intensidad instantánea, por lo que no se proporciona un sensor binario independiente «Lloviendo».
 
 ### Modo Estación Local (Medidas locales y predicción de Meteocat)
 
@@ -479,13 +479,13 @@ La integración está **optimizada para ahorrar cuota de la API** y asegurar que
 
 Los datos se actualizan de la siguiente manera:
 
-1. **Datos de la estación (XEMA)**: Se actualizan **cada hora** (en el minuto 0).
+1. **Datos de la estación Meteocat**: Se actualizan **cada hora** (en el minuto 0).
 2. **Predicciones y Cuotas**: Se actualizan **SOLO** a las horas programadas (por defecto a las **06:00** y **14:00**).
 3. **Manualmente**: Cuando pulsas el botón "Actualizar datos" (se actualiza todo).
 
 #### Consumo de cuota por actualización
 
-**Modo Estación (XEMA)**:
+**Modo Estación Meteocat**:
 - **Cada hora**: 1 llamada (measurements + cuotas)
 - **A las horas de predicción**: 3 llamadas adicionales (forecast + hourly + quotes)
 - **Media diaria**: ~30 llamadas (24 horas × 1 + 2 predicciones × 3)
@@ -498,14 +498,14 @@ Los datos se actualizan de la siguiente manera:
 
 | Modo | Llamadas/día | Llamadas/mes | Cuota restante* | Actualizaciones manuales disponibles |
 |------|-------------|--------------|-----------------|-------------------------------------|
-| **Estación XEMA** | ~30 | ~900 | ~100 | ~3/día (100÷30) |
+| **Estación Meteocat** | ~30 | ~900 | ~100 | ~3/día (100÷30) |
 | **Estación Local** | ~6 | ~180 | ~820 | ~27/día (820÷30) |
 
 \* Asumiendo cuota de 1000 llamadas/mes (plan Predicción estándar)
 
 #### Caché persistente de predicciones
 
-Las predicciones se guardan en disco y pueden reutilizarse después de reiniciar Home Assistant si corresponden al municipio configurado y tienen como máximo 24 horas. Si no hay una predicción utilizable o tiene más de 24 horas, se vuelve a consultar la API en la primera actualización tras el inicio. Esto se aplica tanto al **Modo Estación XEMA** como al **Modo Estación Local**; en modo XEMA, las mediciones de la estación se siguen actualizando al iniciar.
+Las predicciones se guardan en disco y pueden reutilizarse después de reiniciar Home Assistant si corresponden al municipio configurado y tienen como máximo 24 horas. Si no hay una predicción utilizable o tiene más de 24 horas, se vuelve a consultar la API en la primera actualización tras el inicio. Esto se aplica tanto al **Modo Estación Meteocat** como al **Modo Estación Local**; en modo Estación Meteocat, las mediciones de la estación se siguen actualizando al iniciar.
 
 La caché no modifica los horarios programados de las predicciones. Se elimina al borrar la entrada correspondiente de la integración.
 
@@ -530,7 +530,7 @@ Ejemplos de configuración:
 Cada entrada crea un botón **"Actualizar datos"** que te permite forzar una actualización inmediata cuando la necesites:
 
 - No afecta a las actualizaciones programadas
-- Consume cuota de la API (5 llamadas en modo Estación XEMA, 4 en modo Estación Local)
+- Consume cuota de la API (5 llamadas en modo Estación Meteocat, 4 en modo Estación Local)
 - Útil para obtener datos frescos antes de un evento o viaje
 
 ## Eventos
@@ -539,7 +539,7 @@ Cada entrada de la integración dispara un **evento** (`meteocat_community_editi
 
 Este evento contiene la siguiente información:
 
-- **`mode`**: Modo de la entrada (`external` o `local`)
+- **`mode`**: Valor interno del modo (`external` para las estaciones Meteocat, `local` para las estaciones locales)
 - **`station_code`**: Código de la estación (solo en Modo Estación)
 - **`municipality_code`**: Código del municipio (si está disponible)
 - **`timestamp`**: Momento exacto de la actualización (ISO 8601)
@@ -594,7 +594,7 @@ automation:
 
 ## Detalle de los sensores de predicción
 
-Tanto en el **Modo Estación XEMA** como en el **Modo Estación Local**, se crean sensores adicionales con los datos de predicción en bruto. Esto es útil si quieres crear tarjetas personalizadas o automatizaciones avanzadas.
+Tanto en el **Modo Estación Meteocat** como en el **Modo Estación Local**, se crean sensores adicionales con los datos de predicción en bruto. Esto es útil si quieres crear tarjetas personalizadas o automatizaciones avanzadas.
 
 ### Sensores disponibles
 

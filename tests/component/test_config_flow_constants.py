@@ -15,6 +15,7 @@ from custom_components.meteocat_community_edition.const import (
     CONF_STATION_CODE,
     CONF_MUNICIPALITY_CODE,
     MODE_EXTERNAL,
+    MODE_EXTERNAL_LABEL,
     MODE_LOCAL,
 )
 
@@ -23,6 +24,7 @@ def test_constants_defined():
     """Test that required constants are defined."""
     assert DOMAIN == "meteocat_community_edition"
     assert MODE_EXTERNAL == "external"
+    assert MODE_EXTERNAL_LABEL == "Estació Meteocat"
     assert MODE_LOCAL == "local"
     assert CONF_API_KEY == "api_key"
     assert CONF_MODE == "mode"

@@ -151,7 +151,7 @@ async def test_external_schedule_change_does_not_require_api_refresh(hass, mock_
 
 @pytest.mark.asyncio
 async def test_external_station_change_requires_api_refresh(hass, mock_entry):
-    """Changing the external station requires fetching its measurements."""
+    """Changing the Meteocat station requires fetching its measurements."""
     mock_entry.data[CONF_MODE] = MODE_EXTERNAL
     mock_entry.data["station_code"] = "NEW"
     coordinator = MeteocatForecastCoordinator(hass, mock_entry)

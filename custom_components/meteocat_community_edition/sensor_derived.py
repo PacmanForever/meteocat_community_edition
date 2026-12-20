@@ -95,7 +95,7 @@ class MeteocatUTCISensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):
         """Register callbacks."""
         await super().async_added_to_hass()
 
-        # Update from coordinator data if already available (External Mode)
+        # Update from coordinator data if already available for Meteocat stations.
         if self._mode == MODE_EXTERNAL and self.coordinator.data:
             self._update_external_value()
 
@@ -158,7 +158,7 @@ class MeteocatUTCISensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):
     @callback
     def _handle_coordinator_update(self) -> None:
         """Handle updated data from the coordinator."""
-        # Only relevant for XEMA stations
+        # Only relevant for Meteocat stations
         if self._mode == MODE_EXTERNAL:
             self._update_external_value()
             self.async_write_ha_state()

@@ -34,7 +34,7 @@
 
 ## Features
 
-- 🌡️ **Updated weather data** from XEMA stations
+- 🌡️ **Updated weather data** from Meteocat stations
 - 📊 **Hourly forecasts** (72 hours) and **daily forecasts** (8 days)
 - 📈 **API quota sensors** to monitor usage
 - 🏢 **Multiple stations** configurable
@@ -63,7 +63,7 @@ On Home Assistant 2026.10 and older, search for **Meteocat** in HACS.
 
 The following screens use synthetic demo data.
 
-![Selecting Meteocat or local station mode in the setup flow](docs/images/setup-mode.png)
+![Selecting the Meteocat or local station hub in the setup flow](docs/images/setup-mode.png)
 
 *Choose between Meteocat station measurements and local measurements with Meteocat forecasts.*
 
@@ -113,7 +113,7 @@ The trigger activates when its condition changes from **false to true**. For exa
 
 ## Versioning
 
-- The current manifest version is `1.2.148` and matches the latest git tag.
+- The current manifest version is `1.2.149` and matches the latest git tag.
 
 ## Tests
 
@@ -133,7 +133,7 @@ The trigger activates when its condition changes from **false to true**. For exa
 2. Click **Add Integration**
 3. Search for **Meteocat (Community Edition)**
 4. Enter your **API key**
-5. Select **"XEMA Station"**
+5. Select **"Meteocat stations"** and add a station.
 6. Select the **region**
 7. Select the **weather station**
 8. Configure **update times** (default 06:00 and 14:00)
@@ -325,7 +325,7 @@ For each configured station, these entities are created:
 
 > **Note:** All entities are grouped under a single device named "{Station} {Code}" (e.g., "Barcelona YM")
 >
-> The device's **Diagnostics** group contains configured update times, daily/hourly forecast enabled status, and available location data. XEMA precipitation is accumulated rather than instantaneous intensity, so no external "Raining" binary sensor is created.
+> The device's **Diagnostics** group contains configured update times, daily/hourly forecast enabled status, and available location data. Meteocat station precipitation is accumulated rather than instantaneous intensity, so a separate "Raining" binary sensor is not provided.
 
 ### Local Station Mode (Local measurements and Meteocat forecast)
 
@@ -477,13 +477,13 @@ The integration is **optimized to save API quota** and ensure you reach the end 
 
 Data is updated as follows:
 
-1. **Station Data (XEMA)**: Updated **every hour** (at minute 0).
+1. **Meteocat Station Data**: Updated **every hour** (at minute 0).
 2. **Forecasts and Quotes**: Updated **ONLY** at scheduled times (by default at **06:00** and **14:00**).
 3. **Manually**: When you press the "Refresh data" button (updates everything).
 
 #### Quota Consumption per Update
 
-**Station Mode (XEMA)**:
+**Meteocat Station Mode**:
 - **Every hour**: 1 call (measurements + quotes)
 - **At forecast times**: 3 additional calls (forecast + hourly + quotes)
 - **Daily average**: ~30 calls (24 hours × 1 + 2 forecasts × 3)
@@ -496,14 +496,14 @@ Data is updated as follows:
 
 | Mode | Calls/day | Calls/month | Remaining quota* | Available manual updates |
 |------|-----------|-------------|------------------|-------------------------|
-| **Station XEMA** | ~30 | ~900 | ~100 | ~3/day (100÷30) |
+| **Meteocat Station** | ~30 | ~900 | ~100 | ~3/day (100÷30) |
 | **Local Station** | ~6 | ~180 | ~820 | ~27/day (820÷30) |
 
 \* Assuming 1000 calls/month quota (standard Predicció plan)
 
 #### Persistent Forecast Cache
 
-Forecasts are stored on disk and can be reused after a Home Assistant restart if they match the configured municipality and are no more than 24 hours old. If no usable forecast is available or it is older than 24 hours, the API is queried again during the first update after startup. This applies to both **Station XEMA Mode** and **Local Station Mode**; in XEMA mode, station measurements are still refreshed at startup.
+Forecasts are stored on disk and can be reused after a Home Assistant restart if they match the configured municipality and are no more than 24 hours old. If no usable forecast is available or it is older than 24 hours, the API is queried again during the first update after startup. This applies to both **Meteocat Station Mode** and **Local Station Mode**; in Meteocat Station Mode, station measurements are still refreshed at startup.
 
 The cache does not change the scheduled forecast update times. It is deleted when the corresponding integration entry is removed.
 
@@ -528,7 +528,7 @@ Configuration examples:
 Each entry creates a **"Refresh data"** button that allows you to force an immediate update when needed:
 
 - Does not affect scheduled updates
-- Consumes API quota (5 calls in Station XEMA mode, 4 in Local Station mode)
+- Consumes API quota (5 calls in Meteocat Station mode, 4 in Local Station mode)
 - Useful to get fresh data before an event or trip
 
 ## Events
@@ -537,7 +537,7 @@ Each integration entry fires an **event** (`meteocat_community_edition_data_upda
 
 This event contains the following information:
 
-- **`mode`**: Entry mode (`external` or `local`)
+- **`mode`**: Internal mode value (`external` for Meteocat stations, `local` for local stations)
 - **`station_code`**: Station code (only in Station Mode)
 - **`municipality_code`**: Municipality code (if available)
 - **`timestamp`**: Exact moment of the update (ISO 8601)
@@ -592,7 +592,7 @@ automation:
 
 ## Forecast Sensors Detail
 
-Both in **Station XEMA Mode** and **Local Station Mode**, additional sensors are created with raw forecast data. This is useful if you want to create custom cards or advanced automations.
+Both in **Meteocat Station Mode** and **Local Station Mode**, additional sensors are created with raw forecast data. This is useful if you want to create custom cards or advanced automations.
 
 ### Available sensors
 

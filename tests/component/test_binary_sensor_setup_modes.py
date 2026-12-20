@@ -31,7 +31,7 @@ def mock_coordinator():
     return coordinator
 
 async def test_binary_sensor_setup_external(hass: HomeAssistant, mock_coordinator):
-    """Test setup with external mode."""
+    """Test setup for Meteocat station mode."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={

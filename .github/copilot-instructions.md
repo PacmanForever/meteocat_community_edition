@@ -21,9 +21,9 @@ Integració custom de Home Assistant per consumir dades oficials de Meteocat i e
 
 - `api.py`: Client HTTP de Meteocat, retries, autenticació, decodificació i errors d'API.
 - `coordinator.py`: Coordinador central de dades, scheduling d'actualitzacions, quota API i fallback de dades.
-- `weather.py`: Entitats `weather` per a mode extern i local. La condició climàtica externa prioritza forecast horari i només cau al diari si està activat.
+- `weather.py`: Entitats `weather` per a l’Estació Meteocat i el mode local. La condició climàtica de l’Estació Meteocat prioritza forecast horari i només cau al diari si està activat.
 - `sensor.py`: Sensors de mesures, forecast, quota, timestamps, geogràfics, UTCI i Beaufort.
-- `config_flow.py`: Flux de configuració i opcions, amb suport per mode extern/local, predicció horària/diària i mapping de condicions.
+- `config_flow.py`: Flux de configuració i opcions, amb suport per a Estació Meteocat i mode local, predicció horària/diària i mapping de condicions.
 - `button.py`: Botons de refresh manual de mesures i predicció.
 - `binary_sensor.py`: Sensor diagnòstic d'estat d'actualització.
 - `device_trigger.py`: Triggers de dispositiu basats en esdeveniments de dades actualitzades.
@@ -56,12 +56,12 @@ Integració custom de Home Assistant per consumir dades oficials de Meteocat i e
 
 ## Lliçons apreses (no repetir errors)
 
-- **Condició externa**: No usar la variable XEMA `35` com a estat del cel; és precipitació. La condició en mode extern ha de prioritzar `forecast_hourly` i només usar `forecast` diari si està activat.
+- **Condició de l’Estació Meteocat**: No usar la variable XEMA `35` com a estat del cel; és precipitació. La condició de l’Estació Meteocat ha de prioritzar `forecast_hourly` i només usar `forecast` diari si està activat.
 - **Consum de quota**: Si la predicció diària està desactivada a la configuració, no s'ha d'usar com a fallback de condició ni forçar consum extra.
 - **Logs sensibles**: No logar `entry.data` complet ni fragments de l'API key.
 - **ConfigEntry**: No mutar `entry.options` directament; usar una variable local amb fallback (`entry.options or {}`).
 - **Reauth**: Evitar codi mort o estat residual després de `return self.async_abort(...)`.
-- **Weather entity**: Existeix tant en mode extern com en mode local; la documentació i docstrings han d'estar alineats amb això.
+- **Weather entity**: Existeix tant per a l’Estació Meteocat com per al mode local; la documentació i docstrings han d'estar alineats amb això.
 - **Actualitzacions**: Respectar el model de scheduling del coordinator per evitar consum innecessari d'API.
 - **Tests HA i timers**: Si un test mockeja `async_added_to_hass`, cal evitar deixar callbacks o timers registrats pel `super()` real, especialment els de sortida/posta de sol.
 

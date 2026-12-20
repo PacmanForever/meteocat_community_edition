@@ -75,7 +75,7 @@ class MeteocatQuotaSensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):
             "name": self._device_name,
             "manufacturer": MANUFACTURER,
             "sw_version": None,
-            "model": "Estaci\u00f3 XEMA" if mode == MODE_EXTERNAL else "Predicci\u00f3 Municipi",
+            "model": "Estaci\u00f3 Meteocat" if mode == MODE_EXTERNAL else "Predicci\u00f3 Municipi",
         }
 
         # Quota sensors are diagnostic information
@@ -225,7 +225,7 @@ class MeteocatQuotaSummarySensor(CoordinatorEntity[MeteocatCoordinator], SensorE
             "identifiers": {(DOMAIN, entry.entry_id)},
             "name": device_name,
             "manufacturer": MANUFACTURER,
-            "model": "Estació XEMA" if mode == MODE_EXTERNAL else "Predicció Municipi",
+            "model": "Estació Meteocat" if mode == MODE_EXTERNAL else "Predicció Municipi",
         }
 
     def _quota_plans(self) -> list[Any] | None:

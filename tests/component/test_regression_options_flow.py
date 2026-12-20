@@ -71,7 +71,7 @@ async def test_options_flow_forecast_validation_local_mode():
 
 @pytest.mark.asyncio
 async def test_options_flow_forecast_validation_external_mode():
-    """Test that forecast validation works for external mode stations."""
+    """Test that forecast validation works for Meteocat stations."""
     mock_entry = MagicMock()
     mock_entry.data = {
         CONF_MODE: MODE_EXTERNAL,
@@ -90,7 +90,7 @@ async def test_options_flow_forecast_validation_external_mode():
     flow.hass = MagicMock()
     flow.hass.config_entries = MagicMock()
 
-    # Test: disable both forecasts should trigger validation error for external mode
+    # Test: disabling both forecasts should trigger validation error for Meteocat stations
     user_input = {
         CONF_UPDATE_TIME_1: "08:00",
         CONF_UPDATE_TIME_2: "14:00",

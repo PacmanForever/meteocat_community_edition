@@ -9,7 +9,7 @@ from custom_components.meteocat_community_edition.weather import MeteocatWeather
 from custom_components.meteocat_community_edition.const import CONF_STATION_NAME, CONF_STATION_CODE
 
 async def test_is_night_external_station(hass):
-    """Test is_night uses station coordinates for External Station."""
+    """Test is_night uses Meteocat station coordinates."""
     coordinator = MagicMock()
     # Mock coordinator data with station metadata
     coordinator.data = {

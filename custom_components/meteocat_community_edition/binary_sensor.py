@@ -273,7 +273,7 @@ class MeteocatSmpAlertBinarySensor(
             "name": entity_name,
             "manufacturer": MANUFACTURER,
             "model": (
-                "Estació XEMA"
+                "Estació Meteocat"
                 if entry.data.get(CONF_MODE, MODE_EXTERNAL) == MODE_EXTERNAL
                 else "Predicció Municipi"
             ),
@@ -361,7 +361,7 @@ class MeteocatSmpAlertsEnabledBinarySensor(BinarySensorEntity):
             "name": entity_name,
             "manufacturer": MANUFACTURER,
             "model": (
-                "Estació XEMA"
+                "Estació Meteocat"
                 if entry.data.get(CONF_MODE, MODE_EXTERNAL) == MODE_EXTERNAL
                 else "Predicció Municipi"
             ),
@@ -405,7 +405,7 @@ class MeteocatForecastConfigurationBinarySensor(BinarySensorEntity):
             "name": device_name,
             "manufacturer": MANUFACTURER,
             "model": (
-                "Estació XEMA"
+                "Estació Meteocat"
                 if entry.data.get(CONF_MODE, MODE_EXTERNAL) == MODE_EXTERNAL
                 else "Predicció Municipi"
             ),
@@ -466,7 +466,7 @@ class MeteocatCalculatedConditionBinarySensor(
             ).lower().replace(" ", "_")
             code = entry.data.get(CONF_STATION_CODE, "").lower().replace(" ", "_")
             self.entity_id = f"binary_sensor.{base_name}_{code}_{condition}"
-            model = "Estació XEMA"
+            model = "Estació Meteocat"
         else:
             self.entity_id = (
                 f"binary_sensor.{entity_name.lower().replace(' ', '_')}_{condition}"

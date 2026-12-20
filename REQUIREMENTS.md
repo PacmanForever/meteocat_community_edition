@@ -22,7 +22,7 @@ This document outlines the specific requirements for the Meteocat Community Edit
 - Multi-language support (Catalan, Spanish, English)
 
 ### Operating Modes
-- **MODE_EXTERNAL (External Station Mode)**: Configuration based on XEMA weather stations with real-time measurements and forecasts
+- **MODE_EXTERNAL (Meteocat Station Mode)**: Configuration based on XEMA weather stations with real-time measurements and forecasts
 - **MODE_LOCAL (Local Station Mode)**: Configuration based on municipalities with forecasts combined with local sensor data
 
 ### API Integration
@@ -130,7 +130,7 @@ This document outlines the specific requirements for the Meteocat Community Edit
 
 ### Operating Modes
 
-#### MODE_EXTERNAL (External Station Mode)
+#### MODE_EXTERNAL (Meteocat Station Mode)
 - Configuration based on XEMA weather stations
 - Selection by region and station
 - Access to real-time measurements and forecasts from the station
@@ -142,7 +142,7 @@ This document outlines the specific requirements for the Meteocat Community Edit
 - Access to hourly and daily forecasts
 - **Weather Entity**: Creates a weather entity combining local sensor data with Meteocat forecasts
 
-### Sensors - MODE_EXTERNAL
+### Sensors - Estació Meteocat (MODE_EXTERNAL)
 
 #### Location Sensors
 - **Station Latitude**: Geographic coordinate (degrees)
@@ -196,7 +196,7 @@ This document outlines the specific requirements for the Meteocat Community Edit
 
 ### Buttons - Manual Refresh
 
-#### Refresh Measurements Button (MODE_EXTERNAL only)
+#### Refresh Measurements Button (Estació Meteocat, MODE_EXTERNAL only)
 - **Purpose**: Manually trigger measurement data refresh outside scheduled updates
 - **Entity ID**: `button.{station_name}_{station_code}_refresh_measurements`
 - **Icon**: mdi:refresh

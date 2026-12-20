@@ -78,7 +78,7 @@ async def test_async_setup_entry_local_mode_coverage(hass):
         ) == 1
 
 async def test_async_setup_entry_external_mode_coverage(hass):
-    """Test async_setup_entry coverage for external mode conditions."""
+    """Test async_setup_entry coverage for Meteocat station mode conditions."""
     entry = MagicMock()
     entry.entry_id = "test_entry_ext"
     entry.data = {

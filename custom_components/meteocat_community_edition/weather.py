@@ -129,7 +129,7 @@ class MeteocatWeather(SingleCoordinatorWeatherEntity[MeteocatCoordinator]):
         station_code = entry.data.get(CONF_STATION_CODE, "")
         station_name = entry.data[CONF_STATION_NAME]
         
-        self._attr_attribution = f"Estació {station_name} (externa) + Predicció Meteocat"
+        self._attr_attribution = f"Estació Meteocat {station_name} + Predicció Meteocat"
         
         # Visual name without code, but entity_id will include code
         self._attr_name = station_name
@@ -311,7 +311,7 @@ class MeteocatWeather(SingleCoordinatorWeatherEntity[MeteocatCoordinator]):
         lat = self._entry.data.get("municipality_lat")
         lon = self._entry.data.get("municipality_lon")
         
-        # If not found, check Station coordinates (External Mode)
+        # If not found, check Meteocat station coordinates.
         # Coordinator caches station data in: _station_data (hidden key) in entry
         if lat is None:
             station_data = self._entry.data.get("_station_data")

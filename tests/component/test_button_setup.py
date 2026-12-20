@@ -36,7 +36,7 @@ def mock_entry():
 
 @pytest.mark.asyncio
 async def test_async_setup_entry_external_mode(mock_hass, mock_coordinator, mock_entry):
-    """Test setup in external mode."""
+    """Test setup for Meteocat station mode."""
     mock_entry.runtime_data = mock_coordinator
     async_add_entities = MagicMock()
     

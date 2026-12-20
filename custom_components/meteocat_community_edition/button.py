@@ -70,7 +70,7 @@ async def _async_setup_station(
     buttons = []
     
     if mode == MODE_EXTERNAL:
-        # External mode: Two buttons (Measurements and Forecast)
+        # Meteocat station mode: Two buttons (Measurements and Forecast)
         buttons.append(
             MeteocatRefreshMeasurementsButton(coordinator, entry, entity_name, device_name, mode)
         )

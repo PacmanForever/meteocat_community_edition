@@ -169,7 +169,7 @@ async def test_coordinator_partial_fetch_errors(hass: HomeAssistant, mock_api):
 
 
 async def test_coordinator_uses_station_municipality_code_for_external_mode(hass: HomeAssistant):
-    """External mode should derive municipality_code from station_municipality_code when needed."""
+    """Meteocat station mode derives municipality_code from station metadata."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={

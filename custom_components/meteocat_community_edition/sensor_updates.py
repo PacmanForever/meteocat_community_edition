@@ -69,7 +69,7 @@ class MeteocatLastUpdateSensor(CoordinatorEntity[MeteocatCoordinator], SensorEnt
             "name": self._device_name,
             "manufacturer": MANUFACTURER,
             "sw_version": None,
-            "model": "Estaci\u00f3 XEMA" if mode == MODE_EXTERNAL else "Predicci\u00f3 Municipi",
+            "model": "Estaci\u00f3 Meteocat" if mode == MODE_EXTERNAL else "Predicci\u00f3 Municipi",
 
         }
 
@@ -94,7 +94,7 @@ class MeteocatLastUpdateSensor(CoordinatorEntity[MeteocatCoordinator], SensorEnt
 
 
 class MeteocatNextForecastUpdateSensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):
-    """Sensor showing next scheduled forecast update timestamp (External Mode)."""
+    """Sensor showing next scheduled forecast update timestamp for Meteocat stations."""
 
     _attr_attribution = ATTRIBUTION
     _attr_device_class = SensorDeviceClass.TIMESTAMP
@@ -127,7 +127,7 @@ class MeteocatNextForecastUpdateSensor(CoordinatorEntity[MeteocatCoordinator], S
             "name": self._device_name,
             "manufacturer": MANUFACTURER,
             "sw_version": None,
-            "model": "Estaci\u00f3 XEMA",
+            "model": "Estaci\u00f3 Meteocat",
         }
 
         self._attr_entity_category = EntityCategory.DIAGNOSTIC
@@ -149,7 +149,7 @@ class MeteocatNextForecastUpdateSensor(CoordinatorEntity[MeteocatCoordinator], S
 
 
 class MeteocatLastForecastUpdateSensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):
-    """Sensor showing last forecast update timestamp (External Mode)."""
+    """Sensor showing last forecast update timestamp for Meteocat stations."""
 
     _attr_attribution = ATTRIBUTION
     _attr_device_class = SensorDeviceClass.TIMESTAMP
@@ -182,7 +182,7 @@ class MeteocatLastForecastUpdateSensor(CoordinatorEntity[MeteocatCoordinator], S
             "name": self._device_name,
             "manufacturer": MANUFACTURER,
             "sw_version": None,
-            "model": "Estaci\u00f3 XEMA",
+            "model": "Estaci\u00f3 Meteocat",
         }
 
         self._attr_entity_category = EntityCategory.DIAGNOSTIC
@@ -241,7 +241,7 @@ class MeteocatLastAlertsUpdateSensor(CoordinatorEntity[MeteocatCoordinator], Sen
             "name": device_name,
             "manufacturer": MANUFACTURER,
             "sw_version": None,
-            "model": "Estació XEMA" if mode == MODE_EXTERNAL else "Predicció Municipi",
+            "model": "Estació Meteocat" if mode == MODE_EXTERNAL else "Predicció Municipi",
         }
         self._attr_entity_category = EntityCategory.DIAGNOSTIC
 
@@ -301,7 +301,7 @@ class MeteocatLastQuotesUpdateSensor(
             "name": device_name,
             "manufacturer": MANUFACTURER,
             "sw_version": None,
-            "model": "Estació XEMA" if mode == MODE_EXTERNAL else "Predicció Municipi",
+            "model": "Estació Meteocat" if mode == MODE_EXTERNAL else "Predicció Municipi",
         }
         self._attr_entity_category = EntityCategory.DIAGNOSTIC
 
@@ -382,7 +382,7 @@ class MeteocatNextUpdateSensor(CoordinatorEntity[MeteocatCoordinator], SensorEnt
             "name": self._device_name,
             "manufacturer": MANUFACTURER,
             "sw_version": None,
-            "model": "Estaci\u00f3 XEMA" if mode == MODE_EXTERNAL else "Predicci\u00f3 Municipi",
+            "model": "Estaci\u00f3 Meteocat" if mode == MODE_EXTERNAL else "Predicci\u00f3 Municipi",
 
         }
 
@@ -452,7 +452,7 @@ class MeteocatUpdateTimeSensor(SensorEntity):
             "name": self._device_name,
             "manufacturer": MANUFACTURER,
             "sw_version": None,
-            "model": "Estaci\u00f3 XEMA" if mode == MODE_EXTERNAL else "Predicci\u00f3 Municipi",
+            "model": "Estaci\u00f3 Meteocat" if mode == MODE_EXTERNAL else "Predicci\u00f3 Municipi",
         }
 
         self._attr_entity_registry_enabled_default = True

@@ -220,7 +220,7 @@ Cuando sugieras cambios o nueva funcionalidad:
 7. **Corrección de errores**: Todo bug fix debe incluir un test de regresión que reproduzca el error y verifique la solución.
 
 ### Contexto importante
-- Modo Estación (XEMA): Datos en tiempo real + predicciones
+- Modo Estación Meteocat: Datos en tiempo real + predicciones
 - Modo Municipal: Solo predicciones (para complementar estaciones locales)
 - Sensores de diagnóstico: `EntityCategory.DIAGNOSTIC`
 - Agrupación de dispositivos: Todas las entidades bajo un único dispositivo
