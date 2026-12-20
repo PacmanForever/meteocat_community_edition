@@ -131,7 +131,7 @@ Each icon below links directly to its local Meteocons SVG. The image overlays th
 
 ## Versioning
 
-- The current manifest version is `1.2.150` and matches the latest git tag.
+- The current manifest version is `1.2.151` and matches the latest git tag.
 
 ## Tests
 

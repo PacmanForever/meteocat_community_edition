@@ -1,7 +1,6 @@
 """Tests for the active SMP alerts image platform."""
 from __future__ import annotations
 
-import base64
 from unittest.mock import MagicMock, patch
 from xml.etree import ElementTree as ET
 
@@ -47,19 +46,16 @@ def _create_image(
 
 
 def _embedded_icon_ids(svg: bytes, role: str = "weather") -> list[str]:
-    """Extract the first group ID from each embedded icon."""
+    """Extract the first group ID from each inline icon SVG."""
     root = ET.fromstring(svg)
     icon_ids = []
-    for image in root.findall(f"{{{_SVG_NAMESPACE}}}image"):
-        if image.attrib["data-role"] != role:
+    for icon in root.findall(f"{{{_SVG_NAMESPACE}}}svg"):
+        if icon.attrib["data-role"] != role:
             continue
-        data_uri = image.attrib["href"]
-        encoded_svg = data_uri.removeprefix("data:image/svg+xml;base64,")
-        icon_root = ET.fromstring(base64.b64decode(encoded_svg))
         icon_ids.append(
             next(
                 node.attrib["id"]
-                for node in icon_root.iter()
+                for node in icon.iter()
                 if node.tag.endswith("g") and "id" in node.attrib
             )
         )
@@ -114,6 +110,7 @@ def test_image_is_empty_and_transparent_without_active_alerts(
     root = ET.fromstring(image.image())
 
     assert root.attrib["viewBox"] == "0 0 1 1"
+    assert not root.findall(f"{{{_SVG_NAMESPACE}}}svg")
     assert not root.findall(f"{{{_SVG_NAMESPACE}}}image")
     assert not root.findall(f"{{{_SVG_NAMESPACE}}}rect")
     assert root.get("fill") is None
@@ -132,38 +129,28 @@ def test_image_contains_animated_icon_for_each_active_alert(
     image = _create_image(hass, alerts)
     svg = image.image()
     root = ET.fromstring(svg)
-    images = root.findall(f"{{{_SVG_NAMESPACE}}}image")
-    weather_images = [
-        image for image in images if image.attrib["data-role"] == "weather"
+    icons = root.findall(f"{{{_SVG_NAMESPACE}}}svg")
+    weather_icons = [
+        icon for icon in icons if icon.attrib["data-role"] == "weather"
     ]
-    warning_images = [
-        image for image in images if image.attrib["data-role"] == "warning"
-    ]
-    embedded_svgs = [
-        base64.b64decode(
-            image.attrib["href"].removeprefix("data:image/svg+xml;base64,")
-        )
-        for image in weather_images
-    ]
-    embedded_badges = [
-        base64.b64decode(
-            image.attrib["href"].removeprefix("data:image/svg+xml;base64,")
-        )
-        for image in warning_images
+    warning_icons = [
+        icon for icon in icons if icon.attrib["data-role"] == "warning"
     ]
 
-    assert len(embedded_svgs) == len(alerts)
-    assert len(embedded_badges) == len(alerts)
+    assert len(weather_icons) == len(alerts)
+    assert len(warning_icons) == len(alerts)
+    assert not root.findall(f"{{{_SVG_NAMESPACE}}}image")
     assert root.attrib["height"] == "152"
     assert all(
-        image.attrib["y"] == "12"
-        for image in weather_images
+        icon.attrib["y"] == "12"
+        for icon in weather_icons
     )
     assert all(
         warning.attrib["x"]
         == str(int(weather.attrib["x"]) + 128 - 36 - 16)
-        and warning.attrib["y"] == str(int(weather.attrib["y"]) + 128 - 36 - 16 - 6)
-        for weather, warning in zip(weather_images, warning_images, strict=True)
+        and warning.attrib["y"]
+        == str(int(weather.attrib["y"]) + 128 - 36 - 16 - 6)
+        for weather, warning in zip(weather_icons, warning_icons, strict=True)
     )
     assert root.attrib["viewBox"] == "0 0 572 152"
     assert _embedded_icon_ids(svg) == [
@@ -173,10 +160,9 @@ def test_image_contains_animated_icon_for_each_active_alert(
         "extreme-snow",
     ]
     assert _embedded_icon_ids(svg, "warning") == ["Alert"] * len(alerts)
-    warning_root = ET.fromstring(embedded_badges[0])
     warning_colors = {
         node.attrib["id"]: node.attrib["fill"]
-        for node in warning_root.iter()
+        for node in warning_icons[0].iter()
         if node.tag.endswith("path")
     }
     assert warning_colors == {
@@ -186,16 +172,16 @@ def test_image_contains_animated_icon_for_each_active_alert(
     assert all(
         any(
             node.tag.rsplit("}", 1)[-1].startswith("animate")
-            for node in ET.fromstring(embedded_svg).iter()
+            for node in icon.iter()
         )
-        for embedded_svg in embedded_svgs
+        for icon in weather_icons
     )
     assert all(
         any(
             node.tag.rsplit("}", 1)[-1].startswith("animate")
-            for node in ET.fromstring(embedded_badge).iter()
+            for node in icon.iter()
         )
-        for embedded_badge in embedded_badges
+        for icon in warning_icons
     )
     assert root.get("fill") is None
 

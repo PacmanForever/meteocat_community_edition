@@ -1,10 +1,11 @@
 """Image platform for active SMP weather warnings."""
 from __future__ import annotations
 
-import base64
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
+from xml.etree import ElementTree as ET
+from xml.sax.saxutils import quoteattr
 
 from homeassistant.components.image import ImageEntity
 from homeassistant.core import HomeAssistant, callback
@@ -58,12 +59,42 @@ _EMPTY_SVG = (
 
 
 @lru_cache(maxsize=len(_ICON_BY_METEOR_KEY) + 1)
-def _icon_data_uri(icon_name: str) -> str:
-    """Return a locally bundled Meteocons SVG as a data URI."""
+def _icon_svg_parts(icon_name: str) -> tuple[str, str, str]:
+    """Return a bundled icon's viewBox, root attributes, and inline markup."""
     icon_path = _ICON_DIRECTORY / f"{icon_name}.svg"
-    icon_data = icon_path.read_bytes()
-    encoded_icon = base64.b64encode(icon_data).decode("ascii")
-    return f"data:image/svg+xml;base64,{encoded_icon}"
+    icon_root = ET.fromstring(icon_path.read_bytes())
+    view_box = icon_root.get("viewBox")
+    if view_box is None:
+        raise ValueError(f"Bundled Meteocons icon {icon_name!r} has no viewBox")
+
+    root_attributes = " ".join(
+        f"{name}={quoteattr(value)}"
+        for name, value in icon_root.attrib.items()
+        if name != "viewBox"
+    )
+    markup = "".join(
+        ET.tostring(child, encoding="unicode")
+        for child in icon_root
+    )
+    return view_box, root_attributes, markup
+
+
+def _inline_icon_svg(
+    icon_name: str,
+    x: int,
+    y: int,
+    size: int,
+    role: str,
+) -> str:
+    """Inline a Meteocons SVG so its SMIL animations remain active."""
+    view_box, root_attributes, markup = _icon_svg_parts(icon_name)
+    attributes = f" {root_attributes}" if root_attributes else ""
+    return (
+        f'<svg data-role="{role}" x="{x}" y="{y}" width="{size}" '
+        f'height="{size}" viewBox={quoteattr(view_box)} '
+        f'preserveAspectRatio="xMidYMid meet"{attributes}>'
+        f"{markup}</svg>"
+    )
 
 
 def _active_icon_names(alerts: list[dict[str, Any]]) -> tuple[str, ...]:
@@ -93,19 +124,26 @@ def _render_alerts_svg(alerts: list[dict[str, Any]]) -> bytes:
     for index, icon_name in enumerate(icon_names):
         x = _ICON_GAP + index * (_ICON_SIZE + _ICON_GAP)
         images.append(
-            f'<image data-role="weather" x="{x}" y="{_ICON_GAP}" '
-            f'width="{_ICON_SIZE}" '
-            f'height="{_ICON_SIZE}" href="{_icon_data_uri(icon_name)}" '
-            'preserveAspectRatio="xMidYMid meet"/>'
+            _inline_icon_svg(
+                icon_name,
+                x,
+                _ICON_GAP,
+                _ICON_SIZE,
+                "weather",
+            )
         )
         images.append(
-            f'<image data-role="warning" '
-            f'x="{x + _ICON_SIZE - _WARNING_BADGE_SIZE - _WARNING_BADGE_INSET}" '
-            f'y="{_ICON_GAP + _ICON_SIZE - _WARNING_BADGE_SIZE - _WARNING_BADGE_INSET - _WARNING_BADGE_UP_OFFSET}" '
-            f'width="{_WARNING_BADGE_SIZE}" '
-            f'height="{_WARNING_BADGE_SIZE}" '
-            f'href="{_icon_data_uri("warning-badge")}" '
-            'preserveAspectRatio="xMidYMid meet"/>'
+            _inline_icon_svg(
+                "warning-badge",
+                x + _ICON_SIZE - _WARNING_BADGE_SIZE - _WARNING_BADGE_INSET,
+                _ICON_GAP
+                + _ICON_SIZE
+                - _WARNING_BADGE_SIZE
+                - _WARNING_BADGE_INSET
+                - _WARNING_BADGE_UP_OFFSET,
+                _WARNING_BADGE_SIZE,
+                "warning",
+            )
         )
 
     return (
