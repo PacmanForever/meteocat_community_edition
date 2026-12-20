@@ -4,6 +4,7 @@ This integration provides weather data from the Meteocat API for Catalonia.
 
 Platforms:
 - Weather: Weather entity for both Meteocat station and local modes
+- Image: Animated SVG image for active SMP warnings
 - Sensor: All data sensors (forecasts, measurements, timestamps, quotas, geographic)
 - Binary Sensor: Health monitoring, calculated conditions, and SMP alerts
 - Button: Manual data refresh
@@ -48,7 +49,13 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 _RELOAD_STATE_KEY = f"{DOMAIN}_reload_state"
 
-PLATFORMS: list[Platform] = [Platform.WEATHER, Platform.SENSOR, Platform.BUTTON, Platform.BINARY_SENSOR]
+PLATFORMS: list[Platform] = [
+    Platform.WEATHER,
+    Platform.SENSOR,
+    Platform.BUTTON,
+    Platform.BINARY_SENSOR,
+    Platform.IMAGE,
+]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 

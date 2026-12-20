@@ -1,10 +1,32 @@
 """Helpers for filtering Meteocat SMP warnings."""
 from __future__ import annotations
 
+import unicodedata
 from datetime import datetime
 from typing import Any
 
 from homeassistant.util import dt as dt_util
+
+SMP_METEOR_NAMES = {
+    "rain_accumulation": "acumulacio de pluja",
+    "rain_intensity": "intensitat de pluja",
+    "wind": "vent",
+    "heat": "calor",
+    "cold": "fred",
+    "sea_state": "estat de la mar",
+    "snow": "neu",
+    "night_heat": "calor nocturna",
+    "violent_weather": "temps violent",
+}
+
+
+def normalize_smp_meteor(meteor: Any) -> str:
+    """Normalize an SMP meteor name for comparisons."""
+    return "".join(
+        character
+        for character in unicodedata.normalize("NFD", str(meteor).casefold())
+        if unicodedata.category(character) != "Mn"
+    )
 
 
 def _contains_comarca(value: Any, comarca_code: str) -> bool:

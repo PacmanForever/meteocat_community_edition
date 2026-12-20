@@ -37,6 +37,7 @@
 - 🌡️ **Updated weather data** from Meteocat stations
 - 📊 **Hourly forecasts** (72 hours) and **daily forecasts** (8 days)
 - 📈 **API quota sensors** to monitor usage
+- 🖼️ **Active alerts**: Animated transparent SVG image with one icon for each active warning
 - 🏢 **Multiple stations** configurable
 - 🏙️ **Local Station Mode** to combine local data with official forecasts
 - 🌍 Translations in **Catalan**, **Spanish**, and **English**
@@ -113,7 +114,7 @@ The trigger activates when its condition changes from **false to true**. For exa
 
 ## Versioning
 
-- The current manifest version is `1.2.149` and matches the latest git tag.
+- The current manifest version is `1.2.150` and matches the latest git tag.
 
 ## Tests
 
@@ -836,6 +837,7 @@ This project is licensed under GPL-3.0 - see [LICENSE](LICENSE) for details.
 
 - [Meteorological Service of Catalonia](https://www.meteo.cat/) for providing the API
 - Home Assistant community
+- [Meteocons](https://github.com/basmilius/meteocons) by Bas Milius for the animated weather icons. Many thanks for the artwork. MIT license: [see the license file](custom_components/meteocat_community_edition/alert_icons/meteocons/LICENSE).
 
 ## Disclaimer
 

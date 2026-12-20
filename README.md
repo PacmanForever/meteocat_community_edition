@@ -37,6 +37,7 @@ Integració **comunitària** i **no oficial** per a Home Assistant del Servei Me
 - 🌡️ **Dades meteorològiques actualitzades** de les estacions Meteocat
 - 📊 **Prediccions horàries** (72 hores) i **diàries** (8 dies)
 - 📈 **Sensors de quotes API** per controlar l'ús
+- 🖼️ **Avisos actius**: Imatge SVG transparent i animada amb una icona per cada avís vigent
 - 🏢 **Múltiples estacions** configurables
 - 🏙️ **Mode Estació Local** per combinar sensors propis amb prediccions oficials
 - 🌡️ **Sensors binaris calculats** per indicar glaçada, pluja, vent i xafogor quan hi ha les dades necessàries
@@ -169,7 +170,7 @@ El càlcul de Magnus és `γ = ln(HR / 100) + 17,625 × T / (243,04 + T)` i `pun
 
 ## Versionat
 
-- La versió actual del manifest és `1.2.149` i coincideix amb l'últim tag de git.
+- La versió actual del manifest és `1.2.150` i coincideix amb l'últim tag de git.
 
 ## Tests
 
@@ -817,6 +818,7 @@ Aquest projecte està llicenciat sota GPL-3.0 - veure [LICENSE](LICENSE) per det
 
 - [Servei Meteorològic de Catalunya](https://www.meteo.cat/) per proporcionar l'API
 - Comunitat de Home Assistant
+- [Meteocons](https://github.com/basmilius/meteocons) de Bas Milius, per les icones meteorològiques animades. Moltes gràcies per la seva feina. Llicència MIT: [vegeu el fitxer de llicència](custom_components/meteocat_community_edition/alert_icons/meteocons/LICENSE).
 
 ## Disclaimer
 

@@ -5,6 +5,11 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.150] - 2026-12-20
+
+### Afegit
+- Entitat d'imatge «Avisos actius» amb SVG animat i transparent dels avisos SMP vigents, reutilitzant les dades existents i sense consultes addicionals a l'API.
+
 ## [1.2.149] - 2026-12-20
 
 ### Canviat

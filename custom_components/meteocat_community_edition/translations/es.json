@@ -672,6 +672,11 @@
       "refresh_quotes": {
         "name": "Actualizar cuotas"
       }
+    },
+    "image": {
+      "active_alerts": {
+        "name": "Avisos activos"
+      }
     }
   }
 }

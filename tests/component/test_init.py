@@ -109,6 +109,7 @@ async def test_async_setup_entry_external_mode(mock_hass, mock_entry_estacio):
         assert Platform.WEATHER in platforms
         assert Platform.SENSOR in platforms
         assert Platform.BUTTON in platforms
+        assert Platform.IMAGE in platforms
         
         # Should register update listener
         mock_entry_estacio.add_update_listener.assert_called_once()
@@ -142,7 +143,8 @@ async def test_async_setup_entry_local_mode(mock_hass, mock_entry_municipi):
         assert Platform.SENSOR in platforms
         assert Platform.BUTTON in platforms
         assert Platform.BINARY_SENSOR in platforms
-        assert len(platforms) == 4
+        assert Platform.IMAGE in platforms
+        assert len(platforms) == 5
 
 
 @pytest.mark.asyncio
@@ -227,6 +229,7 @@ async def test_async_unload_entry_external_mode(mock_hass, mock_entry_estacio):
     assert Platform.WEATHER in platforms
     assert Platform.SENSOR in platforms
     assert Platform.BUTTON in platforms
+    assert Platform.IMAGE in platforms
     
     mock_coordinator.async_shutdown.assert_awaited_once()
 
@@ -250,7 +253,8 @@ async def test_async_unload_entry_local_mode(mock_hass, mock_entry_municipi):
     assert Platform.SENSOR in platforms
     assert Platform.BUTTON in platforms
     assert Platform.BINARY_SENSOR in platforms
-    assert len(platforms) == 4
+    assert Platform.IMAGE in platforms
+    assert len(platforms) == 5
 
 
 @pytest.mark.asyncio
@@ -278,7 +282,8 @@ async def test_platforms_constant():
     assert Platform.SENSOR in PLATFORMS
     assert Platform.BUTTON in PLATFORMS
     assert Platform.BINARY_SENSOR in PLATFORMS
-    assert len(PLATFORMS) == 4
+    assert Platform.IMAGE in PLATFORMS
+    assert len(PLATFORMS) == 5
 
 
 @pytest.mark.asyncio

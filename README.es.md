@@ -37,6 +37,7 @@ Integración **comunitaria** y **no oficial** para Home Assistant del Servicio M
 - 🌡️ **Datos meteorológicos actualizados** de las estaciones Meteocat
 - 📊 **Predicciones horarias** (72 horas) y **diarias** (8 días)
 - 📈 **Sensores de cuotas API** para controlar el uso
+- 🖼️ **Avisos activos**: Imagen SVG transparente y animada con un icono por cada aviso vigente
 - 🏢 **Múltiples estaciones** configurables
 - 🏙️ **Modo Estación Local** para combinar datos locales con predicciones oficiales
 - 🌍 Traducciones en **catalán**, **castellano** e **inglés**
@@ -113,7 +114,7 @@ El desencadenante se activa cuando la condición cambia de **falsa a verdadera**
 
 ## Versionado
 
-- La versión actual del manifest es `1.2.149` y coincide con el último tag de git.
+- La versión actual del manifest es `1.2.150` y coincide con el último tag de git.
 
 ## Tests
 
@@ -845,6 +846,7 @@ Este proyecto está licenciado bajo GPL-3.0 - ver [LICENSE](LICENSE) para detall
 
 - [Servicio Meteorológico de Cataluña](https://www.meteo.cat/) por proporcionar la API
 - Comunidad de Home Assistant
+- [Meteocons](https://github.com/basmilius/meteocons) de Bas Milius, por los iconos meteorológicos animados. Muchas gracias por su trabajo. Licencia MIT: [consulta el archivo de licencia](custom_components/meteocat_community_edition/alert_icons/meteocons/LICENSE).
 
 ## Disclaimer
 

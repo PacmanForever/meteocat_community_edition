@@ -363,6 +363,26 @@ def test_smp_active_alert_sensor_names():
     )
 
 
+def test_smp_active_alert_image_translation():
+    """The active-alert image is named in every supported language."""
+    expected_names = {
+        "ca": "Avisos actius",
+        "en": "Active alerts",
+        "es": "Avisos activos",
+    }
+
+    for language, expected_name in expected_names.items():
+        assert (
+            load_translation(language)["entity"]["image"]["active_alerts"]["name"]
+            == expected_name
+        )
+
+    assert (
+        load_strings()["entity"]["image"]["active_alerts"]["name"]
+        == expected_names["en"]
+    )
+
+
 def test_smp_alert_sensor_states_are_activated_or_deactivated():
     """SMP alert sensors use ordinary localized on/off states."""
     alert_keys = (

@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import logging
 import math
-import unicodedata
 from typing import Any
 
 from homeassistant.components.binary_sensor import (
@@ -44,6 +43,7 @@ from .const import (
 )
 from .coordinator import MeteocatConfigEntry, MeteocatCoordinator
 from .hub import station_entries_for_platform
+from .smp import SMP_METEOR_NAMES, normalize_smp_meteor
 from .utils import calculate_dew_point
 
 _LOGGER = logging.getLogger(__name__)
@@ -72,17 +72,6 @@ _CONDITION_ICONS = {
     "raining": "mdi:weather-rainy",
     "windy": "mdi:weather-windy",
     "muggy": "mdi:water-percent",
-}
-_SMP_METEORS = {
-    "rain_accumulation": "acumulacio de pluja",
-    "rain_intensity": "intensitat de pluja",
-    "wind": "vent",
-    "heat": "calor",
-    "cold": "fred",
-    "sea_state": "estat de la mar",
-    "snow": "neu",
-    "night_heat": "calor nocturna",
-    "violent_weather": "temps violent",
 }
 _SMP_METEOR_ENTITY_ID_SLUGS = {
     "rain_accumulation": "rain_accumulation",
@@ -198,7 +187,7 @@ async def _async_setup_station(
     ]
     entities.extend(
         MeteocatSmpAlertBinarySensor(coordinator, entry, entity_name, meteor_key)
-        for meteor_key in _SMP_METEORS
+        for meteor_key in SMP_METEOR_NAMES
     )
 
     if mode == MODE_EXTERNAL:
@@ -296,16 +285,10 @@ class MeteocatSmpAlertBinarySensor(
         if self._meteor_key is None:
             return alerts
 
-        expected_meteor = _SMP_METEORS[self._meteor_key]
+        expected_meteor = SMP_METEOR_NAMES[self._meteor_key]
         matching_alerts = []
         for alert in alerts:
-            meteor = alert.get("meteor", "")
-            normalized = "".join(
-                character
-                for character in unicodedata.normalize("NFD", str(meteor).casefold())
-                if unicodedata.category(character) != "Mn"
-            )
-            if normalized == expected_meteor:
+            if normalize_smp_meteor(alert.get("meteor", "")) == expected_meteor:
                 matching_alerts.append(alert)
         return matching_alerts
 

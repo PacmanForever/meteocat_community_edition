@@ -673,6 +673,11 @@
       "refresh_quotes": {
         "name": "Refresh Quotes"
       }
+    },
+    "image": {
+      "active_alerts": {
+        "name": "Active alerts"
+      }
     }
   }
 }
