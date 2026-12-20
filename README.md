@@ -151,6 +151,7 @@ Per modificar o eliminar una automatització existent, torna a obrir les opcions
 
 - **Botons d'actualització**: Els botons "Actualitzar Mesures" i "Actualitzar Predicció" ara sempre mostren una icona.
 - **Sensors binaris de condició**: «Està glaçant» (temperatura ≤ 0 °C), «Està plovent» (intensitat de pluja > 0), «Fa vent» (velocitat del vent > 0) i «Fa xafogor» (punt de rosada ≥ 18 °C). Només es creen si les dades necessàries estan disponibles.
+- **Imatge «Avisos actius»**: Mostra una icona animada amb un distintiu groc per cada avís vigent, en una sola línia i sense fer consultes addicionals a l'API.
 
 El punt de rosada per a «Fa xafogor» s'obté de manera diferent segons el mode:
 
@@ -159,6 +160,22 @@ El punt de rosada per a «Fa xafogor» s'obté de manera diferent segons el mode
 
 El càlcul de Magnus és `γ = ln(HR / 100) + 17,625 × T / (243,04 + T)` i `punt de rosada = 243,04 × γ / (17,625 - γ)`, on `T` és la temperatura en °C i `HR` la humitat relativa en percentatge. El sensor «Fa xafogor» s'activa quan el punt de rosada és igual o superior a 18 °C.
 - **Grup Diagnòstics del dispositiu**: Inclou la comarca, el municipi, les coordenades, les hores configurades i l'estat de les prediccions. Els sensors de predicció diària/horària apareixen entre els sensors normals; les dades del pronòstic s'exposen a l'atribut `forecast_ha` quan hi ha dades disponibles.
+
+### Avisos SMP i icones
+
+Cada icona de la taula apunta directament al seu SVG Meteocons local. La imatge hi superposa el distintiu groc <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/warning-badge.svg" width="24" alt="Distintiu d'avís groc">.
+
+| # | Tipus d'avís SMP | Icona final | SVG Meteocons |
+|---|---|---|---|
+| 1 | Acumulació de pluja | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/raindrop.svg" width="48" alt="Gota de pluja"> | `raindrop` |
+| 2 | Intensitat de pluja | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/extreme-rain.svg" width="48" alt="Pluja intensa"> | `extreme-rain` |
+| 3 | Vent | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/wind.svg" width="48" alt="Vent"> | `wind` |
+| 4 | Calor | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/thermometer-sun.svg" width="48" alt="Calor"> | `thermometer-sun` |
+| 5 | Fred | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/thermometer-snow.svg" width="48" alt="Fred"> | `thermometer-snow` |
+| 6 | Estat de la mar | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/water-tide-high.svg" width="48" alt="Estat de la mar"> | `water-tide-high` |
+| 7 | Neu | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/extreme-snow.svg" width="48" alt="Neu intensa"> | `extreme-snow` |
+| 8 | Calor nocturna | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/thermometer-moon.svg" width="48" alt="Calor nocturna"> | `thermometer-moon` |
+| 9 | Temps violent | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/thunderstorms-extreme.svg" width="48" alt="Temps violent"> | `thunderstorms-extreme` |
 
 ## Opcions avançades
 

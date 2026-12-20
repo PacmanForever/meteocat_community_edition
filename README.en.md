@@ -103,6 +103,23 @@ The trigger activates when its condition changes from **false to true**. For exa
 - **Update buttons**: The "Refresh Measurements" and "Refresh Forecast" buttons now always show an icon.
 - **Calculated condition binary sensors**: Freezing (temperature ≤ 0 °C), Raining (rain intensity > 0), Windy (wind speed > 0), and Muggy (UTCI > 25 °C). Each is created only when its required inputs are available.
 - **Device Diagnostics group**: Shows comarca, municipality, coordinates, configured update times, and whether daily/hourly forecasts are enabled. Daily/hourly forecast sensors appear with regular sensors; forecast data is exposed in the `forecast_ha` attribute when available.
+- **Active alerts image**: Displays one animated icon with a yellow warning badge for each active warning, in a single row and without additional API requests.
+
+### SMP warnings and icons
+
+Each icon below links directly to its local Meteocons SVG. The image overlays the yellow warning badge <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/warning-badge.svg" width="24" alt="Yellow warning badge">.
+
+| # | SMP warning type | Final icon | Meteocons SVG |
+|---|---|---|---|
+| 1 | Rain accumulation | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/raindrop.svg" width="48" alt="Raindrop"> | `raindrop` |
+| 2 | Rain intensity | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/extreme-rain.svg" width="48" alt="Heavy rain"> | `extreme-rain` |
+| 3 | Wind | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/wind.svg" width="48" alt="Wind"> | `wind` |
+| 4 | Heat | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/thermometer-sun.svg" width="48" alt="Heat"> | `thermometer-sun` |
+| 5 | Cold | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/thermometer-snow.svg" width="48" alt="Cold"> | `thermometer-snow` |
+| 6 | Sea state | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/water-tide-high.svg" width="48" alt="Sea state"> | `water-tide-high` |
+| 7 | Snow | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/extreme-snow.svg" width="48" alt="Heavy snow"> | `extreme-snow` |
+| 8 | Night heat | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/thermometer-moon.svg" width="48" alt="Night heat"> | `thermometer-moon` |
+| 9 | Severe weather | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/thunderstorms-extreme.svg" width="48" alt="Severe weather"> | `thunderstorms-extreme` |
 
 ## Advanced options
 

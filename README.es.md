@@ -103,6 +103,23 @@ El desencadenante se activa cuando la condición cambia de **falsa a verdadera**
 - **Botones de actualización**: Los botones "Actualizar Medidas" y "Actualizar Predicción" ahora siempre muestran un icono.
 - **Sensores binarios de condición calculados**: Helando (temperatura ≤ 0 °C), Lloviendo (intensidad de lluvia > 0), Ventando (velocidad del viento > 0) y Bochorno (UTCI > 25 °C). Solo se crean cuando están disponibles las entradas necesarias.
 - **Grupo Diagnósticos del dispositivo**: Muestra comarca, municipio, coordenadas, horas configuradas y estado de las predicciones. Los sensores de predicción diaria/horaria aparecen entre los sensores normales; los datos del pronóstico se exponen en el atributo `forecast_ha` cuando hay datos disponibles.
+- **Imagen de avisos activos**: Muestra un icono animado con distintivo amarillo por cada aviso vigente, en una sola fila y sin consultas adicionales a la API.
+
+### Avisos SMP e iconos
+
+Cada icono de la tabla enlaza directamente con su SVG local de Meteocons. La imagen superpone el distintivo amarillo <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/warning-badge.svg" width="24" alt="Distintivo amarillo de aviso">.
+
+| # | Tipo de aviso SMP | Icono final | SVG Meteocons |
+|---|---|---|---|
+| 1 | Acumulación de lluvia | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/raindrop.svg" width="48" alt="Gota de lluvia"> | `raindrop` |
+| 2 | Intensidad de lluvia | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/extreme-rain.svg" width="48" alt="Lluvia intensa"> | `extreme-rain` |
+| 3 | Viento | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/wind.svg" width="48" alt="Viento"> | `wind` |
+| 4 | Calor | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/thermometer-sun.svg" width="48" alt="Calor"> | `thermometer-sun` |
+| 5 | Frío | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/thermometer-snow.svg" width="48" alt="Frío"> | `thermometer-snow` |
+| 6 | Estado del mar | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/water-tide-high.svg" width="48" alt="Estado del mar"> | `water-tide-high` |
+| 7 | Nieve | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/extreme-snow.svg" width="48" alt="Nieve intensa"> | `extreme-snow` |
+| 8 | Calor nocturno | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/thermometer-moon.svg" width="48" alt="Calor nocturno"> | `thermometer-moon` |
+| 9 | Tiempo violento | <img src="custom_components/meteocat_community_edition/alert_icons/meteocons/line/thunderstorms-extreme.svg" width="48" alt="Tiempo violento"> | `thunderstorms-extreme` |
 
 ## Opciones avanzadas
 
