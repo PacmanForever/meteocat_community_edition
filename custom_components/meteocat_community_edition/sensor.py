@@ -124,6 +124,59 @@ async def async_setup_entry(
         await _async_setup_station(hass, station_entry, add_station_entities)
 
 
+def _create_quota_entities(
+    coordinator: MeteocatCoordinator,
+    entry: MeteocatConfigEntry,
+    entity_name: str,
+    device_name: str,
+    mode: str,
+    station_code: str | None,
+) -> list[SensorEntity]:
+    """Create per-plan quota sensors from the coordinator's current data."""
+    data = coordinator.data
+    quotes = data.get("quotes") if isinstance(data, dict) else None
+    plans = quotes.get("plans") if isinstance(quotes, dict) else None
+    if not isinstance(plans, list):
+        return []
+
+    entities: list[SensorEntity] = []
+    for plan in plans:
+        if not isinstance(plan, dict) or not isinstance(plan.get("nom"), str):
+            continue
+
+        plan_name = plan["nom"].lower()
+        if "refer" in plan_name or "xdde" in plan_name:
+            continue
+        if mode == MODE_LOCAL and "xema" in plan_name:
+            continue
+
+        plan_station_code = station_code if mode == MODE_EXTERNAL else None
+        entities.extend(
+            [
+                MeteocatQuotaSensor(
+                    coordinator,
+                    entry,
+                    plan,
+                    entity_name,
+                    device_name,
+                    mode,
+                    plan_station_code,
+                ),
+                MeteocatEstimatedDaysRemainingSensor(
+                    coordinator,
+                    entry,
+                    plan,
+                    entity_name,
+                    device_name,
+                    mode,
+                    plan_station_code,
+                ),
+            ]
+        )
+
+    return entities
+
+
 async def _async_setup_station(
     hass: HomeAssistant,
     entry: MeteocatConfigEntry,
@@ -251,47 +304,15 @@ async def _async_setup_station(
                 MeteocatMunicipalityLongitudeSensor(coordinator, entry, entity_name, entity_name_with_code, municipality_code)
             )
     
-    # Create quota sensors (for both modes)
-    if coordinator.data and coordinator.data.get("quotes"):
-        quotes = coordinator.data["quotes"]
-        
-        # API returns: {"client": {"nom": "..."}, "plans": [{...}, {...}]}
-        if isinstance(quotes, dict) and "plans" in quotes:
-            for plan in quotes.get("plans", []):
-                if isinstance(plan, dict) and "nom" in plan:
-                    plan_name = plan.get("nom", "").lower()
-                    
-                    # Filter out Referència and XDDE plans (never used)
-                    if "refer" in plan_name or "xdde" in plan_name:
-                        continue
-                        
-                    # Filter out XEMA plan in LOCAL mode (never used)
-                    if mode == MODE_LOCAL and "xema" in plan_name:
-                        continue
-                        
-                    entities.append(
-                        MeteocatQuotaSensor(
-                            coordinator,
-                            entry,
-                            plan,
-                            entity_name,
-                            entity_name_with_code,
-                            mode,
-                            station_code if mode == MODE_EXTERNAL else None,
-                        )
-                    )
-                    # Add estimation sensors
-                    entities.append(
-                        MeteocatEstimatedDaysRemainingSensor(
-                            coordinator,
-                            entry,
-                            plan,
-                            entity_name,
-                            entity_name_with_code,
-                            mode,
-                            station_code if mode == MODE_EXTERNAL else None,
-                        )
-                    )
+    quota_entities = _create_quota_entities(
+        coordinator,
+        entry,
+        entity_name,
+        entity_name_with_code,
+        mode,
+        station_code if mode == MODE_EXTERNAL else None,
+    )
+    entities.extend(quota_entities)
     
     entities.append(
         MeteocatQuotaSummarySensor(
@@ -368,3 +389,31 @@ async def _async_setup_station(
     
     
     async_add_entities(entities)
+
+    added_quota_unique_ids = {
+        entity.unique_id for entity in quota_entities
+    }
+
+    def _add_new_quota_entities() -> None:
+        """Add quota entities for plans that arrived after platform setup."""
+        new_entities = [
+            entity
+            for entity in _create_quota_entities(
+                coordinator,
+                entry,
+                entity_name,
+                entity_name_with_code,
+                mode,
+                station_code if mode == MODE_EXTERNAL else None,
+            )
+            if entity.unique_id not in added_quota_unique_ids
+        ]
+        if new_entities:
+            added_quota_unique_ids.update(
+                entity.unique_id for entity in new_entities
+            )
+            async_add_entities(new_entities)
+
+    entry.async_on_unload(
+        coordinator.async_add_listener(_add_new_quota_entities)
+    )

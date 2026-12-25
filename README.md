@@ -187,7 +187,7 @@ Cada icona de la taula apunta directament al seu SVG Meteocons local. La imatge 
 
 ## Versionat
 
-- La versió actual del manifest és `1.2.151` i coincideix amb l'últim tag de git.
+- La versió actual del manifest és `1.2.152` i coincideix amb l'últim tag de git.
 
 ## Tests
 

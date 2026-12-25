@@ -7,8 +7,12 @@ from custom_components.meteocat_community_edition.sensor import (
     MeteocatLastQuotesUpdateSensor,
     MeteocatLastUpdateSensor,
     MeteocatNextUpdateSensor,
+    MeteocatQuotaSensor,
     MeteocatQuotaSummarySensor,
     async_setup_entry,
+)
+from custom_components.meteocat_community_edition.sensor_quota import (
+    MeteocatEstimatedDaysRemainingSensor,
 )
 from custom_components.meteocat_community_edition.const import DOMAIN, MODE_LOCAL, MODE_EXTERNAL, CONF_MODE
 
@@ -159,3 +163,50 @@ async def test_async_setup_preserves_disabled_entities(hass):
         await async_setup_entry(hass, entry, async_add_entities)
         
         mock_registry.async_update_entity.assert_not_called()
+
+
+async def test_quota_sensors_are_added_when_quotes_arrive_after_setup(hass):
+    """Add per-plan quota entities after an initially empty quota response."""
+    entry = MagicMock()
+    entry.entry_id = "test_entry_late_quotes"
+    entry.data = {
+        CONF_MODE: MODE_LOCAL,
+        "municipality_name": "Test Muni",
+    }
+
+    coordinator = MagicMock()
+    coordinator.data = {}
+    coordinator.enable_forecast_hourly = False
+    coordinator.enable_forecast_daily = False
+    coordinator.update_time_3 = None
+    entry.runtime_data = coordinator
+    async_add_entities = MagicMock()
+
+    with patch(
+        "custom_components.meteocat_community_edition.sensor.er.async_get",
+        return_value=MagicMock(entities={}),
+    ):
+        await async_setup_entry(hass, entry, async_add_entities)
+
+    coordinator.async_add_listener.assert_called_once()
+    add_quota_entities = coordinator.async_add_listener.call_args.args[0]
+    coordinator.data = {
+        "quotes": {
+            "plans": [
+                {"nom": "Prediccio_100", "consultesRestants": 90},
+                {"nom": "Quota", "consultesRestants": 200},
+            ]
+        }
+    }
+
+    add_quota_entities()
+
+    added = async_add_entities.call_args.args[0]
+    assert sum(type(entity) is MeteocatQuotaSensor for entity in added) == 2
+    assert sum(
+        isinstance(entity, MeteocatEstimatedDaysRemainingSensor)
+        for entity in added
+    ) == 2
+
+    add_quota_entities()
+    assert async_add_entities.call_count == 2

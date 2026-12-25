@@ -131,7 +131,7 @@ Cada icono de la tabla enlaza directamente con su SVG local de Meteocons. La ima
 
 ## Versionado
 
-- La versión actual del manifest es `1.2.151` y coincide con el último tag de git.
+- La versión actual del manifest es `1.2.152` y coincide con el último tag de git.
 
 ## Tests
 

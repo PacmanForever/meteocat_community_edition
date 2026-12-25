@@ -5,6 +5,11 @@ Tots els canvis notables del projecte es documenten aquí.
 El format es basa en [Keep a Changelog](https://keepachangelog.com/ca/1.0.0/),
 i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 
+## [1.2.152] - 2026-12-25
+
+### Arreglat
+- Els sensors de quota i dies disponibles s'afegeixen quan les dades de quotes arriben després de carregar la plataforma.
+
 ## [1.2.151] - 2026-12-20
 
 ### Arreglat
