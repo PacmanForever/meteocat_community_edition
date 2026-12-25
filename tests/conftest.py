@@ -17,7 +17,16 @@ def event_loop():
     loop.close()
 
 def pytest_configure(config):
-    """Enable socket for Windows tests globally."""
+    """Apply test compatibility setup before fixtures run."""
+    from habluetooth import util as habluetooth_util
+
+    if not hasattr(habluetooth_util, "recover_adapter"):
+        def recover_adapter_compat(*args: object, **kwargs: object) -> None:
+            """Provide the patch target expected by the HA test plugin."""
+            del args, kwargs
+
+        setattr(habluetooth_util, "recover_adapter", recover_adapter_compat)
+
     # This is a hack to bypass pytest-socket on Windows where ProactorEventLoop needs it
     try:
         from pytest_socket import enable_socket
