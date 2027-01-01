@@ -414,6 +414,7 @@ class MeteocatESISensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):
 
     _attr_has_entity_name = True
     _attr_translation_key = "esi_index"
+    _attr_entity_id_suffix = "esi_index"
     _attr_device_class = None
     _attr_native_unit_of_measurement = None
     _attr_state_class = SensorStateClass.MEASUREMENT
@@ -431,16 +432,18 @@ class MeteocatESISensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):
         self._entry = entry
         self._mode = entry.data.get(CONF_MODE)
         self._device_name = device_name
-        self._attr_unique_id = f"{entry.entry_id}_esi_index"
+        self._attr_unique_id = f"{entry.entry_id}_{self._attr_entity_id_suffix}"
         station_code = entry.data.get(CONF_STATION_CODE, "")
         base_name = device_name.replace(f" {station_code}", "").lower().replace(
             " ", "_"
         )
         if self._mode == MODE_EXTERNAL and station_code:
             code_lower = station_code.lower().replace(" ", "_")
-            self.entity_id = f"sensor.{base_name}_{code_lower}_{self._attr_translation_key}"
+            self.entity_id = (
+                f"sensor.{base_name}_{code_lower}_{self._attr_entity_id_suffix}"
+            )
         else:
-            self.entity_id = f"sensor.{base_name}_{self._attr_translation_key}"
+            self.entity_id = f"sensor.{base_name}_{self._attr_entity_id_suffix}"
 
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
@@ -590,7 +593,8 @@ class MeteocatESISensor(CoordinatorEntity[MeteocatCoordinator], SensorEntity):
 class MeteocatESILiteralSensor(MeteocatESISensor):
     """Text classification of the European Snow Index."""
 
-    _attr_translation_key = "esi_literal"
+    _attr_translation_key = "esi_description"
+    _attr_entity_id_suffix = "esi_literal"
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_state_class = None
     _attr_options = ["snow", "mixed", "rain"]
@@ -604,7 +608,6 @@ class MeteocatESILiteralSensor(MeteocatESISensor):
     ) -> None:
         """Initialize the literal ESI sensor."""
         super().__init__(coordinator, entry, device_name)
-        self._attr_unique_id = f"{entry.entry_id}_esi_literal"
 
     def _set_esi_value(self, esi: float | None) -> None:
         """Set the translated precipitation type from ESI."""

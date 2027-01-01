@@ -143,8 +143,7 @@
           "title": "Configura la connexió de l'estació a l'API",
           "description": "Cada estació té les seves pròpies credencials i configuració.",
           "data": {
-            "api_key": "Clau API",
-            "api_base_url": "URL base de l'API"
+            "api_key": "Clau API"
           }
         },
         "comarca": {
@@ -461,10 +460,10 @@
           "stress_extreme_cold": "Estrès extrem per fred"
         }      },
       "esi_index": {
-        "name": "Índex ESI"
+        "name": "Índex Europeu de Neu"
       },
-      "esi_literal": {
-        "name": "Índex ESI (Literal)",
+      "esi_description": {
+        "name": "Índex Europeu de Neu (Denominació)",
         "state": {
           "snow": "Neu",
           "mixed": "Aiguaneu",

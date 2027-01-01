@@ -177,7 +177,7 @@ def test_station_subentry_flow_is_translated_for_all_steps():
             "enable_smp_alerts",
         }
         user_fields = station_flow["step"]["user"]["data"]
-        assert set(user_fields) == {"api_key", "api_base_url"}
+        assert set(user_fields) == {"api_key"}
         assert all(user_fields.values())
         assert station_flow["error"]["cannot_connect"]
         assert station_flow["abort"]["already_configured"]
@@ -438,12 +438,18 @@ def test_last_alerts_update_sensor_translations():
 def test_esi_sensor_translations():
     """The numeric and literal ESI sensors are translated in all languages."""
     expected_names = {
-        "ca": ("Índex ESI", "Índex ESI (Literal)"),
-        "en": (
-            "European Snow Index (ESI)",
-            "European Snow Index (ESI) (Literal)",
+        "ca": (
+            "Índex Europeu de Neu",
+            "Índex Europeu de Neu (Denominació)",
         ),
-        "es": ("Índice ESI", "Índice ESI (Literal)"),
+        "en": (
+            "European Snow Index",
+            "European Snow Index (Description)",
+        ),
+        "es": (
+            "Índice Europeo de Nieve",
+            "Índice Europeo de Nieve (Denominación)",
+        ),
     }
     expected_states = {
         "ca": {"snow": "Neu", "mixed": "Aiguaneu", "rain": "Pluja"},
@@ -454,13 +460,13 @@ def test_esi_sensor_translations():
     for language, (numeric_name, literal_name) in expected_names.items():
         sensors = load_translation(language)["entity"]["sensor"]
         assert sensors["esi_index"]["name"] == numeric_name
-        assert sensors["esi_literal"]["name"] == literal_name
-        assert sensors["esi_literal"]["state"] == expected_states[language]
+        assert sensors["esi_description"]["name"] == literal_name
+        assert sensors["esi_description"]["state"] == expected_states[language]
 
     strings = load_strings()["entity"]["sensor"]
     assert strings["esi_index"]["name"] == expected_names["en"][0]
-    assert strings["esi_literal"]["name"] == expected_names["en"][1]
-    assert strings["esi_literal"]["state"] == expected_states["en"]
+    assert strings["esi_description"]["name"] == expected_names["en"][1]
+    assert strings["esi_description"]["state"] == expected_states["en"]
 
 
 def test_last_quotes_update_sensor_translations():

@@ -143,8 +143,7 @@
           "title": "Configure station API connection",
           "description": "Each station has its own API credentials and settings.",
           "data": {
-            "api_key": "API Key",
-            "api_base_url": "API Base URL"
+            "api_key": "API Key"
           }
         },
         "comarca": {
@@ -462,10 +461,10 @@
           "stress_extreme_cold": "Extreme cold stress"
         }      },
       "esi_index": {
-        "name": "European Snow Index (ESI)"
+        "name": "European Snow Index"
       },
-      "esi_literal": {
-        "name": "European Snow Index (ESI) (Literal)",
+      "esi_description": {
+        "name": "European Snow Index (Description)",
         "state": {
           "snow": "Snow",
           "mixed": "Sleet",

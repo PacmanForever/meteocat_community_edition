@@ -262,6 +262,10 @@ def test_literal_esi_classifies_index_values(
         mock_coordinator, external_entry, "Test Station YM"
     )
 
+    assert sensor._attr_translation_key == "esi_description"
+    assert sensor._attr_unique_id == "test_entry_esi_literal"
+    assert sensor.entity_id == "sensor.test_station_ym_esi_literal"
+
     sensor._set_esi_value(esi)
 
     assert sensor.native_value == expected

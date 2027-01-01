@@ -53,7 +53,7 @@ Integració **comunitària** i **no oficial** per a Home Assistant del Servei Me
 3. Afegeix la integració i tria el tipus de concentrador:
    - **Estacions Meteocat** per consultar mesures i prediccions de les estacions.
    - **Estacions locals** per combinar sensors propis amb prediccions oficials.
-4. Dins del concentrador, selecciona **Afegir estació** per configurar cada estació com a servei independent. Cada estació té la seva pròpia clau API i configuració.
+4. Dins del concentrador, selecciona **Afegir estació** per configurar cada estació com a servei independent, amb la seva pròpia configuració i clau API. Pots reutilitzar una clau API en diverses estacions, però en aquest cas comparteixen la mateixa quota.
 
 Si tanques el flux inicial, ves a **Configuració** > **Dispositius i serveis** > **Afegeix integració** i cerca **Meteocat**. Per crear el segon tipus de concentrador, torna a afegir la integració i tria l'altre tipus.
 
@@ -238,7 +238,7 @@ Això crearà:
 - **Sensors de quotes** API
 - **Sensors d'hores d'actualització** configurades
 
-**Pots configurar múltiples estacions i municipis** (amb diferents API keys per incrementar els límits).
+**Pots configurar múltiples estacions i municipis.** Si cada estació utilitza una clau API diferent, el consum es reparteix entre les quotes de cada clau.
 
 ### Opcions avançades
 
@@ -487,7 +487,7 @@ A més de la velocitat del vent en km/h, la integració ofereix l'escala Beaufor
 
 ### 📊 Sistema d'actualitzacions programades
 
-La integració està **optimitzada per estalviar quota de l'API** i assegurar que arribes a final de mes sense problemes, però mantenint les dades de l'estació actualitzades.
+La integració està **optimitzada per reduir el consum de quota** i ajudar-te a controlar-lo, mantenint les dades de l'estació actualitzades. No es pot garantir que la quota duri fins a final de mes, perquè el consum també depèn de les actualitzacions manuals i de si altres estacions comparteixen la mateixa clau API.
 
 #### Comportament del sistema
 
@@ -510,7 +510,7 @@ Les dades s'actualitzen de la següent manera:
 
 En iniciar Home Assistant, la integració consulta les quotes si encara no n'ha obtingut cap resposta durant l'arrencada. Això manté actualitzats els sensors de peticions disponibles i permet veure el saldo abans de fer noves consultes. Aquesta consulta de quotes no força cap actualització de predicció.
 
-El sensor «Dies disponibles predicció/avisos» estima el consum del pla `Predicció` i mostra l'atribut `avisos_smp_activats`. Quan els avisos SMP estan activats, el càlcul inclou una consulta diària addicional.
+El sensor «Dies disponibles predicció/avisos» estima el consum del pla `Predicció` d'aquesta estació i mostra l'atribut `avisos_smp_activats`. Quan els avisos SMP estan activats, el càlcul inclou una consulta diària addicional. **L'estimació es calcula per estació i no suma el consum previst de les altres estacions que comparteixen la mateixa clau API.** Meteocat aplica la quota a la clau API, així que les consultes de les altres estacions redueixen el mateix saldo. Per tant, si diverses estacions comparteixen clau, cadascuna pot indicar que té quota per arribar a final de mes encara que el consum combinat l'esgoti abans.
 
 #### Càlcul mensual (30 dies)
 
@@ -520,6 +520,8 @@ El sensor «Dies disponibles predicció/avisos» estima el consum del pla `Predi
 | **Estació Local** | ~6 | ~180 | ~820 | ~27/dia (820÷30) |
 
 \* Assumint quota de 1000 crides/mes (pla Predicció estàndard)
+
+Aquests càlculs són per a una sola estació que disposa de tota la quota mensual indicada. No representen el consum combinat de diverses estacions que comparteixen una clau API.
 
 #### Memòria cau persistent de prediccions
 
@@ -786,8 +788,8 @@ Aquesta integració està optimitzada per minimitzar l'ús:
 Degut a que el **pla domèstic** permet poques consultes al mes, el sistema permet crear **diverses estacions amb API keys diferents** per poder **exprimir les limitacions de l'API**.
 
 **Avantatges:**
-- Cada estació utilitza la seva pròpia quota independent
-- Pots monitoritzar l'ús de cada API key per separat
+- Cada estació amb una clau API pròpia utilitza una quota independent
+- Pots monitoritzar l'ús de cada clau API per separat
 - Ideal per usuaris amb múltiples estacions o necessitats elevades de dades
 
 **Com fer-ho:**

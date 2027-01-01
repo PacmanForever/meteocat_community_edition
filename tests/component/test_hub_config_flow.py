@@ -2,6 +2,7 @@
 from types import MappingProxyType, SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
+import voluptuous as vol
 from homeassistant.config_entries import ConfigSubentry
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -14,6 +15,7 @@ from custom_components.meteocat_community_edition.const import (
     CONF_SENSOR_TEMPERATURE,
     CONF_STATION_CODE,
     CONF_STATION_RULES,
+    DEFAULT_API_BASE_URL,
     DOMAIN,
     MODE_EXTERNAL,
     MODE_LOCAL,
@@ -50,6 +52,12 @@ async def test_station_subentry_flow_saves_station_specific_api_credentials(hass
             (hub.entry_id, "station"),
             context={"source": "user"},
         )
+        schema_fields = {
+            marker.schema if isinstance(marker, vol.Marker) else marker
+            for marker in result["data_schema"].schema
+        }
+        assert schema_fields == {CONF_API_KEY}
+
         result = await flow.async_configure(
             result["flow_id"], {CONF_API_KEY: "station-specific-key"}
         )
@@ -76,6 +84,8 @@ async def test_station_subentry_flow_saves_station_specific_api_credentials(hass
                 "enable_smp_alerts": False,
             },
         )
+
+        assert api_class.call_args.args[2] == DEFAULT_API_BASE_URL
 
     assert result["type"] == "create_entry"
     assert len(hub.subentries) == 1

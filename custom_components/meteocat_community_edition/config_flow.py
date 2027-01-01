@@ -942,12 +942,9 @@ class MeteocatStationSubentryFlow(config_entries.ConfigSubentryFlow):
         """Collect the station's independent API credentials."""
         self.mode = self._get_entry().data[CONF_HUB_MODE]
         errors: dict[str, str] = {}
+        self.api_base_url = DEFAULT_API_BASE_URL
         if user_input is not None:
             self.api_key = user_input[CONF_API_KEY].strip()
-            self.api_base_url = (
-                user_input.get(CONF_API_BASE_URL, "").strip()
-                or DEFAULT_API_BASE_URL
-            )
             try:
                 api = MeteocatAPI(
                     self.api_key,
@@ -970,9 +967,6 @@ class MeteocatStationSubentryFlow(config_entries.ConfigSubentryFlow):
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_API_KEY): str,
-                    vol.Optional(
-                        CONF_API_BASE_URL, default=DEFAULT_API_BASE_URL
-                    ): str,
                 }
             ),
             errors=errors,

@@ -10,6 +10,13 @@ i el projecte segueix [Semantic Versioning](https://semver.org/lang/ca/).
 ### Arreglat
 - Els sensors de quota i dies disponibles s'afegeixen quan les dades de quotes arriben després de carregar la plataforma.
 
+## [1.2.153] - 2027-01-01
+
+### Canviat
+- La configuració d'una estació Meteocat ja no demana l'URL de l'API i utilitza l'endpoint oficial per defecte.
+- Els noms dels sensors ESI es tradueixen als tres idiomes i la clau del sensor textual s'alinea amb la nomenclatura `description`, mantenint els identificadors d'entitat existents.
+- S'aclareix que l'estimació de dies disponibles és per estació i que les estacions amb la mateixa clau API comparteixen quota.
+
 ## [1.2.151] - 2026-12-20
 
 ### Arreglat

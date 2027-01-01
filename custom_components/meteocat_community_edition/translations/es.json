@@ -143,8 +143,7 @@
           "title": "Configura la conexión de la estación a la API",
           "description": "Cada estación tiene sus propias credenciales y configuración.",
           "data": {
-            "api_key": "Clave API",
-            "api_base_url": "URL base de la API"
+            "api_key": "Clave API"
           }
         },
         "comarca": {
@@ -462,10 +461,10 @@
         }
       },
       "esi_index": {
-        "name": "Índice ESI"
+        "name": "Índice Europeo de Nieve"
       },
-      "esi_literal": {
-        "name": "Índice ESI (Literal)",
+      "esi_description": {
+        "name": "Índice Europeo de Nieve (Denominación)",
         "state": {
           "snow": "Nieve",
           "mixed": "Aguanieve",
